@@ -1,0 +1,10 @@
+node_modules/
+.dev.vars*
+.env*
+.wrangler/
+.local/
+tmp/
+test-results/
+*.pem
+*.sqlite
+*Admin.txt

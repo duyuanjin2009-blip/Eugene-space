@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#244b40">
+  <meta name="description" content="Wipe the floor. Wobble the thieves. Win back the treats. A tiny offline kitchen caper.">
+  <title>Slick Steps!</title>
+  <link rel="icon" href="/slick/scene0.webp">
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #23483e;
+  --coral: #db6b56;
+  --cream: #fff7e6;
+  --app-height: 100svh;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #244b40;
+  background-image: radial-gradient(ellipse at 50% 40%, #55776a 0%, #244b40 78%);
+  color: var(--ink);
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#frame {
+  width: 100%;
+  max-width: 480px;
+  height: 630px;
+  width: min(100%, calc((var(--app-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 2 / 3), 480px);
+  aspect-ratio: 2 / 3;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #e9dcc5;
+  box-shadow: 0 18px 70px #09271b66, 0 0 0 1px #ffffff35;
+}
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; border: 0; }
+button:focus-visible { outline: 3px solid #23483e; outline-offset: 3px; }
+button:disabled { opacity: .65; cursor: default; }
+#controls { position: absolute; inset: 0; pointer-events: none; }
+.round-button {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 12px;
+  border-radius: 50%;
+  background: #fff8e8f2;
+  box-shadow: 0 3px 0 #7b6c5230;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+#sound { left: 12px; }
+#pause { right: 12px; visibility: hidden; }
+.round-button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+#sound svg path:first-child { fill: currentColor; stroke: none; }
+#sound.muted .sound-waves { opacity: .15; }
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  padding: 13% 6% 5%;
+}
+.overlay[hidden] { display: none; }
+.brand { text-align: center; }
+.eyebrow { font-size: 10px; font-size: clamp(9px, 2.3vw, 11px); letter-spacing: 2px; font-weight: bold; }
+h1 {
+  font-size: 52px;
+  font-size: clamp(43px, 12vw, 64px);
+  font-weight: 900;
+  line-height: .88;
+  letter-spacing: -2px;
+  margin: 15px 0 9px;
+  color: #23483e;
+  text-shadow: 0 3px 0 #fff8e6;
+}
+h1 span { color: #ce604c; }
+.brand p { margin: 10px 0 0; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
+.card {
+  width: 100%;
+  pointer-events: auto;
+  border-radius: 23px;
+  padding: 19px 18px 15px;
+  background: #fff9eaf5;
+  border: 1px solid #ffffff;
+  text-align: center;
+  box-shadow: 0 6px 0 #6d584b25, 0 12px 24px #6d584b17;
+}
+.card-tag { font-size: 10px; font-weight: 800; letter-spacing: 1.3px; color: #a66743; }
+h2 { font-size: 24px; line-height: 1.05; letter-spacing: -.7px; margin: 9px 0; }
+.card p { font-size: 14px; line-height: 1.45; margin: 8px auto 14px; max-width: 290px; }
+.primary {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  padding: 12px;
+  border-radius: 15px;
+  background: var(--coral);
+  color: #fffaf0;
+  font-size: 16px;
+  letter-spacing: 1.1px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #b95243;
+}
+.primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #b95243; }
+.secondary { background: transparent; min-height: 42px; font-size: 11px; font-weight: bold; letter-spacing: 1px; color: #547365; padding: 10px; }
+.overlay.modal { justify-content: center; padding-top: 7%; background: #183b2848; }
+.overlay.modal .brand { display: none; }
+.overlay.modal .card { max-width: 345px; }
+.stats { display: flex; justify-content: center; gap: 14px; margin: 14px 0; }
+.stats div { border-radius: 12px; background: #e8eee0; padding: 10px 14px; flex: 1; font-size: 10px; letter-spacing: .5px; }
+.stats strong { display: block; font-size: 23px; letter-spacing: -.4px; }
+.rules { text-align: left; margin: 9px 0 16px; display: grid; gap: 10px; }
+.rules div { font-size: 13px; line-height: 1.35; padding-left: 12px; border-left: 3px solid #dd8a65; }
+.rules strong { display: block; color: #23483e; margin-bottom: 2px; }
+#hint {
+  position: absolute;
+  top: 17%;
+  left: 9%;
+  width: 82%;
+  text-align: center;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff8e9ee;
+  color: #345347;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: bold;
+  opacity: 0;
+  transition: opacity .2s;
+  pointer-events: none;
+  box-shadow: 0 3px 0 #625f4320;
+}
+#hint.visible { opacity: 1; }
+#rotate { display: none; }
+@media (max-width: 500px) {
+  #frame { border-radius: 10px; }
+  .card { padding: 15px 15px 12px; }
+  h2 { font-size: 22px; }
+}
+@media (max-height: 570px) {
+  .overlay { padding-top: 11%; }
+  h1 { font-size: 40px; margin-top: 9px; }
+  .brand p { font-size: 12px; margin-top: 6px; }
+  .card { padding: 11px 13px; }
+  .card p { font-size: 12px; margin-bottom: 9px; }
+  h2 { font-size: 19px; }
+  .primary { min-height: 44px; }
+  .secondary { min-height: 34px; padding: 7px; }
+}
+@media (max-width: 350px) {
+  .overlay { padding-top: 10%; padding-bottom: 3%; }
+  .card p { font-size: 12px; line-height: 1.3; }
+  .card { padding: 12px 13px 10px; }
+  h2 { font-size: 19px; }
+  .secondary { min-height: 34px; padding: 7px; }
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  #rotate { display: grid; place-content: center; position: fixed; inset: 0; z-index: 20; background: #244b40; color: #fff4dd; text-align: center; font-size: 23px; }
+  #rotate small { font-size: 13px; margin-top: 14px; }
+}
+
+  </style>
+</head>
+<body>
+  <main id="frame" aria-label="Slick Steps game">
+    <canvas id="game" width="420" height="630" aria-label="Swipe over the thieves' feet to make the floor slippery."></canvas>
+    <div id="controls">
+      <button id="sound" class="round-button" aria-label="Mute sound" title="Sound on">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8c3 2 3 6 0 8M19 5c5 4 5 10 0 14"/></svg>
+      </button>
+      <button id="pause" class="round-button" aria-label="Pause game" title="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
+    </div>
+    <section id="overlay" class="overlay loading">
+      <div class="brand"><span class="eyebrow">A LITTLE KITCHEN CAPER</span><h1>SLICK<br><span>STEPS!</span></h1><p>Wipe. Wobble. Win.</p></div>
+      <div id="card" class="card" aria-live="polite">
+        <span id="card-tag" class="card-tag">GETTING THE KITCHEN READY</span>
+        <h2 id="card-title">A sweet little scramble.</h2>
+        <p id="card-text">Loading local artwork…</p>
+        <div id="extra"></div>
+        <button id="primary" class="primary" disabled>LOADING…</button>
+        <button id="secondary" class="secondary" hidden>HOW TO PLAY</button>
+      </div>
+    </section>
+    <div id="hint" role="status" aria-live="polite"></div>
+    <div id="rotate">Turn your phone upright<br><small>The kitchen plays best in portrait.</small></div>
+  </main>
+  <script>
+/* Generated from game_config.json and asset_map.json. No fetch: file:// works offline. */
+window.SLICK_ASSETS = {
+  "kitchen": {
+    "url": "/slick/scene1.webp",
+    "type": "image",
+    "subtype": "background",
+    "aspect_ratio": "1024:1536",
+    "width": 1024,
+    "height": 1536,
+    "visibleBounds": [
+      0,
+      0,
+      1024,
+      1536
+    ],
+    "anchorX": 512.0,
+    "prompt": "Complete portrait overhead cream-tile patisserie kitchen; mint cabinets, brass details, empty central floor and silver return tray. No characters or text."
+  },
+  "mouse": {
+    "url": "/slick/scene2.webp",
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": "1254:1254",
+    "width": 1254,
+    "height": 1254,
+    "visibleBounds": [
+      153,
+      28,
+      1094,
+      1197
+    ],
+    "anchorX": 715,
+    "prompt": "Complete grey toy pastry thief mouse, mint apron, pink bare feet, expressive face, entire curved tail, transparent background."
+  },
+  "duck": {
+    "url": "/slick/scene3.webp",
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": "1254:1254",
+    "width": 1254,
+    "height": 1254,
+    "visibleBounds": [
+      233,
+      21,
+      1128,
+      1217
+    ],
+    "anchorX": 655,
+    "prompt": "Complete yellow toy pastry thief duck, coral neckerchief, two broad orange feet, expressive face, transparent background."
+  },
+  "beetle": {
+    "url": "/slick/scene4.webp",
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": "1254:1254",
+    "width": 1254,
+    "height": 1254,
+    "visibleBounds": [
+      162,
+      51,
+      1220,
+      1197
+    ],
+    "anchorX": 672,
+    "prompt": "Complete teal toy beetle with two coral brush shoes and cream bristles, expressive face, transparent background."
+  },
+  "pudding": {
+    "url": "/slick/scene5.webp",
+    "type": "image",
+    "subtype": "prop",
+    "aspect_ratio": "1254:1254",
+    "width": 1254,
+    "height": 1254,
+    "visibleBounds": [
+      71,
+      191,
+      1184,
+      1070
+    ],
+    "anchorX": 627.5,
+    "prompt": "Complete strawberry vanilla pudding on cream saucer with mint leaf, transparent background."
+  },
+  "sponge": {
+    "url": "/slick/scene6.webp",
+    "type": "image",
+    "subtype": "prop",
+    "aspect_ratio": "1254:1254",
+    "width": 1254,
+    "height": 1254,
+    "visibleBounds": [
+      51,
+      69,
+      1217,
+      1191
+    ],
+    "anchorX": 634.0,
+    "prompt": "Complete coral and cream waxing pad with mint clasp, terry cloth texture, transparent background."
+  }
+};
+window.gameConfig = Object.assign({
+  "width": 420,
+  "height": 630,
+  "roundSeconds": 45,
+  "targetTreats": 12,
+  "maxEscapes": 3,
+  "floor": {
+    "left": 46,
+    "right": 374,
+    "top": 164,
+    "bottom": 526
+  },
+  "pantry": {
+    "x": 210,
+    "y": 157,
+    "spread": 38,
+    "escapeDistance": 3
+  },
+  "wax": {
+    "columns": 41,
+    "rows": 45,
+    "seconds": 2.1,
+    "radius": 26,
+    "strokeSpacing": 8,
+    "contactThreshold": 0.08,
+    "footTargetRadius": 12
+  },
+  "spawn": {
+    "initialDelay": 1.9,
+    "initialInterval": 3.3,
+    "minimumInterval": 2.0,
+    "acceleration": 0.025,
+    "maxActive": 4,
+    "startY": 497,
+    "minX": 84,
+    "maxX": 336,
+    "minSpacing": 88,
+    "graceSeconds": 0.35,
+    "duckAt": 7,
+    "beetleAt": 12
+  },
+  "thieves": {
+    "mouse": {
+      "speed": 42,
+      "height": 94,
+      "footSpread": 12,
+      "treats": 1,
+      "stepFrequency": 8,
+      "treatX": 32,
+      "treatY": -29
+    },
+    "duck": {
+      "speed": 35,
+      "height": 107,
+      "footSpread": 17,
+      "treats": 3,
+      "stepFrequency": 6,
+      "treatX": 43,
+      "treatY": -30
+    },
+    "beetle": {
+      "speed": 44,
+      "height": 99,
+      "footSpread": 22,
+      "treats": 1,
+      "stepFrequency": 7,
+      "treatX": 37,
+      "treatY": -26
+    }
+  },
+  "duck": {
+    "secondFootDelay": 0.2,
+    "wobbleSeconds": 1.7,
+    "recoveryGrace": 0.25,
+    "wobbleSpeed": 0.24,
+    "wobbleAngle": 0.23
+  },
+  "beetle": {
+    "trailOffset": 24,
+    "dryRadius": 19,
+    "printSeconds": 1.7,
+    "brushInterval": 0.12,
+    "maxPrints": 36
+  },
+  "animation": {
+    "collectDelay": 0.22,
+    "fallSeconds": 1.05,
+    "tiltSeconds": 0.3,
+    "fallAngle": 1.05,
+    "slideDistance": 20,
+    "flightSeconds": 0.58
+  },
+  "art": {
+    "heldTreatHeight": 29,
+    "trayTreatHeight": 24,
+    "padHeight": 47
+  },
+  "combo": {
+    "window": 2.2
+  },
+  "rating": {
+    "goldSeconds": 18
+  },
+  "effects": {
+    "wobbleParticles": 6,
+    "slipParticles": 12,
+    "winParticles": 38,
+    "maxParticles": 100
+  },
+  "render": {
+    "maxPixelRatio": 2,
+    "maxDelta": 0.05,
+    "spriteCacheSize": 384,
+    "maxCssWidth": 480
+  }
+}, window.gameConfig || {});
+window.lib = window.lib || {};
+if (typeof window.lib.getAsset !== 'function') {
+  window.lib.getAsset = function (assetId) {
+    var asset = window.SLICK_ASSETS[assetId];
+    if (!asset) throw new Error('Unknown asset: ' + assetId);
+    return asset.url;
+  };
+}
+  </script>
+  <script>
+/* Slick Steps! — readable offline Canvas game. No network or build step. */
+(function () {
+  "use strict";
+  var C = window.gameConfig;
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d", { alpha: false });
+  var overlay = document.getElementById("overlay");
+  var hintNode = document.getElementById("hint");
+  var primary = document.getElementById("primary");
+  var secondary = document.getElementById("secondary");
+  var pauseButton = document.getElementById("pause");
+  var soundButton = document.getElementById("sound");
+  var images = {};
+  var spriteCache = {};
+  var state = "loading";
+  var previousState = "playing";
+  var time = 0;
+  var clock = C.roundSeconds;
+  var saved = 0;
+  var escaped = 0;
+  var entities = [];
+  var flights = [];
+  var particles = [];
+  var labels = [];
+  var dryPrints = [];
+  var nextSpawn = 0;
+  var spawnIndex = 0;
+  var seed = 1;
+  var nextId = 1;
+  var combo = 0;
+  var lastCatch = -100;
+  var screenFlash = 0;
+  var introTypes = {};
+  var hintUntil = 0;
+  var pointer = { active: false, id: null, x: 210, y: 470, previousX: 210, previousY: 470 };
+  var wax = new Float32Array(C.wax.columns * C.wax.rows);
+  var waxSurface = document.createElement("canvas");
+  waxSurface.width = C.wax.columns; waxSurface.height = C.wax.rows;
+  var waxContext = waxSurface.getContext("2d");
+  var nativeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  var cellW = (C.floor.right - C.floor.left) / C.wax.columns;
+  var cellH = (C.floor.bottom - C.floor.top) / C.wax.rows;
+  var lastFrame = 0;
+  var audioContext = null;
+  var audioEnabled = true;
+  var lastSwish = 0;
+  var ready = false;
+  var frameTimes = [];
+  var actionPrimary = null;
+  var actionSecondary = null;
+  var lastResult = null;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function textLine(text, x, y, size, color, weight, align) {
+    ctx.font = (weight || "bold") + " " + size + "px Trebuchet MS, Arial, sans-serif";
+    ctx.textAlign = align || "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+  function getWax(x, y) {
+    var col = Math.floor((x - C.floor.left) / cellW);
+    var row = Math.floor((y - C.floor.top) / cellH);
+    if (col < 0 || row < 0 || col >= C.wax.columns || row >= C.wax.rows) return 0;
+    return Math.max(0, wax[row * C.wax.columns + col] - time);
+  }
+  function stamp(x, y, radius, erase) {
+    var minX = clamp(Math.floor((x - radius - C.floor.left) / cellW), 0, C.wax.columns - 1);
+    var maxX = clamp(Math.ceil((x + radius - C.floor.left) / cellW), 0, C.wax.columns - 1);
+    var minY = clamp(Math.floor((y - radius - C.floor.top) / cellH), 0, C.wax.rows - 1);
+    var maxY = clamp(Math.ceil((y + radius - C.floor.top) / cellH), 0, C.wax.rows - 1);
+    for (var row = minY; row <= maxY; row++) {
+      for (var col = minX; col <= maxX; col++) {
+        var dx = C.floor.left + (col + .5) * cellW - x;
+        var dy = C.floor.top + (row + .5) * cellH - y;
+        if (dx * dx + dy * dy <= radius * radius) {
+          wax[row * C.wax.columns + col] = erase ? 0 : time + C.wax.seconds;
+        }
+      }
+    }
+  }
+  function wipeSegment(x1, y1, x2, y2) {
+    var distance = Math.hypot(x2 - x1, y2 - y1);
+    var steps = Math.max(1, Math.ceil(distance / C.wax.strokeSpacing));
+    for (var i = 0; i <= steps; i++) {
+      stamp(lerp(x1, x2, i / steps), lerp(y1, y2, i / steps), C.wax.radius, false);
+    }
+    if (distance > 5 && time - lastSwish > .17) {
+      tone(180 + Math.min(distance, 80), .055, .018, "triangle", 115);
+      lastSwish = time;
+    }
+    // An entire fast swipe is evaluated, including intermediate foot contacts.
+    entities.forEach(checkSlip);
+  }
+  function unlockAudio() {
+    if (!audioEnabled) return;
+    try {
+      var AudioClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioClass && !audioContext) audioContext = new AudioClass();
+      if (audioContext && audioContext.state === "suspended") audioContext.resume().catch(function () {});
+    } catch (_) { audioContext = null; }
+  }
+  function tone(frequency, duration, volume, type, end) {
+    if (!audioEnabled || !audioContext || audioContext.state !== "running") return;
+    var now = audioContext.currentTime;
+    var oscillator = audioContext.createOscillator();
+    var gain = audioContext.createGain();
+    oscillator.type = type || "sine";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    if (end) oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, end), now + duration);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+    oscillator.onended = function () { oscillator.disconnect(); gain.disconnect(); };
+  }
+  function chime() { tone(680, .12, .04, "sine", 1080); tone(1020, .19, .025, "triangle", 1450); }
+  function hint(text, seconds) {
+    hintNode.textContent = text;
+    hintNode.classList.add("visible");
+    hintUntil = time + seconds;
+  }
+  function clearHint() { hintNode.classList.remove("visible"); hintUntil = 0; }
+  function showCard(mode, tag, title, text, button, callback, extra, secondText, secondCallback) {
+    overlay.hidden = false;
+    overlay.className = "overlay " + mode;
+    document.getElementById("card-tag").textContent = tag;
+    document.getElementById("card-title").textContent = title;
+    document.getElementById("card-text").textContent = text;
+    document.getElementById("extra").innerHTML = extra || "";
+    primary.textContent = button;
+    primary.disabled = false;
+    actionPrimary = callback;
+    secondary.hidden = !secondText;
+    secondary.textContent = secondText || "";
+    actionSecondary = secondCallback;
+  }
+  primary.addEventListener("click", function () { unlockAudio(); if (actionPrimary) actionPrimary(); });
+  secondary.addEventListener("click", function () { unlockAudio(); if (actionSecondary) actionSecondary(); });
+  function rules(back) {
+    showCard("modal", "ONE FINGER. THREE LITTLE TRICKS.", "Aim for the feet.",
+      "Shiny floor is slippery. Keep swiping to renew it.",
+      "GOT IT", back,
+      '<div class="rules"><div><strong>MOUSE</strong>Wipe under either planted foot.</div><div><strong>DUCK</strong>One foot wobbles. Swipe the other foot next.</div><div><strong>BEETLE</strong>Brush shoes dry the trail. Wipe its planted foot.</div><div><strong>THE CAPER</strong>Save 12 treats in 45 seconds. Three escapes end the round.</div></div>');
+  }
+  function home() {
+    state = "home";
+    pointer.active = false;
+    clearHint();
+    pauseButton.style.visibility = "hidden";
+    showCard("", "READY FOR A SWEET LITTLE SCRAMBLE?", "Catch them off balance.",
+      "Swipe under their feet to win back 12 stolen treats.",
+      "LET'S WIPE!", function () { start(true); }, "", "HOW TO PLAY", function () { rules(home); });
+  }
+  function reset(seedValue) {
+    seed = seedValue || ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    time = 0; clock = C.roundSeconds; saved = 0; escaped = 0;
+    entities = []; flights = []; particles = []; labels = []; dryPrints = [];
+    wax.fill(0); spawnIndex = 0; nextId = 1; nextSpawn = C.spawn.initialDelay;
+    combo = 0; lastCatch = -100; screenFlash = 0; introTypes = {}; lastResult = null;
+    pointer.active = false; pointer.id = null; lastSwish = -100;
+    clearHint();
+  }
+  function start(withTutorial) {
+    reset();
+    overlay.hidden = true;
+    pauseButton.style.visibility = "visible";
+    state = withTutorial ? "tutorial" : "playing";
+    if (withTutorial) {
+      var e = spawn("mouse", true);
+      e.x = 210; e.y = 370; e.speed = 0; e.phase = 0;
+      hint("Swipe across the glowing footprints.", 10000);
+    } else {
+      spawn("mouse");
+      hint("Wipe under their feet. Save 12 treats!", 3);
+    }
+  }
+  function spawn(kind, practice) {
+    var specification = C.thieves[kind];
+    var side = spawnIndex % 3;
+    var x = side === 0 ? 98 : side === 1 ? 319 : 192 + random() * 44;
+    var y = C.spawn.startY + random() * 8;
+    // Do not place a new character directly over an existing foot target.
+    for (var attempt = 0; attempt < 5; attempt++) {
+      if (!entities.some(function (e) { return e.status !== "fall" && Math.hypot(e.x - x, e.y - y) < C.spawn.minSpacing; })) break;
+      x = C.spawn.minX + random() * (C.spawn.maxX - C.spawn.minX);
+      y = C.spawn.startY - attempt * 11;
+    }
+    var e = {
+      id: nextId++, kind: kind, x: x, y: y,
+      targetX: C.pantry.x + (random() - .5) * C.pantry.spread,
+      speed: specification.speed * (.94 + random() * .12),
+      phase: random() * Math.PI * 2, status: "walk", age: 0,
+      wobbleStart: 0, firstFoot: -1, fallAge: 0, collected: false,
+      fallDirection: random() < .5 ? -1 : 1, dryTimer: 0,
+      grace: C.spawn.graceSeconds, practice: !!practice
+    };
+    entities.push(e);
+    if (!practice && !introTypes[kind]) {
+      introTypes[kind] = true;
+      if (kind === "duck") hint("DUCK: wobble one foot, then wipe the other!", 4);
+      if (kind === "beetle") hint("BEETLE: brush shoes dry the trail. Aim at its feet!", 4);
+    }
+    if (!practice) spawnIndex++;
+    return e;
+  }
+  function feet(e) {
+    var spread = C.thieves[e.kind].footSpread;
+    var phase = Math.sin(e.phase);
+    var wobbling = e.status === "wobble";
+    var left = { x: e.x - spread, y: e.y + 2 + phase * 2, planted: phase >= -.2 };
+    var right = { x: e.x + spread, y: e.y + 2 - phase * 2, planted: phase <= .2 };
+    if (wobbling) {
+      left.planted = e.firstFoot !== 0;
+      right.planted = e.firstFoot !== 1;
+      if (time - e.wobbleStart < C.duck.secondFootDelay) left.planted = right.planted = false;
+    }
+    if (e.practice) left.planted = right.planted = true;
+    return [left, right];
+  }
+  function checkSlip(e) {
+    if ((state !== "playing" && state !== "tutorial") || e.status === "fall" || e.grace > 0) return;
+    var positions = feet(e);
+    for (var i = 0; i < positions.length; i++) {
+      var f = positions[i];
+      if (!f.planted || getWax(f.x, f.y) < C.wax.contactThreshold) continue;
+      if (e.kind === "duck") {
+        if (e.status === "walk") {
+          e.status = "wobble"; e.firstFoot = i; e.wobbleStart = time;
+          burst(f.x, f.y, C.effects.wobbleParticles, "#fff3a5");
+          labels.push({ text: "OTHER FOOT!", x: e.x, y: e.y - 107, life: 1.3, max: 1.3, color: "#b05d32" });
+          tone(490, .13, .035, "triangle", 340);
+          return;
+        }
+        if (i !== e.firstFoot) { fall(e); return; }
+      } else { fall(e); return; }
+    }
+  }
+  function fall(e) {
+    if (e.status === "fall") return;
+    e.status = "fall"; e.fallAge = 0;
+    burst(e.x, e.y, C.effects.slipParticles, "#fff4c8");
+    tone(380, .14, .045, "triangle", 125);
+    if (state === "tutorial") {
+      state = "playing"; clock = C.roundSeconds; nextSpawn = time + C.spawn.initialDelay;
+      e.practice = false;
+      hint("Lovely! Now save 12 treats before they escape.", 3.5);
+    }
+  }
+  function burst(x, y, count, color) {
+    for (var i = 0; i < count && particles.length < C.effects.maxParticles; i++) {
+      var angle = random() * Math.PI * 2;
+      var speed = 25 + random() * 55;
+      particles.push({ x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30,
+        life: .45 + random() * .3, max: .75, size: 2 + random() * 2, color: color });
+    }
+  }
+  function collect(e) {
+    if (e.collected) return;
+    e.collected = true;
+    var count = Math.min(C.thieves[e.kind].treats, C.targetTreats - saved);
+    saved += count;
+    combo = time - lastCatch < C.combo.window ? combo + 1 : 1;
+    lastCatch = time;
+    var word = combo > 1 ? combo + " IN A ROW!" : count > 1 ? "+" + count + " TREATS!" : "+1 TREAT!";
+    labels.push({ text: word, x: clamp(e.x, 85, 335), y: e.y - 87, life: 1.2, max: 1.2, color: "#2f6651" });
+    for (var i = 0; i < count; i++) {
+      var slot = saved - count + i;
+      var specification = C.thieves[e.kind];
+      flights.push({ x: e.x + specification.treatX - i * 2, y: e.y + specification.treatY - i * 17 - 10, age: -i * .08,
+        slot: slot, toX: 139 + (slot % 6) * 28, toY: 576 - Math.floor(slot / 6) * 16 });
+    }
+    chime();
+    if (saved >= C.targetTreats && state === "playing") finish(true, "All the treats are back on the tray.");
+  }
+  function finish(win, reason) {
+    if (state === "result") return;
+    if (parent !== window && win) parent.postMessage({ game:"slick", score: saved*1000 + Math.floor(clock*10) - escaped*100 }, "*");
+    state = "result"; pointer.active = false; pointer.id = null;
+    pauseButton.style.visibility = "hidden"; clearHint();
+    var stars = win ? (escaped === 0 && clock >= C.rating.goldSeconds ? 3 : escaped < 2 ? 2 : 1) : 0;
+    lastResult = { win: win, reason: reason, saved: saved, escaped: escaped, clock: clock, stars: stars };
+    var extra = '<div class="stats"><div><strong>' + saved + '/' + C.targetTreats +
+      '</strong>TREATS SAVED</div><div><strong>' + Math.ceil(clock) + 's</strong>TIME LEFT</div></div>';
+    if (win) extra = '<div style="font-size:30px;color:#c88b38;letter-spacing:6px;margin:8px 0">' + "★".repeat(stars) + "☆".repeat(3 - stars) + '</div>' + extra;
+    showCard("modal", win ? "A DELICIOUS LITTLE VICTORY" : "ONE MORE SWEET LITTLE TRY",
+      win ? "Sweet recovery!" : escaped >= C.maxEscapes ? "They got away!" : "Time's up!",
+      reason, win ? "WIPE AGAIN!" : "TRY AGAIN", function () { start(false); }, extra,
+      "BACK TO KITCHEN", home);
+    if (win) {
+      burst(210, 230, C.effects.winParticles, "#df9870");
+      tone(520, .3, .035, "triangle", 1040);
+    } else tone(280, .25, .035, "triangle", 130);
+  }
+  function pause() {
+    if (state !== "playing" && state !== "tutorial") return;
+    previousState = state; state = "paused"; pointer.active = false; pointer.id = null;
+    showCard("modal", "THE KITCHEN CAN WAIT", "Take a little breather.",
+      "Your round is paused. Everything stays right here.",
+      "KEEP WIPING", resume, "", "RESTART ROUND", function () { start(false); });
+  }
+  function resume() {
+    state = previousState; overlay.hidden = true; lastFrame = performance.now();
+    if (state === "tutorial") hint("Swipe across the glowing footprints.", 10000);
+  }
+  pauseButton.addEventListener("click", pause);
+  soundButton.addEventListener("click", function () {
+    audioEnabled = !audioEnabled;
+    soundButton.classList.toggle("muted", !audioEnabled);
+    soundButton.setAttribute("aria-label", audioEnabled ? "Mute sound" : "Enable sound");
+    soundButton.title = audioEnabled ? "Sound on" : "Sound off";
+    if (audioEnabled) unlockAudio();
+    else if (audioContext) audioContext.suspend().catch(function () {});
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
+  window.addEventListener("blur", function () { pointer.active = false; pause(); });
+  window.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" || event.key === " ") {
+      event.preventDefault();
+      if (state === "paused") resume(); else pause();
+    }
+  });
+  function point(event) {
+    var box = canvas.getBoundingClientRect();
+    return {
+      x: clamp((event.clientX - box.left) * C.width / box.width, C.floor.left, C.floor.right),
+      y: clamp((event.clientY - box.top) * C.height / box.height, C.floor.top, C.floor.bottom)
+    };
+  }
+  canvas.addEventListener("pointerdown", function (event) {
+    if (state !== "playing" && state !== "tutorial") return;
+    if (pointer.active || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.preventDefault(); unlockAudio();
+    var p = point(event);
+    pointer.active = true; pointer.id = event.pointerId; pointer.x = p.x; pointer.y = p.y;
+    pointer.previousX = p.x; pointer.previousY = p.y;
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+    wipeSegment(p.x, p.y, p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", function (event) {
+    if (!pointer.active || event.pointerId !== pointer.id) return;
+    if (state !== "playing" && state !== "tutorial") return;
+    event.preventDefault();
+    var samples = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event];
+    if (!samples.length) samples = [event];
+    samples.forEach(function (sample) {
+      var p = point(sample);
+      wipeSegment(pointer.x, pointer.y, p.x, p.y);
+      pointer.previousX = pointer.x; pointer.previousY = pointer.y; pointer.x = p.x; pointer.y = p.y;
+    });
+  });
+  function release(event) {
+    if (event.pointerId !== pointer.id) return;
+    pointer.active = false; pointer.id = null;
+  }
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("lostpointercapture", release);
+
+  function update(dt) {
+    if (state === "paused" || state === "loading") return;
+    var active = state === "playing" || state === "tutorial";
+    time += dt;
+    if (hintUntil && time > hintUntil) clearHint();
+    if (state === "playing") {
+      clock = Math.max(0, clock - dt);
+      if (clock <= 0) { finish(false, "You saved " + saved + " of " + C.targetTreats + " treats. Give those feet another swipe!"); active = false; }
+      if (active && time >= nextSpawn && entities.filter(function (e) { return e.status !== "fall"; }).length < C.spawn.maxActive) {
+        var elapsed = C.roundSeconds - clock;
+        var kind = elapsed < C.spawn.duckAt ? "mouse" : elapsed < C.spawn.beetleAt ?
+          (spawnIndex % 3 === 1 ? "duck" : "mouse") :
+          (spawnIndex % 4 === 0 ? "beetle" : spawnIndex % 3 === 1 ? "duck" : "mouse");
+        if (elapsed >= C.spawn.beetleAt && !introTypes.beetle) kind = "beetle";
+        else if (elapsed >= C.spawn.duckAt && !introTypes.duck) kind = "duck";
+        spawn(kind);
+        nextSpawn = time + Math.max(C.spawn.minimumInterval, C.spawn.initialInterval - elapsed * C.spawn.acceleration);
+      }
+    }
+    if (active && pointer.active) stamp(pointer.x, pointer.y, C.wax.radius, false);
+    entities.forEach(function (e) {
+      e.age += dt;
+      if (e.status === "fall") {
+        e.fallAge += dt;
+        if (e.fallAge > C.animation.collectDelay && !e.collected && state === "playing") collect(e);
+        return;
+      }
+      if (!active) return;
+      e.grace = Math.max(0, e.grace - dt);
+      e.phase += dt * C.thieves[e.kind].stepFrequency;
+      if (e.status === "wobble" && time - e.wobbleStart > C.duck.wobbleSeconds) {
+        e.status = "walk"; e.firstFoot = -1; e.grace = C.duck.recoveryGrace;
+      }
+      var dx = e.targetX - e.x;
+      var dy = C.pantry.y - e.y;
+      var length = Math.max(1, Math.hypot(dx, dy));
+      var multiplier = e.status === "wobble" ? C.duck.wobbleSpeed : 1;
+      e.x += dx / length * e.speed * multiplier * dt;
+      e.y += dy / length * e.speed * multiplier * dt;
+      checkSlip(e);
+      if (e.kind === "beetle" && e.status !== "fall") {
+        e.dryTimer -= dt;
+        if (e.dryTimer <= 0) {
+          var foot = feet(e)[Math.sin(e.phase) >= 0 ? 0 : 1];
+          var dryY = foot.y + C.beetle.trailOffset;
+          stamp(foot.x, dryY, C.beetle.dryRadius, true);
+          dryPrints.push({ x: foot.x, y: dryY, life: C.beetle.printSeconds });
+          e.dryTimer = C.beetle.brushInterval;
+        }
+      }
+      if (e.y <= C.pantry.y + C.pantry.escapeDistance && state === "playing") {
+        e.status = "gone"; escaped++; screenFlash = .35;
+        labels.push({ text: "GOT AWAY!", x: 210, y: 156, life: 1, max: 1, color: "#b64d3e" });
+        tone(190, .17, .04, "triangle", 95);
+        if (escaped >= C.maxEscapes) finish(false, "Three thieves reached the pantry. Try wiping a little closer to their feet.");
+      }
+    });
+    entities = entities.filter(function (e) { return e.status !== "gone" && !(e.status === "fall" && e.fallAge > C.animation.fallSeconds); });
+    flights.forEach(function (f) { f.age += dt; });
+    flights = flights.filter(function (f) { return f.age < C.animation.flightSeconds; });
+    particles.forEach(function (p) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; });
+    particles = particles.filter(function (p) { return p.life > 0; });
+    labels.forEach(function (l) { l.life -= dt; l.y -= dt * 13; });
+    labels = labels.filter(function (l) { return l.life > 0; });
+    dryPrints.forEach(function (p) { p.life -= dt; });
+    dryPrints = dryPrints.filter(function (p) { return p.life > 0; }).slice(-C.beetle.maxPrints);
+    screenFlash = Math.max(0, screenFlash - dt);
+  }
+  function drawSprite(key, x, y, height, angle, alpha) {
+    var im = images[key];
+    if (!im) return;
+    var box = window.SLICK_ASSETS[key].visibleBounds;
+    var visibleHeight = box[3] - box[1];
+    var scale = height / visibleHeight;
+    var centerX = window.SLICK_ASSETS[key].anchorX || (box[0] + box[2]) / 2;
+    ctx.save();
+    ctx.translate(x, y); if (angle) ctx.rotate(angle);
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.drawImage(spriteCache[key] || im, -centerX * scale, -box[3] * scale, im.width * scale, im.height * scale);
+    ctx.restore();
+  }
+  function drawTreat(x, y, height, angle, alpha) { drawSprite("pudding", x, y, height, angle, alpha); }
+  function drawFoot(x, y, active, pulsing, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    var pulse = pulsing ? 1 + Math.sin(time * 7) * .09 : 1;
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = active ? "#fff7d3cc" : "#ffffff45";
+    ctx.strokeStyle = color || (active ? "#4e8d74" : "#a99a7c");
+    ctx.lineWidth = active ? 2.4 : 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 1, C.wax.footTargetRadius, C.wax.footTargetRadius * .57, -.15, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    if (active) { ctx.fillStyle = "#4e8d74"; ctx.beginPath(); ctx.arc(0, 1, 2.3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  function drawEntity(e, demo) {
+    var specification = C.thieves[e.kind];
+    var positions = feet(e);
+    var angle = 0;
+    var drawX = e.x;
+    var drawY = e.y;
+    var alpha = 1;
+    if (e.status === "fall") {
+      var t = clamp(e.fallAge / C.animation.tiltSeconds, 0, 1);
+      angle = easeOut(t) * e.fallDirection * C.animation.fallAngle;
+      drawX += e.fallDirection * Math.sin(t * Math.PI * .5) * C.animation.slideDistance;
+      drawY += Math.sin(t * Math.PI * .5) * 12;
+      alpha = clamp((C.animation.fallSeconds - e.fallAge) / .35, 0, 1);
+    } else if (e.status === "wobble") {
+      angle = Math.sin((time - e.wobbleStart) * 13) * C.duck.wobbleAngle;
+      drawY -= Math.abs(Math.sin(time * 13)) * 5;
+    } else {
+      drawY -= Math.abs(Math.sin(e.phase)) * (reducedMotion ? 1 : 3);
+      angle = Math.sin(e.phase) * .035;
+    }
+    if (e.status !== "fall") {
+      positions.forEach(function (f, index) {
+        var bright = demo || e.practice || (e.status === "wobble" && index !== e.firstFoot);
+        drawFoot(f.x, f.y, f.planted || bright, bright, e.status === "wobble" ? "#cd7443" : null);
+      });
+    }
+    drawSprite(e.kind, drawX, drawY + 1, specification.height, angle, alpha);
+    if (!e.collected) {
+      for (var i = 0; i < specification.treats; i++) {
+        drawTreat(drawX + specification.treatX - i * 2, drawY + specification.treatY - i * 17, C.art.heldTreatHeight,
+          e.status === "wobble" ? -angle * .7 : 0, alpha);
+      }
+    }
+    if (!demo && e.status === "walk") {
+      var name = e.kind === "beetle" ? "BRUSH SHOES" : e.kind === "duck" ? "TWO FEET" : "";
+      if (name) {
+        ctx.fillStyle = "#fff8e9e6";
+        roundRect(e.x - 43, e.y - specification.height - 20, 86, 16, 8); ctx.fill();
+        textLine(name, e.x, e.y - specification.height - 12, 8, "#4c6956");
+      }
+    }
+  }
+  function drawWax() {
+    waxContext.clearRect(0, 0, C.wax.columns, C.wax.rows);
+    for (var row = 0; row < C.wax.rows; row++) {
+      for (var col = 0; col < C.wax.columns; col++) {
+        var left = wax[row * C.wax.columns + col] - time;
+        if (left <= 0) continue;
+        var strength = clamp(left / C.wax.seconds, 0, 1);
+        var x = C.floor.left + col * cellW;
+        var y = C.floor.top + row * cellH;
+        waxContext.fillStyle = "rgba(150,218,191," + (strength * .40) + ")";
+        waxContext.fillRect(col, row, 1, 1);
+        if ((col * 3 + row) % 7 === 0 && strength > .3) {
+          ctx.strokeStyle = "rgba(255,255,244," + strength * .7 + ")";
+          ctx.lineWidth = 1.7; ctx.beginPath();
+          ctx.moveTo(x + 3, y + cellH - 3); ctx.lineTo(x + cellW - 2, y + 3); ctx.stroke();
+        }
+      }
+    }
+    ctx.drawImage(waxSurface, C.floor.left, C.floor.top,
+      C.floor.right - C.floor.left, C.floor.bottom - C.floor.top);
+    dryPrints.forEach(function (p) {
+      ctx.save(); ctx.globalAlpha = Math.min(.4, p.life * .3);
+      ctx.strokeStyle = "#aa9872"; ctx.lineWidth = 1.5;
+      for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(p.x + i * 4, p.y - 4); ctx.lineTo(p.x + i * 4, p.y + 4); ctx.stroke(); }
+      ctx.restore();
+    });
+  }
+  function drawHud() {
+    ctx.fillStyle = "#fff7e5ee"; roundRect(80, 11, 260, 68, 20); ctx.fill();
+    ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 1; ctx.stroke();
+    textLine("TREATS", 139, 28, 9, "#7b8972");
+    textLine(saved + " / " + C.targetTreats, 139, 51, 26, "#2b5a48");
+    ctx.fillStyle = "#c5cbb1"; ctx.fillRect(198, 25, 1, 34);
+    textLine("TIME", 260, 28, 9, "#7b8972");
+    textLine(Math.ceil(clock) + "s", 260, 51, 26, clock <= 10 ? "#c95b49" : "#2b5a48");
+    ctx.fillStyle = "#fff8e8df"; roundRect(144, 86, 132, 24, 12); ctx.fill();
+    textLine("ESCAPES", 185, 98, 8, "#8b785d");
+    for (var i = 0; i < C.maxEscapes; i++) {
+      ctx.beginPath(); ctx.arc(223 + i * 14, 98, 4, 0, Math.PI * 2);
+      ctx.fillStyle = i < escaped ? "#d36551" : "#c5cdb8"; ctx.fill();
+    }
+    // Pantry entrance is visible and comfortably separated from the HUD.
+    ctx.fillStyle = "#325f49e6"; roundRect(162, 129, 96, 21, 7); ctx.fill();
+    textLine("PANTRY", 210, 140, 9, "#fff5d8");
+    ctx.strokeStyle = "#a17b44aa"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(170, 155); ctx.lineTo(250, 155); ctx.stroke();
+    if (saved > 0) {
+      ctx.fillStyle = "#fff8e5e8"; roundRect(160, 606, 100, 16, 8); ctx.fill();
+      textLine("BACK ON THE TRAY", 210, 614, 7, "#6a7961");
+    }
+  }
+  function drawPad(x, y, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha || 1;
+    ctx.strokeStyle = "#fffde4"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, C.wax.radius, C.wax.radius * .5, 0, 0, Math.PI * 2); ctx.stroke();
+    drawSprite("sponge", x, y + 1, C.art.padHeight, -.12);
+    ctx.restore();
+  }
+  function drawDemo() {
+    var t = performance.now() / 1000;
+    stamp(155, 329, 37, false); stamp(254, 348, 33, false);
+    drawWax();
+    var demoMouse = { kind: "mouse", x: 113, y: 355, status: "walk", phase: t * 2, firstFoot: -1, collected: false };
+    var demoDuck = { kind: "duck", x: 255, y: 355, status: "wobble", phase: 0, firstFoot: 0, wobbleStart: time - .3, collected: false };
+    var demoBeetle = { kind: "beetle", x: 325, y: 315, status: "walk", phase: t, firstFoot: -1, collected: false };
+    drawEntity(demoBeetle, true); drawEntity(demoMouse, true); drawEntity(demoDuck, true);
+    drawPad(172 + Math.sin(t * 1.5) * 18, 346, .95);
+  }
+  function draw() {
+    var scale = canvas.width / C.width;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (!images.kitchen) { ctx.fillStyle = "#e9dec7"; ctx.fillRect(0, 0, C.width, C.height); return; }
+    ctx.drawImage(images.kitchen, 0, 0, C.width, C.height);
+    if (state === "home" || state === "loading") { drawDemo(); return; }
+    drawWax();
+    for (var slot = 0; slot < saved; slot++) {
+      if (!flights.some(function (flight) { return flight.slot === slot; })) {
+        drawTreat(139 + (slot % 6) * 28, 578 - Math.floor(slot / 6) * 17, C.art.trayTreatHeight);
+      }
+    }
+    entities.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (e) { drawEntity(e); });
+    flights.forEach(function (f) {
+      if (f.age < 0) return;
+      var t = clamp(f.age / C.animation.flightSeconds, 0, 1);
+      var eased = easeOut(t);
+      drawTreat(lerp(f.x, f.toX, eased), lerp(f.y, f.toY, eased) - Math.sin(t * Math.PI) * 46,
+        lerp(C.art.heldTreatHeight, C.art.trayTreatHeight, eased), Math.sin(t * Math.PI) * .15);
+    });
+    particles.forEach(function (p) {
+      ctx.save(); ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+      ctx.fillStyle = p.color; ctx.translate(p.x, p.y); ctx.rotate(p.x * .1);
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); ctx.restore();
+    });
+    labels.forEach(function (l) {
+      ctx.save(); ctx.globalAlpha = clamp(l.life / .25, 0, 1);
+      ctx.font = "bold 12px Trebuchet MS, Arial, sans-serif";
+      var width = ctx.measureText(l.text).width + 18;
+      ctx.fillStyle = "#fff9e9e8"; roundRect(l.x - width / 2, l.y - 10, width, 21, 10); ctx.fill();
+      textLine(l.text, l.x, l.y + 1, 12, l.color); ctx.restore();
+    });
+    if (pointer.active && (state === "playing" || state === "tutorial")) drawPad(pointer.x, pointer.y, .88);
+    if (state === "tutorial" && !pointer.active) {
+      var handX = 210 + Math.sin(time * 2) * 34;
+      drawPad(handX, 373, .5);
+      textLine("SWIPE HERE", 210, 431, 11, "#346953");
+      ctx.strokeStyle = "#467d62"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(166, 406); ctx.lineTo(254, 406); ctx.moveTo(245, 400); ctx.lineTo(254, 406); ctx.lineTo(245, 412); ctx.stroke();
+    }
+    drawHud();
+    if (screenFlash > 0) { ctx.fillStyle = "rgba(222,95,67," + screenFlash * .25 + ")"; ctx.fillRect(0, 0, C.width, C.height); }
+  }
+  function resize() {
+    document.documentElement.style.setProperty("--app-height", window.innerHeight + "px");
+    // Explicit pixel sizing also supports WebViews without CSS min()/aspect-ratio.
+    var padding = typeof window.getComputedStyle === "function" ? window.getComputedStyle(document.body) : null;
+    var left = Math.max(nativeInsets.left, padding ? parseFloat(padding.paddingLeft) || 0 : 0);
+    var right = Math.max(nativeInsets.right, padding ? parseFloat(padding.paddingRight) || 0 : 0);
+    var top = Math.max(nativeInsets.top, padding ? parseFloat(padding.paddingTop) || 0 : 0);
+    var bottom = Math.max(nativeInsets.bottom, padding ? parseFloat(padding.paddingBottom) || 0 : 0);
+    var availableWidth = (window.innerWidth || C.width) - left - right;
+    var availableHeight = window.innerHeight - top - bottom;
+    var frameWidth = Math.max(1, Math.min(availableWidth, availableHeight * C.width / C.height, C.render.maxCssWidth));
+    var frameNode = document.getElementById("frame");
+    frameNode.style.width = frameWidth + "px";
+    frameNode.style.height = frameWidth * C.height / C.width + "px";
+    if (nativeInsets.top || nativeInsets.bottom || nativeInsets.left || nativeInsets.right) {
+      document.body.style.padding = top + "px " + right + "px " + bottom + "px " + left + "px";
+    }
+    var rect = canvas.getBoundingClientRect();
+    var ratio = Math.min(window.devicePixelRatio || 1, C.render.maxPixelRatio);
+    var width = Math.max(1, Math.round(rect.width * ratio));
+    var height = Math.max(1, Math.round(rect.height * ratio));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    draw();
+  }
+  if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === "function") {
+    try {
+      Promise.resolve(window.bridge.viewport.getSafeArea()).then(function (area) {
+        if (!area) return;
+        ["top", "right", "bottom", "left"].forEach(function (key) {
+          nativeInsets[key] = Math.max(0, Number(area[key]) || 0);
+        });
+        resize();
+      }).catch(function () {});
+    } catch (_) {}
+  }
+  window.addEventListener("resize", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+  function frame(now) {
+    var realDt = lastFrame ? (now - lastFrame) / 1000 : 0;
+    lastFrame = now;
+    var dt = Math.min(C.render.maxDelta, Math.max(0, realDt));
+    if (realDt > 0 && realDt < .5) { frameTimes.push(realDt); if (frameTimes.length > 120) frameTimes.shift(); }
+    update(dt); draw(); window.requestAnimationFrame(frame);
+  }
+  async function loadAssets() {
+    var keys = Object.keys(window.SLICK_ASSETS);
+    var done = 0;
+    try {
+      await Promise.all(keys.map(async function (key) {
+        var result = await window.lib.getAsset(key);
+        if (result instanceof HTMLImageElement) { images[key] = result; return; }
+        var url = typeof result === "string" ? result : result && (result.url || result.src);
+        if (!url) throw new Error("Asset unavailable: " + key);
+        await new Promise(function (resolve, reject) {
+          var im = new Image();
+          if (/^https?:/.test(url)) im.crossOrigin = "anonymous";
+          im.onload = function () { images[key] = im; done++; document.getElementById("card-text").textContent = "Getting ready… " + done + " / " + keys.length; resolve(); };
+          im.onerror = function () { reject(new Error("Could not load " + key)); };
+          im.src = url;
+        });
+      }));
+      // Cache entire transparent originals at display resolution; files remain untouched.
+      keys.forEach(function (key) {
+        if (key === "kitchen") return;
+        var original = images[key];
+        var cache = document.createElement("canvas");
+        var scale = Math.min(1, C.render.spriteCacheSize / Math.max(original.width, original.height));
+        cache.width = Math.round(original.width * scale);
+        cache.height = Math.round(original.height * scale);
+        cache.getContext("2d").drawImage(original, 0, 0, cache.width, cache.height);
+        spriteCache[key] = cache;
+      });
+      ready = true; resize(); home();
+    } catch (error) {
+      state = "error";
+      showCard("modal", "ARTWORK COULD NOT LOAD", "Let's try that again.",
+        "Keep all game files together, or open the single HTML edition.",
+        "RETRY", function () { location.reload(); });
+      console.error(error);
+    }
+  }
+  // Read-only QA hooks. Mutating scenario hooks exist only with the local #qa flag.
+  window.SlickSteps = {
+    snapshot: function () {
+      return { ready: ready, state: state, clock: clock, saved: saved, escaped: escaped,
+        time: time, lastResult: lastResult, pointerActive: pointer.active,
+        entities: entities.map(function (e) {
+          return { id: e.id, kind: e.kind, x: e.x, y: e.y, status: e.status, grace: e.grace,
+            feet: feet(e).map(function (f) { return { x: f.x, y: f.y, planted: f.planted }; }) };
+        }),
+        averageFrameMs: frameTimes.length ? frameTimes.reduce(function (a, b) { return a + b; }, 0) / frameTimes.length * 1000 : 0 };
+    },
+    assetUrls: function () { return Object.keys(images).map(function (key) { return images[key].src; }); }
+  };
+  if (location.hash === "#qa") {
+    window.SlickSteps.qa = {
+      scenario: function (kind) {
+        start(false); entities = []; wax.fill(0); nextSpawn = 10000; seed = 42;
+        var e = spawn(kind); e.x = 210; e.y = 375; e.speed = 0; e.grace = 0; e.phase = 0;
+        clearHint(); return e.id;
+      },
+      step: function (seconds) { for (var i = 0; i < Math.ceil(seconds * 60); i++) update(Math.min(1 / 60, seconds - i / 60)); draw(); },
+      wet: function (x, y) { return getWax(x, y); },
+      pause: pause, resume: resume,
+      seed: function (value) { start(false); seed = value; },
+      escapeScenario: function () { start(false); nextSpawn = 10000; entities = []; for (var i = 0; i < 3; i++) { var e = spawn("mouse"); e.y = C.pantry.y + 1; e.grace = 0; } },
+      resultScenario: function (win) { saved = win ? C.targetTreats : 4; clock = win ? 22 : 0; finish(win, win ? "All the treats are back on the tray." : "You saved 4 of 12 treats. Give those feet another swipe!"); }
+    };
+  }
+  resize(); window.requestAnimationFrame(frame); loadAssets();
+})();
+
+  </script>
+</body>
+</html>

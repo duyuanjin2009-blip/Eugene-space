@@ -1,0 +1,455 @@
+import {
+  $,
+  $$,
+  S,
+  esc,
+  app,
+  sheet,
+  phone,
+  safe,
+  names,
+  icon,
+  link,
+  btn,
+  on,
+  list,
+  find,
+  toast,
+  api,
+  modal,
+  metric,
+  field,
+  select,
+  save,
+  htmlForm,
+  fileUrl,
+  external,
+  copy,
+  date,
+  size,
+  urlFor,
+  blobDownload,
+  merge,
+} from './ui.js'
+import { home, chosen, play, slideshow } from './home.js'
+import {
+  showPage,
+  userSubmit,
+  menu,
+  search,
+  challenges,
+  previewFile,
+  group,
+  rows,
+  headline,
+} from './pages.js'
+const loadAdmin = () => import('./admin.js')
+const night = matchMedia('(prefers-color-scheme: dark)')
+function apply() {
+  const c = S.c
+  const theme = localStorage.esTheme || c.theme
+  document.body.classList.toggle(
+    'day',
+    theme === 'day' || (theme === 'auto' && !night.matches),
+  )
+  document.body.classList.toggle('motion', !!c.motion)
+  document.documentElement.style.setProperty(
+    '--accent',
+    /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#389bff',
+  )
+  document.documentElement.style.setProperty(
+    '--glass',
+    Math.max(0.25, Math.min(1, Number(c.glass) / 100)),
+  )
+  document.documentElement.style.setProperty(
+    '--mountain',
+    `url("${safe(c.background) || '/media/alpine.webp'}")`,
+  )
+  $('#holiday')?.remove()
+  const today = new Date(),
+    m = today.getMonth() + 1,
+    d = today.getDate()
+  const kind =
+    c.holiday === 'auto'
+      ? m === 12 && [24, 25].includes(d)
+        ? 'winter'
+        : m === 1 && d === 1
+          ? 'newyear'
+          : 'off'
+      : c.holiday
+  if (
+    c.motion &&
+    kind !== 'off' &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const symbols = {
+      winter: '•',
+      stars: '✦',
+      spring: '🌸',
+      autumn: '🍂',
+      newyear: '✦',
+    }
+    const snow = document.createElement('div')
+    snow.id = 'holiday'
+    snow.className = 'snowfall'
+    snow.ariaHidden = 'true'
+    snow.innerHTML = Array.from(
+      { length: 23 },
+      () =>
+        `<i style="left:${Math.random() * 100}%;font-size:${Math.random() * 11 + 5}px;opacity:${Math.random() * 0.45 + 0.18};animation-delay:-${Math.random() * 18}s;animation-duration:${Math.random() * 16 + 10}s;${kind === 'newyear' ? 'color:#ffb249' : ''}">${symbols[kind] || ''}</i>`,
+    ).join('')
+    document.body.append(snow)
+  }
+}
+S.apply = apply
+function error(e) {
+  const message = e?.message || String(e)
+  const dest = sheet.open ? $('.sheetbody') : $('main')
+  if (dest) {
+    dest.querySelector('.failure')?.remove()
+    const t = document.createElement('p')
+    t.className = 'failure warning'
+    t.role = 'alert'
+    t.textContent = message
+    dest.append(t)
+  }
+  toast(message)
+}
+async function render() {
+  if (sheet.open) sheet.close()
+  S.preview = null
+  const [k, id] = (location.hash.slice(1) || 'home').split('/')
+  S.page = k
+  window.scrollTo(0, 0)
+  document.title =
+    (k === 'home' ? '' : (names[k] || find(id)?.title || '页面') + ' · ') +
+    S.c.brand
+  if (k === 'home') home(chosen())
+  else if (['vault', 'admin'].includes(k)) {
+    app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
+    await (await loadAdmin()).admin(k === 'vault' ? 'vault' : id)
+  } else {
+    if (!S.admin && Object.hasOwn(names, k)) metric('page:' + k)
+    await showPage(k, id)
+  }
+}
+async function boot() {
+  try {
+    let first = false
+    try {
+      first = !sessionStorage.visited
+    } catch {}
+    const data = await api(first ? 'site?visit=1' : 'site')
+    if (first) sessionStorage.visited = '1'
+    S.admin = data.admin
+    S.key = data.key
+    S.rev = data.rev
+    S.c = merge(data.data)
+  } catch {
+    S.c = merge()
+    toast('暂时无法同步站点数据，显示内置首页')
+  }
+  apply()
+  await render()
+}
+async function share(href = location.href, title = S.c.name) {
+  modal(
+    '分享',
+    rows(
+      headline(title) +
+        '<canvas class="qr-result" aria-label="分享二维码"></canvas>' +
+        field('分享链接', 'shared', href, 'text', 'readonly') +
+        group(
+          btn('copyshare', '复制链接', 'soft') +
+            btn('savecard', '保存分享图', 'soft'),
+        ),
+    ),
+  )
+  const qr = (await import('./qr.js')).default
+  qr($('.qr-result'), href)
+}
+function shareCard() {
+  const c = document.createElement('canvas')
+  c.width = 900
+  c.height = 1200
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#0b1525'
+  ctx.fillRect(0, 0, 900, 1200)
+  ctx.fillStyle = 'white'
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 54px Arial'
+  ctx.fillText(S.c.brand, 450, 122, 790)
+  ctx.font = 'bold 40px sans-serif'
+  ctx.fillText($('.sheetbody h2')?.textContent || S.c.name, 450, 226, 820)
+  ctx.drawImage($('.qr-result'), 110, 305, 680, 680)
+  ctx.font = '32px sans-serif'
+  ctx.fillText('扫码访问 · ' + location.host, 450, 1100, 800)
+  const a = document.createElement('a')
+  a.href = c.toDataURL()
+  a.download = 'Eugene-Space.png'
+  a.click()
+}
+async function click(el) {
+  const [action, id] = el.dataset.act.split(':')
+  switch (action) {
+    case 'search':
+      search()
+      break
+    case 'more':
+      menu()
+      break
+    case 'close':
+      sheet.close()
+      break
+    case 'switch':
+      if (id === '默认') delete localStorage.esHome
+      else localStorage.esHome = id
+      sheet.close()
+      if (S.page === 'home') home(chosen())
+      else location.hash = 'home'
+      break
+    case 'theme':
+      localStorage.esTheme = document.body.classList.contains('day')
+        ? 'dark'
+        : 'day'
+      apply()
+      sheet.close()
+      $$('[data-act="theme"]').forEach(
+        (b) =>
+          (b.innerHTML = icon(localStorage.esTheme === 'day' ? 'sun' : 'moon')),
+      )
+      break
+    case 'contact':
+      if (S.c.mail)
+        modal(
+          '联系我',
+          rows(
+            `<a class="soft" href="mailto:${esc(S.c.mail)}">${esc(S.c.mail)}</a>` +
+              btn('copymail', '复制邮箱', 'primary'),
+          ),
+        )
+      else location.hash = on('guest') ? 'guest' : 'about'
+      break
+    case 'copymail':
+      await copy(S.c.mail)
+      sheet.close()
+      break
+    case 'prev':
+      play(-1)
+      break
+    case 'next':
+      play(1)
+      break
+    case 'play':
+      play()
+      break
+    case 'song':
+      play(Number(id), true)
+      break
+    case 'slide':
+      S.slide = Number(id)
+      $('.feature').outerHTML = slideshow()
+      break
+    case 'share':
+      await share(
+        location.href,
+        find(location.hash.split('/')[1])?.title || S.c.name,
+      )
+      break
+    case 'sharefile': {
+      const f = S.files.find((x) => x.id === id)
+      await share(
+        f.access === 'code'
+          ? urlFor('receive/' + id)
+          : location.origin + fileUrl(id),
+        f.name,
+      )
+      break
+    }
+    case 'copyshare':
+      await copy($('[name=shared]').value)
+      sheet.close()
+      break
+    case 'savecard':
+      shareCard()
+      break
+    case 'copyclip':
+      await copy($('[name=text]').value)
+      break
+    case 'view':
+      previewFile(S.files.find((f) => f.id === id))
+      break
+    case 'heart': {
+      const r = await api('heart', { id })
+      if (r.added)
+        el.textContent = '♥ ' + (Number(el.textContent.slice(2)) + 1)
+      else toast('已经点赞了')
+      break
+    }
+    case 'fullscreen':
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else if ($('.gamebox').requestFullscreen)
+        await $('.gamebox').requestFullscreen()
+      else $('.gamebox').classList.toggle('maxgame')
+      break
+    case 'min':
+      $('.windowpane').hidden = true
+      break
+    case 'max':
+      $('.windowpane').removeAttribute('style')
+      $('.windowpane').classList.toggle('max')
+      break
+    case 'restore':
+      if (S.page === 'desk') {
+        $('.windowpane').hidden = false
+        break
+      }
+    case 'filter':
+      break
+    default:
+      if (S.admin) await (await loadAdmin()).adminClick(action, id, el)
+  }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'),
+    a = e.target.closest('a[href^="#"]')
+  if (a) {
+    if (sheet.open) sheet.close()
+    if (a.hash === location.hash) {
+      e.preventDefault()
+      render().catch(error)
+    }
+    return
+  }
+  if (!el || el.disabled) return
+  el.disabled = true
+  click(el)
+    .catch(error)
+    .finally(() => (el.disabled = false))
+})
+document.addEventListener('submit', async (e) => {
+  const form = e.target,
+    name = form.dataset.form
+  if (!name) return
+  e.preventDefault()
+  const b = $('button[type=submit]', form)
+  if (b?.disabled) return
+  if (b) b.disabled = true
+  const d = Object.fromEntries(new FormData(form))
+  try {
+    if (
+      [
+        'login',
+        'appearance',
+        'profile',
+        'package',
+        'content',
+        'upload',
+        'editfile',
+        'moderate',
+        'eventEdit',
+        'vault',
+        'note',
+        'password',
+        'restore',
+      ].includes(name)
+    )
+      await (await loadAdmin()).adminSubmit(form, name, d)
+    else await userSubmit(form, name, d)
+  } catch (e) {
+    error(e)
+  } finally {
+    if (b) b.disabled = false
+  }
+})
+sheet.addEventListener('close', () => {
+  if (!sheet.open) sheet.innerHTML = ''
+})
+sheet.addEventListener('click', (e) => {
+  if (e.target === sheet) {
+    const r = sheet.getBoundingClientRect()
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      sheet.close()
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    search()
+  }
+  if (e.key === 'Escape') $('.maxgame')?.classList.remove('maxgame')
+  if (
+    S.page === 'home' &&
+    $('.feature') &&
+    !sheet.open &&
+    ['ArrowLeft', 'ArrowRight'].includes(e.key)
+  )
+    $$('.slider button')[e.key === 'ArrowLeft' ? 0 : 1]?.click()
+})
+let touch
+document.addEventListener(
+  'touchstart',
+  (e) => {
+    touch = e.target.closest('.feature') ? e.touches[0].clientX : null
+  },
+  { passive: true },
+)
+document.addEventListener(
+  'touchend',
+  (e) => {
+    if (touch == null) return
+    const x = e.changedTouches[0].clientX - touch
+    touch = null
+    if (Math.abs(x) > 50) $$('.slider button')[x > 0 ? 0 : 1]?.click()
+  },
+  { passive: true },
+)
+window.addEventListener('message', (e) => {
+  if (
+    e.source !== $('.gameframe')?.contentWindow ||
+    location.hash !== '#play/slick' ||
+    e.data?.game !== 'slick' ||
+    !Number.isInteger(e.data.score)
+  )
+    return
+  S.score = e.data.score
+  modal(
+    '通关成功 · ' + S.score,
+    htmlForm(
+      'rank',
+      field('昵称', 'name', '', 'text', 'required maxlength=16') +
+        '<div class="turn"></div>',
+      '提交到排行榜',
+    ),
+  )
+  challenges()
+})
+window.addEventListener('hashchange', () => render().catch(error))
+phone.addEventListener('change', () => {
+  if (S.page === 'home' || S.preview) {
+    const preview = !!S.preview
+    home(chosen())
+    if (preview)
+      app.insertAdjacentHTML(
+        'beforeend',
+        '<div class="previewbar">' +
+          btn('exitpreview', '返回设置', 'primary') +
+          '</div>',
+      )
+  }
+})
+night.addEventListener('change', apply)
+function reminder() {
+  const due = localStorage['guest-due']
+  if (due && Date.parse(due) <= Date.now()) {
+    delete localStorage['guest-due']
+    toast('备忘提醒 · ' + localStorage['guest-memo']?.slice(0, 45))
+  }
+}
+setInterval(reminder, 30000)
+boot().then(reminder).catch(error)

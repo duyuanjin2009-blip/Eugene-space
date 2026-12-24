@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS config (id TEXT PRIMARY KEY, data TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expiry INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS limits (id TEXT PRIMARY KEY, n INTEGER, expiry INTEGER);
+CREATE TABLE IF NOT EXISTS stats (day TEXT, item TEXT, n INTEGER, PRIMARY KEY(day,item));
+CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, name TEXT NOT NULL, folder TEXT, mime TEXT, bytes INTEGER, access TEXT, pin TEXT, expiry INTEGER, downloads INTEGER DEFAULT 0, created INTEGER);
+CREATE TABLE IF NOT EXISTS board (id TEXT PRIMARY KEY, section TEXT, name TEXT, body TEXT, reply TEXT DEFAULT '', shown INTEGER DEFAULT 0, likes INTEGER DEFAULT 0, created INTEGER);
+CREATE TABLE IF NOT EXISTS hearts (entry TEXT, visitor TEXT, PRIMARY KEY(entry,visitor));
+CREATE TABLE IF NOT EXISTS entrants (event TEXT, visitor TEXT, name TEXT, created INTEGER, PRIMARY KEY(event,visitor), UNIQUE(event,name));
+CREATE TABLE IF NOT EXISTS winners (event TEXT PRIMARY KEY, name TEXT);
+CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, name TEXT, value INTEGER, created INTEGER);
+CREATE INDEX IF NOT EXISTS board_by_section ON board(section,shown,created);
+CREATE INDEX IF NOT EXISTS file_expiry ON files(expiry);
+CREATE INDEX IF NOT EXISTS rate_expiry ON limits(expiry);
