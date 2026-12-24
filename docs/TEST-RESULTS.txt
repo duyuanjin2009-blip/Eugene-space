@@ -1,3 +1,5 @@
+Eugene Space 2.0 | Chromium · Node.js | local test fixtures
+
 LAYOUT PASS 66 /66
 PASS visitor cannot access dashboard
 PASS guest writes need valid challenge
@@ -31,6 +33,7 @@ PASS memo persistence
 PASS clip persistence
 PASS music playback
 PASS switch song
+game button LET'S WIPE!
 PASS Slick game starts
 PASS mobile page works
 PASS mobile page games
@@ -76,6 +79,7 @@ PASS single HTML package playable
 PASS unpublish ZIP disables public access
 PASS audio auto title and type
 PASS unpublic file
+PASS recoverable deletion
 PASS delete file
 PASS task completion
 PASS private backup export
@@ -92,9 +96,9 @@ PASS password change invalidates sessions
 PASS login with new password
 PASS logout
 PASS zero uncaught JS errors
-TOTAL 93
+TOTAL 94
 PASS upgrade suite owner login
-PASS nine independent publishing destinations
+PASS thirteen independent publishing destinations
 PASS editor works
 PASS editor music
 PASS editor photos
@@ -126,8 +130,8 @@ PASS status notice and extra monitor persisted
 PASS status edit denied to guests
 PASS 3D nested index prioritized
 PASS 3D preview is private
-PASS sandbox WebGL scripts, glTF and texture fetch
-PASS phone theater playback
+PASS 3D standalone preview with glTF and texture fetch
+PASS phone standalone theater playback
 PASS built-in WebGL shader active
 PASS pickup native download bytes and filename
 PASS range bytes=3-6
@@ -144,3 +148,91 @@ PASS phone desktop returns to icons
 PASS desktop split windows
 PASS desktop independent close
 PASS upgrade suite no uncaught errors
+PASS studio login
+PASS unlisted package preview
+PASS private page hidden
+PASS private author preview
+PASS private package not on main
+PASS unauthorized editor
+PASS current version
+PASS visitor favorites
+PASS share QR
+PASS rollback
+PASS password challenge
+PASS wrong password denied
+PASS valid password
+PASS password capability
+PASS unlisted mode
+PASS scheduled publish
+PASS expired page
+PASS nested ZIP discovers entry
+PASS nested website redirect
+PASS relative script MIME
+PASS folder upload ignores .env
+PASS models and probe, masked secret
+PASS URL change requires separate key
+PASS key absent from backup
+PASS draft image private
+PASS attached image available but unlisted
+PASS unpublish revokes image
+PASS multipart download size
+PASS nested file hidden at root
+PASS selection after sort and grid
+PASS trash blocks public access
+PASS restore access
+PASS 320 admin content layout 320,320
+PASS 320 admin files layout 320,320
+PASS 320 admin assistant layout 320,320
+PASS 320 admin web layout 320,320,0,0
+PASS 320 admin appearance layout 320,320
+PASS 390 admin content layout 390,390
+PASS 390 admin files layout 390,390
+PASS 390 admin assistant layout 390,390
+PASS 390 admin web layout 390,390,0,0
+PASS 390 admin appearance layout 390,390
+PASS 768 admin content layout 768,768
+PASS 768 admin files layout 768,768
+PASS 768 admin assistant layout 768,768
+PASS 768 admin web layout 768,768,0,0
+PASS 768 admin appearance layout 768,768
+PASS 1440 admin content layout 1440,1440
+PASS 1440 admin files layout 1440,1440
+PASS 1440 admin assistant layout 1440,1440
+PASS 1440 admin web layout 1440,1440,0,0
+PASS 1440 admin appearance layout 1440,1440
+PASS mobile transfer shortcut
+PASS mobile trash shortcut
+PASS mobile floating upload shortcut
+PASS no browser errors 
+PASS public listing beyond 1000, no duplicates or private rows
+PASS admin page beyond 1000
+PASS search oldest file
+PASS no key uses search
+PASS save multiple providers
+PASS D1 contains no plaintext credentials
+PASS compatible SSE and failover
+PASS actual token and cost calculation
+PASS per visitor request limit
+PASS guest vision denied
+PASS first segment
+PASS interrupted transfer hidden
+PASS incomplete upload rejected
+PASS resume recovers completed parts
+PASS resume completion
+PASS range integrity across parts
+
+Production smoke checks · width and standalone navigation
+1440 home width 1440
+390 home width 390
+1440 web width 1440
+1440 cinema width 1440
+1440 standalone _blank 0
+390 web width 390
+390 cinema width 390
+390 standalone _blank 0
+1440 files width 1440
+1440 desk width 1440
+390 files width 390
+390 desk width 390
+1440 admin width 1440
+390 admin width 390

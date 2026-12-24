@@ -165,6 +165,7 @@ export async function scan(file) {
     }
   }
   return {
+    map,
     entries,
     entry,
     index,
@@ -195,7 +196,7 @@ export async function compress(file, max, quality, format) {
     { type: f.type },
   )
 }
-export async function upload(
+async function transfer(
   file,
   {
     folder = '',
@@ -206,10 +207,65 @@ export async function upload(
   } = {},
   update = () => {},
 ) {
-  if (!file?.size || file.size > 95000000)
-    throw Error('文件需大于 0 且不超过 95 MB')
+  if (!file?.size || file.size > 2000000000)
+    throw Error('文件需大于 0 且不超过 2 GB')
   if (access === 'code' && !/^[a-zA-Z0-9]{6,32}$/.test(pin))
     throw Error('请使用 6–32 位英文或数字提取码')
+  if (file.size > 16777216) {
+    const { api } = await import('./ui.js')
+    const qs = new URLSearchParams({
+      folder,
+      access,
+      name,
+      days,
+      bytes: file.size,
+    })
+    const stamp = [qs.toString(), file.lastModified, pin].join('|')
+    const key =
+      'parts:' +
+      Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(stamp),
+          ),
+        ),
+      ).join('.')
+    let id = localStorage[key],
+      parts = id ? await api('admin/resume?id=' + id) : null
+    if (!parts) {
+      id = (
+        await api('admin/multipart?' + qs, undefined, {
+          method: 'POST',
+          headers: { 'X-Space': '1', 'X-Pin': pin },
+        })
+      ).id
+      if (file.lastModified) localStorage[key] = id
+      parts = []
+    }
+    for (let start = 0, n = 1; start < file.size; start += 8388608, n++) {
+      const end = Math.min(file.size, start + 8388608)
+      if (!parts.includes(String(n)))
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await api('admin/part?id=' + id + '&part=' + n, undefined, {
+              method: 'POST',
+              headers: { 'X-Space': '1' },
+              body: file.slice(start, end),
+            })
+            break
+          } catch (e) {
+            if (attempt === 2) throw e
+            await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
+          }
+        }
+      update(Math.floor((end * 99) / file.size))
+    }
+    await api('admin/part?id=' + id + '&finish=1', {})
+    delete localStorage[key]
+    update(100)
+    return id
+  }
   return new Promise((ok, fail) => {
     const xhr = new XMLHttpRequest()
     xhr.open(
@@ -229,4 +285,29 @@ export async function upload(
     xhr.onerror = () => fail(Error('网络错误，请重试'))
     xhr.send(file)
   })
+}
+
+export const transfers = []
+export async function upload(file, opts = {}, update = () => {}) {
+  const job = { name: opts.name || file.name, pct: 0, status: '上传中' }
+  transfers.unshift(job)
+  if (transfers.length > 100) transfers.pop()
+  const signal = () => window.dispatchEvent(new Event('transferchange'))
+  signal()
+  try {
+    const id = await transfer(file, opts, (n) => {
+      job.pct = n
+      update(n)
+      signal()
+    })
+    job.status = '已完成'
+    job.pct = 100
+    return id
+  } catch (e) {
+    job.status = '失败 · ' + e.message
+    job.retry = () => upload(file, opts)
+    throw e
+  } finally {
+    signal()
+  }
 }

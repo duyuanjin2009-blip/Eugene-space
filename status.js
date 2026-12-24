@@ -6,6 +6,8 @@ const base = [
   ['api', '网站接口', '/api/site'],
   ['drive', '网盘存储', 'R2'],
   ['game', '游戏服务', '/slick/'],
+  ['web', '网页空间', '/api/web'],
+  ['cinema', '3D 放映厅', '/orbit'],
   ['db', '内容数据库', 'D1'],
 ]
 const config = async (env) => {
@@ -167,7 +169,27 @@ function html({ state, services, notices, stamp, now, limit }) {
     .join(
       '',
     )}</article><h2>维护与事件记录</h2><article>${notices.map((n) => `<div class="item"><b>${n.end && n.end <= now ? '已结束' : n.start > now ? '计划中' : n.kind === 'issue' ? '故障处理中' : '维护中'} · ${esc(n.title)}</b><p>${esc(n.body)}</p><small>${fmt(n.start)} — ${n.end ? fmt(n.end) : '待定'}</small></div>`).join('') || '<div class="item">暂无维护或故障公告</div>'}</article>
-<footer>可用率按已采样的成功次数计算，含慢响应。每日显示最差状态。<a href="/api/status">JSON ↗</a></footer><details><summary>检测范围与说明</summary>从 Cloudflare 定时检测首页、公开接口、游戏入口、R2 元数据查询与 D1 读取。超过 ${limit} ms 标为慢响应。折线为最近 48 个采样点，缺失不计入可用率。结果不代表各地网络或所有业务操作。</details></main></body></html>`
+<h2>异常采样记录</h2><article>${
+    services
+      .flatMap((s) =>
+        s.days
+          .filter((d) => d.worst === 2)
+          .map((d) => ({ day: d.day, name: s.name, failed: d.total - d.ok })),
+      )
+      .sort((a, b) => b.day.localeCompare(a.day))
+      .slice(0, 30)
+      .map(
+        (x) =>
+          '<div class="item">' +
+          esc(x.day) +
+          '　' +
+          esc(x.name) +
+          ' · ' +
+          x.failed +
+          ' 次失败</div>',
+      )
+      .join('') || '<div class="item">所采集的样本中暂无故障。</div>'
+  }</article><footer>可用率按已采样的成功次数计算，含慢响应。每日显示最差状态。<a href="/api/status">JSON ↗</a></footer><details><summary>检测范围与说明</summary>从 Cloudflare 定时检测首页、公开接口、游戏入口、R2 元数据查询与 D1 读取。超过 ${limit} ms 标为慢响应。折线为最近 48 个采样点，缺失不计入可用率。结果不代表各地网络或所有业务操作。</details></main></body></html>`
 }
 export default {
   async scheduled(event, env) {

@@ -75,10 +75,24 @@ const { chromium } = require('playwright'),
         })
       )[0] === 200,
     )
+    await api(p, 'admin/ai', {
+      owner: true,
+      guest: true,
+      limit: 100,
+      perVisitor: 100,
+      omit: [],
+      providers: [
+        {
+          base: 'https://mock.example.org/v1',
+          key: 'test-key-only',
+          model: 'mock',
+        },
+      ],
+    })
     await go(p, 'admin/content', '.pubgrid')
     ok(
-      'nine independent publishing destinations',
-      (await p.locator('.pubgrid a').count()) === 9,
+      'thirteen independent publishing destinations',
+      (await p.locator('.pubgrid a').count()) === 13,
     )
     for (const k of [
       'works',
@@ -228,7 +242,7 @@ const { chromium } = require('playwright'),
     )
     await go(p, 'admin/assistant', '#aiSettings form')
     await p.uncheck('#aiSettings [name=guest]')
-    await p.click('#aiSettings form button')
+    await p.click('#aiSettings form button[type=submit]')
     await p.waitForTimeout(220)
     ok(
       'guest AI switch enforced',
@@ -287,11 +301,16 @@ const { chromium } = require('playwright'),
       '3D preview is private',
       (await api(v, 'play/' + film.package + '/' + film.entry))[0] === 403,
     )
-    await p.click('[data-act^="trial:"]')
-    await p.frameLocator('dialog iframe').getByText('3d-ok').waitFor()
-    ok('sandbox WebGL scripts, glTF and texture fetch')
-    await p.click('dialog [data-act=close]')
-    await closed()
+    const [trial] = await Promise.all([
+      p.waitForEvent('popup'),
+      p.click('[data-act^="trial:"]'),
+    ])
+    await trial.getByText('3d-ok').waitFor()
+    ok(
+      '3D standalone preview with glTF and texture fetch',
+      (await trial.locator('iframe').count()) === 0,
+    )
+    await trial.close()
     await p.click('[data-act^="publish:"]')
     await p.waitForFunction(() =>
       document
@@ -299,20 +318,25 @@ const { chromium } = require('playwright'),
         ?.textContent.includes('已发布'),
     )
     await v.reload()
-    await go(v, 'screen/' + film.id, '.theater iframe')
-    await v.frameLocator('.theater iframe').getByText('3d-ok').waitFor()
-    ok('phone theater playback')
-    await go(v, 'screen/orbit', '.theater iframe[src="/orbit.html"]')
-    await v.frameLocator('iframe').locator('canvas').waitFor()
+    await go(v, 'cinema', '.cinemahero')
+    const [screen] = await Promise.all([
+      v.context().waitForEvent('page'),
+      v.click('.cinemahero a.primary'),
+    ])
+    await screen.getByText('3d-ok').waitFor()
+    ok(
+      'phone standalone theater playback',
+      (await screen.locator('iframe').count()) === 0,
+    )
+    await screen.close()
+    await v.goto(base + 'orbit.html')
+    await v.locator('canvas').waitFor()
     ok(
       'built-in WebGL shader active',
-      await v
-        .frameLocator('iframe')
-        .locator('canvas')
-        .evaluate((c) => {
-          const g = c.getContext('webgl')
-          return !!g?.getParameter(g.CURRENT_PROGRAM) && g.getError() === 0
-        }),
+      await v.locator('canvas').evaluate((c) => {
+        const g = c.getContext('webgl')
+        return !!g?.getParameter(g.CURRENT_PROGRAM) && g.getError() === 0
+      }),
     )
     await go(v, 'home', '.home')
 
@@ -354,6 +378,7 @@ const { chromium } = require('playwright'),
     await p.fill('dialog [name=folder]', '暂存')
     await save()
     ok('empty folder persisted', (await dash()).folders.includes('暂存'))
+    await p.click('[data-drive="cat:flat"]')
     await p.check('#filelist input[value="' + id + '"]')
     await p.click('[data-drive=move]')
     await p.fill('dialog [name=folder]', '暂存')

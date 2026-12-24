@@ -93,8 +93,9 @@ const safeTypes = {
   webm: 'video/webm',
 }
 
-const model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const sections = {
+  web: '网页空间 静态网页',
+  notice: '公告',
   works: '作品 固件 硬件',
   projects: '项目库 GitHub 程序 源码 软件',
   blog: '博客 文章',
@@ -117,7 +118,201 @@ const sections = {
   drop: '文件中转 提取码',
   stats: '访问统计',
 }
-const aiDefaults = { guest: true, owner: true, limit: 12, omit: [] }
+const aiDefaults = {
+  owner: true,
+  guest: false,
+  limit: 30,
+  perVisitor: 5,
+  temperature: 0.35,
+  maxTokens: 900,
+  omit: [],
+  providers: [],
+  knowledge: '',
+  prompt: '',
+  vision: false,
+  guestVision: false,
+}
+async function protect(env, value, read = false) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    await crypto.subtle.digest('SHA-256', enc.encode('ai-v2|' + env.PEPPER)),
+    'AES-GCM',
+    false,
+    ['encrypt', 'decrypt'],
+  )
+  const iv = read
+    ? Uint8Array.from(atob(value.iv), (c) => c.charCodeAt(0))
+    : crypto.getRandomValues(new Uint8Array(12))
+  const op = { name: 'AES-GCM', iv }
+  if (read)
+    return new TextDecoder().decode(
+      await crypto.subtle.decrypt(
+        op,
+        key,
+        Uint8Array.from(atob(value.box), (c) => c.charCodeAt(0)),
+      ),
+    )
+  const box = await crypto.subtle.encrypt(op, key, enc.encode(value))
+  return {
+    iv: btoa(String.fromCharCode(...iv)),
+    box: btoa(String.fromCharCode(...new Uint8Array(box))),
+  }
+}
+const clamp = (v, min, max, alt) =>
+  Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : alt
+async function provider(env, p, prev) {
+  let url
+  try {
+    url = new URL(p.base)
+  } catch {
+    check(false, '请填写完整的 HTTPS Base URL')
+  }
+  check(
+    url.protocol === 'https:' &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) &&
+      !/(^|\.)(internal|local|localhost|duyuanjin2009\.site)$/.test(
+        url.hostname,
+      ),
+    '仅支持外部 HTTPS 接口，不要在地址中填写密钥',
+  )
+  const base = url.href.replace(/\/+$/, '')
+  const old = prev.find((x) => x.id === p.id && x.base === base)
+  check(p.key?.trim() || old, '新接口或更改地址后请重新输入密钥')
+  return {
+    id: old?.id || uuid(),
+    base,
+    key: p.key?.trim() ? await protect(env, clean(p.key, 3000)) : old.key,
+    model: clean(p.model, 160),
+    price: clamp(p.price, 0, 1e6, 0),
+    output: clamp(p.output, 0, 1e6, 0),
+  }
+}
+async function ask(env, p, body) {
+  const key = await protect(env, p.key, true)
+  const r = await fetch(p.base + (body ? '/chat/completions' : '/models'), {
+    method: body ? 'POST' : 'GET',
+    redirect: 'error',
+    headers: {
+      Authorization: 'Bearer ' + key,
+      'Content-Type': 'application/json',
+    },
+    body: body ? JSON.stringify({ ...body, model: p.model }) : undefined,
+    signal: AbortSignal.timeout(90000),
+  })
+  if (!r.ok) throw Error(String(r.status))
+  return r
+}
+async function modelStream(env, cfg, messages, run) {
+  for (const p of cfg.providers) {
+    try {
+      const args = {
+        messages,
+        stream: true,
+        temperature: cfg.temperature,
+        max_tokens: cfg.maxTokens,
+      }
+      let r
+      try {
+        r = await ask(env, p, {
+          ...args,
+          stream_options: { include_usage: true },
+        })
+      } catch (e) {
+        if (!['400', '422'].includes(e.message)) throw e
+        r = await ask(env, p, args)
+      }
+      const sse = r.headers.get('content-type')?.includes('event-stream')
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
+      let text = '',
+        usage,
+        buf = '',
+        ended = false,
+        first = true
+      const decode = (line) => {
+        const raw = sse
+          ? line.startsWith('data:')
+            ? line.slice(5).trim()
+            : ''
+          : line
+        if (!raw || raw === '[DONE]') return ''
+        const packet = JSON.parse(raw)
+        if (packet.error) throw Error('provider')
+        usage = packet.usage || usage
+        const c = packet.choices?.[0]
+        return c?.delta?.content || c?.message?.content || packet.response || ''
+      }
+      const next = async () => {
+        while (!ended) {
+          const { value, done } = await reader.read()
+          buf += value || ''
+          ended = done
+          if (!sse && !done) continue
+          const lines = sse ? buf.split('\n') : [buf]
+          buf = done ? '' : lines.pop()
+          const chunk = lines.map(decode).join('')
+          if (chunk) return chunk
+        }
+        return ''
+      }
+      const head = await next()
+      if (!head) continue
+      let counted = false
+      async function meter() {
+        if (counted) return
+        counted = true
+        const input =
+          usage?.prompt_tokens ?? Math.ceil(JSON.stringify(messages).length / 2)
+        const output = usage?.completion_tokens ?? Math.ceil(text.length / 2)
+        const cost = Math.round(input * p.price + output * p.output)
+        await run(
+          "INSERT INTO stats VALUES(?,'ai:input',?),(?,'ai:output',?),(?,'ai:micro',?),(?,'ai:estimated',?) ON CONFLICT(day,item) DO UPDATE SET n=n+excluded.n",
+          dateKey(),
+          input,
+          dateKey(),
+          output,
+          dateKey(),
+          cost,
+          dateKey(),
+          usage ? 0 : 1,
+        )
+      }
+      return new ReadableStream({
+        async pull(controller) {
+          try {
+            const part = first ? head : await next()
+            first = false
+            if (part) {
+              text += part
+              controller.enqueue(
+                enc.encode(
+                  'data: ' + JSON.stringify({ response: part }) + '\n\n',
+                ),
+              )
+            } else {
+              await meter()
+              controller.enqueue(enc.encode('data: [DONE]\n\n'))
+              controller.close()
+            }
+          } catch {
+            await meter()
+            controller.enqueue(enc.encode('data: {"error":true}\n\n'))
+            controller.close()
+          }
+        },
+        async cancel() {
+          await reader.cancel()
+          await meter()
+        },
+      })
+    } catch {}
+  }
+  throw Error('No available provider')
+}
+
 async function github(raw) {
   const repo = clean(raw, 220)
     .replace(/^https:\/\/github\.com\//i, '')
@@ -177,14 +372,12 @@ async function github(raw) {
       date: v.published_at,
       link: v.html_url,
       total: v.assets.length,
-      assets: v.assets
-        .slice(0, 24)
-        .map((f) => ({
-          name: clean(f.name, 160),
-          url: f.browser_download_url,
-          bytes: f.size,
-          digest: clean(f.digest),
-        })),
+      assets: v.assets.slice(0, 24).map((f) => ({
+        name: clean(f.name, 160),
+        url: f.browser_download_url,
+        bytes: f.size,
+        digest: clean(f.digest),
+      })),
     }))
   const rootFiles = (root || []).slice(0, 100).map((x) => clean(x.name, 90))
   return {
@@ -243,9 +436,31 @@ async function route(req, env, ctx) {
   const one = (s, ...b) => stmt(s, ...b).first()
   const all = async (s, ...b) => (await stmt(s, ...b).all()).results
   const run = (s, ...b) => stmt(s, ...b).run()
-  const get = async (id) => {
+  async function expand(site) {
+    const refs = site?.items?.map((x) => x.detailId).filter(Boolean) || []
+    if (!refs.length) return
+    const docs = new Map(
+      (
+        await all(
+          "SELECT id,data FROM config WHERE id LIKE 'detail:%' AND id IN (SELECT value FROM json_each(?))",
+          JSON.stringify(refs),
+        )
+      ).map((r) => [r.id, JSON.parse(r.data)]),
+    )
+    for (const x of site.items)
+      if (x.detailId) {
+        check(docs.has(x.detailId), '详情数据暂时不可用', 503)
+        Object.assign(x, docs.get(x.detailId))
+        delete x.detailId
+      }
+  }
+  const get = async (id, compact = false) => {
     const r = await one('SELECT * FROM config WHERE id=?', id)
-    return r ? { data: JSON.parse(r.data), rev: r.rev } : { data: null, rev: 0 }
+    if (!r) return { data: null, rev: 0 }
+    const data = JSON.parse(r.data)
+    if (!compact && id === 'site') await expand(data)
+    if (id.startsWith('history:')) await expand(data.site)
+    return { data, rev: r.rev }
   }
   const sid = req.headers
     .get('Cookie')
@@ -303,6 +518,31 @@ async function route(req, env, ctx) {
       403,
     )
   }
+  if (!post && path === 'web') {
+    const rows = await all(
+      "SELECT data FROM config WHERE id LIKE 'web:%' ORDER BY json_extract(data,'$.updated') DESC",
+    )
+    return json(
+      rows
+        .map((r) => JSON.parse(r.data))
+        .filter(
+          (x) =>
+            x.listed &&
+            ['public', 'password'].includes(x.mode) &&
+            x.start <= now &&
+            (!x.end || x.end > now),
+        )
+        .map(({ slug, title, subtitle, category, cover, updated, mode }) => ({
+          slug,
+          title,
+          subtitle,
+          category,
+          cover,
+          updated,
+          mode,
+        })),
+    )
+  }
   if (!post && path === 'site') {
     if (q.has('visit')) {
       const cc = /^[A-Z]{2}$/.test(req.cf?.country || '')
@@ -310,10 +550,24 @@ async function route(req, env, ctx) {
         : 'XX'
       ctx.waitUntil(inc('visit:' + cc))
     }
-    const record = await get('site')
+    const record = await get('site', q.has('lite'))
     if (record.data)
       record.data.items = record.data.items.filter((v) => !v.draft)
-    return json({ ...record, admin: await isAdmin(), key: env.TS_KEY })
+    if (q.has('lite') && record.data)
+      for (const a of record.data.items)
+        if (a.github) {
+          a.github = { ...a.github, readme: '', releases: [] }
+          delete a.detailId
+        }
+    const admin = await isAdmin(),
+      ai = { ...aiDefaults, ...(await get('ai')).data }
+    return json({
+      ...record,
+      admin,
+      key: env.TS_KEY,
+      ai: !!ai.providers.length && (admin ? ai.owner : ai.guest),
+      vision: ai.vision && (admin || ai.guestVision),
+    })
   }
   if (path === 'auth' && !post)
     return json({
@@ -478,9 +732,13 @@ async function route(req, env, ctx) {
   if (path === 'assist' && post) {
     const owner = await isAdmin(),
       cfg = { ...aiDefaults, ...(await get('ai')).data }
-    check(owner ? cfg.owner : cfg.guest, '助手已关闭，请使用站内搜索', 403)
+    if (cfg.providers.length)
+      check(owner ? cfg.owner : cfg.guest, '助手已关闭，请使用站内搜索', 403)
     await throttle('assistant', owner ? 10 : 4)
-    const d = await parse(req, 16500),
+    const d = await parse(
+        req,
+        cfg.vision && (owner || cfg.guestVision) ? 1500000 : 16500,
+      ),
       question = clean(d.question, 420)
     check(question, '请输入问题')
     const doc = (await get('site')).data || {}
@@ -521,6 +779,19 @@ async function route(req, env, ctx) {
               ? '请在原页面输入提取码，勿发送给助手。'
               : '',
       )
+    if (allow('web')) {
+      const pages = await all("SELECT data FROM config WHERE id LIKE 'web:%'")
+      for (const row of pages) {
+        const a = JSON.parse(row.data)
+        if (
+          a.mode === 'public' &&
+          a.listed &&
+          a.start <= now &&
+          (!a.end || a.end > now)
+        )
+          add('web', a.title, a.category + ' ' + a.subtitle)
+      }
+    }
     for (const a of doc.items || []) {
       if (a.draft || !allow(a.type)) continue
       const rel = a.github?.releases?.find((r) => r.tag === a.version)
@@ -549,8 +820,12 @@ async function route(req, env, ctx) {
       (d.current === 'files' || /文件|网盘|资源|下载/.test(question))
     ) {
       const files = await all(
-        "SELECT name,bytes FROM files WHERE access='public' AND (expiry=0 OR expiry>?) ORDER BY created DESC LIMIT 100",
+        "SELECT name,bytes FROM files WHERE access IN ('public','listed') AND (expiry=0 OR expiry>?) AND (instr(lower(name),lower(?))>0 OR instr(lower(?),lower(name))>0 OR created>?) ORDER BY instr(lower(name),lower(?))>0 DESC,created DESC LIMIT 200",
         now,
+        question,
+        question,
+        now - 365 * 86400000,
+        question,
       )
       for (const f of files)
         add('files', f.name, '公开文件 ' + f.bytes + ' 字节')
@@ -603,8 +878,36 @@ async function route(req, env, ctx) {
       },
       { role: 'user', content: prompt.slice(0, 3750) },
     ]
+    if (cfg.prompt) messages[0].content += '\n站主要求：' + cfg.prompt
+    if (cfg.knowledge)
+      messages[1].content += '\n站主提供的公开知识：' + cfg.knowledge
+    if (owner && d.analysis) {
+      const files = await all(
+        "SELECT name,folder,bytes FROM files WHERE access NOT LIKE 'trash:%' ORDER BY created DESC LIMIT 120",
+      )
+      const visits = await all(
+        "SELECT day,sum(n) visits FROM stats WHERE item LIKE 'visit:%' GROUP BY day ORDER BY day DESC LIMIT 14",
+      )
+      messages[1].content +=
+        '\n管理员授权的文件清单和访问量：' +
+        JSON.stringify({ files, visits }).slice(0, 9000)
+    }
+    if (d.image) {
+      check(
+        cfg.vision &&
+          (owner || cfg.guestVision) &&
+          /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(d.image),
+        '未开启图片识别或图片格式不符',
+      )
+      messages[1].content = [
+        { type: 'text', text: messages[1].content },
+        { type: 'image_url', image_url: { url: d.image } },
+      ]
+    }
     const fallback = (message) => json({ message, refs })
-    if (!env.AI) return fallback('模型未连接，以下为站内检索结果')
+    if (!cfg.providers.length)
+      return fallback('尚未配置 API Key，仅显示站内检索结果')
+    if (!owner) await throttle('guestAI:' + dateKey(), cfg.perVisitor, 86400000)
     const day = dateKey()
     const used = await one(
       "INSERT INTO stats VALUES(?,'ai:requests',1) ON CONFLICT(day,item) DO UPDATE SET n=n+1 WHERE n<? RETURNING n",
@@ -614,12 +917,7 @@ async function route(req, env, ctx) {
     if (!used) return fallback('今日问答额度已用完，可继续站内检索')
     await inc(owner ? 'ai:owner' : 'ai:guest')
     try {
-      const stream = await env.AI.run(model, {
-        messages,
-        max_tokens: 460,
-        temperature: 0.25,
-        stream: true,
-      })
+      const stream = await modelStream(env, cfg, messages, run)
       check(stream?.getReader)
       const { readable, writable } = new TransformStream()
       const writer = writable.getWriter()
@@ -654,8 +952,10 @@ async function route(req, env, ctx) {
   if (path === 'files' && !post) {
     return json(
       await all(
-        "SELECT id,name,folder,bytes,mime,downloads,created FROM files WHERE access='public' AND (expiry=0 OR expiry>?) ORDER BY created DESC LIMIT 500",
+        "SELECT id,name,folder,bytes,mime,downloads,created FROM files WHERE access IN ('public','listed') AND (expiry=0 OR expiry>?) AND (instr(lower(name||' '||coalesce(folder,'')),lower(?))>0) ORDER BY created DESC,id LIMIT 500 OFFSET ?",
         now,
+        clean(q.get('q')),
+        Math.max(0, Number(q.get('offset')) || 0),
       ),
     )
   }
@@ -666,7 +966,7 @@ async function route(req, env, ctx) {
     check(/^[0-9a-f-]{36}(?:~[0-9a-f-]{36})?$/.test(parts[1]))
     const pkg = (await get('game:' + id)).data
     const entry = pkg?.index?.find((x) => x[0] === key)
-    check(entry, '游戏资源不存在', 404)
+    check(entry && pkg.kind !== 'web', '游戏资源不存在', 404)
     if (!pkg.published) {
       // Author previews use a separate unguessable path, never the administrator cookie.
       check(same(pkg.preview, preview), '内容尚未发布', 403)
@@ -740,7 +1040,10 @@ async function route(req, env, ctx) {
     const id = path.slice(5)
     const f = await one('SELECT * FROM files WHERE id=?', id)
     check(
-      f && f.access !== 'pending' && (!f.expiry || f.expiry > now),
+      f &&
+        !f.access.startsWith('trash:') &&
+        f.access !== 'pending' &&
+        (!f.expiry || f.expiry > now),
       '资源不存在或已过期',
       404,
     )
@@ -797,7 +1100,8 @@ async function route(req, env, ctx) {
           403,
         )
       }
-    } else if (f.access !== 'public') check(await isAdmin(), '资源不存在', 404)
+    } else if (!['public', 'attached', 'listed'].includes(f.access))
+      check(await isAdmin(), '资源不存在', 404)
     if (ticket) return json({ name: f.name, bytes: f.bytes })
     const inline =
       f.mime !== 'application/octet-stream' && !q.has('download') && !post
@@ -849,6 +1153,205 @@ async function route(req, env, ctx) {
   check(path.startsWith('admin/') && (await isAdmin()), '请登录管理员账号', 401)
   const action = path.slice(6)
 
+  if (action === 'web') {
+    const expose = ({ secret, pass, salt, ...o }) => ({
+      ...o,
+      hasPassword: !!pass,
+    })
+    if (!post) {
+      const counts = Object.fromEntries(
+        (
+          await all(
+            "SELECT item,sum(n) n FROM stats WHERE item LIKE 'web:%' GROUP BY item",
+          )
+        ).map((r) => [r.item, r.n]),
+      )
+      return json(
+        (
+          await all(
+            "SELECT * FROM config WHERE id LIKE 'web:%' ORDER BY json_extract(data,'$.updated') DESC",
+          )
+        ).map(({ data, rev, id }) => ({
+          ...expose(JSON.parse(data)),
+          rev,
+          views: counts[id] || 0,
+        })),
+      )
+    }
+    const d = await parse(req, 20000),
+      slug = clean(d.slug, 55)
+    check(
+      !slug.startsWith('preview-') && /^[a-z0-9][a-z0-9-]{0,49}$/.test(slug),
+      '路径请使用小写字母、数字和短横线',
+    )
+    const key = 'web:' + slug,
+      { data: old, rev } = await get(key)
+    check((d.rev || 0) === rev, '路径已存在或页面已更新，请刷新', 409)
+    if (d.remove) {
+      check(old)
+      await run('DELETE FROM config WHERE id=? AND rev=?', key, rev)
+      return json({ ok: true })
+    }
+    const pkg = (await get('game:' + d.pkg)).data
+    check(
+      pkg?.kind === 'web' &&
+        pkg.index.some((r) => r[0] === d.entry && /\.html?$/i.test(d.entry)),
+      '入口无效',
+    )
+    check(
+      await one(
+        "SELECT id FROM files WHERE id=? AND access='private' AND expiry=0",
+        d.pkg,
+      ),
+      '资源不可用',
+    )
+    const mode = d.mode
+    check(
+      ['private', 'public', 'link', 'password'].includes(mode) &&
+        clean(d.title),
+      '请填写名称和访问方式',
+    )
+    const salt = d.password ? uuid() : old?.salt,
+      pass = d.password ? await password(d.password, salt) : old?.pass
+    check(
+      mode !== 'password' || (pass && (!d.password || d.password.length >= 6)),
+      '访问密码至少 6 位',
+    )
+    const start = Number(d.start) || 0,
+      end = Number(d.end) || 0
+    check(!end || end > start, '下线时间必须晚于上线时间')
+    const data = {
+      slug,
+      pkg: d.pkg,
+      entry: d.entry,
+      mode,
+      listed: !!d.listed,
+      title: clean(d.title),
+      category: clean(d.category, 40),
+      subtitle: clean(d.subtitle, 400),
+      cover: clean(d.cover, 600),
+      updated: now,
+      start,
+      end,
+      secret: uuid(),
+      preview: uuid(),
+      pass,
+      salt,
+      history: old?.history || [],
+    }
+    if (old && (old.pkg !== d.pkg || old.entry !== d.entry))
+      data.history = [
+        { pkg: old.pkg, entry: old.entry, updated: old.updated },
+        ...data.history,
+      ]
+    const r = rev
+      ? await run(
+          'UPDATE config SET data=?, rev=rev+1 WHERE id=? AND rev=?',
+          JSON.stringify(data),
+          key,
+          rev,
+        )
+      : await run(
+          'INSERT OR IGNORE INTO config(id,data) VALUES(?,?)',
+          key,
+          JSON.stringify(data),
+        )
+    check(r.meta.changes, '存在更新冲突，请刷新', 409)
+    return json({ ...expose(data), rev: rev + 1 })
+  }
+  if (action === 'websource' && !post) {
+    const x = (await get('game:' + q.get('id'))).data
+    check(x?.kind === 'web')
+    return json({ index: x.index, entry: x.entry })
+  }
+  if (action === 'history' && !post)
+    return json(
+      await all(
+        "SELECT id, json_extract(data,'$.time') time FROM config WHERE id LIKE 'history:%' ORDER BY time DESC LIMIT 15",
+      ),
+    )
+  if (action === 'snapshot' && !post) {
+    check(/^history:\d+$/.test(q.get('id')))
+    return json((await get(q.get('id'))).data)
+  }
+  if (action === 'morefiles' && !post)
+    return json(
+      await all(
+        'SELECT id,name,folder,bytes,mime,access,created,downloads,expiry FROM files ORDER BY created DESC,id LIMIT 500 OFFSET ?',
+        Math.max(0, Number(q.get('offset')) || 0),
+      ),
+    )
+  if (action === 'trash' && post) {
+    const d = await parse(req),
+      f = await one('SELECT * FROM files WHERE id=?', d.id)
+    check(f && f.access !== 'pending', '文件不可用')
+    if (d.restore) {
+      check(f.access.startsWith('trash:'))
+      await run('UPDATE files SET access=substr(access,7) WHERE id=?', f.id)
+    } else {
+      check(!f.access.startsWith('trash:'))
+      check(
+        !(await one(
+          "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%') AND instr(data,?) LIMIT 1",
+          f.id,
+        )),
+        '文件正在使用，请先解除引用',
+        409,
+      )
+      await run("UPDATE files SET access='trash:'||access WHERE id=?", f.id)
+    }
+    return json({ ok: true })
+  }
+  if (action === 'part' && post) {
+    const id = q.get('id'),
+      r = await get('parts:' + id),
+      info = r.data,
+      part = Number(q.get('part'))
+    check(
+      info && now - info.created < 3600000,
+      '续传已过期，请重新选择文件',
+      410,
+    )
+    const obj = env.MEDIA.resumeMultipartUpload(id, info.uploadId)
+    if (q.has('finish')) {
+      const parts = Array.from(
+        { length: Math.ceil(info.bytes / 8388608) },
+        (_, i) => info.parts[i + 1],
+      )
+      check(parts.every(Boolean), '分片不完整')
+      await obj.complete(parts)
+      await env.DB.batch([
+        stmt(
+          "UPDATE files SET access=? WHERE id=? AND access='pending'",
+          info.access,
+          id,
+        ),
+        stmt('DELETE FROM config WHERE id=?', 'parts:' + id),
+      ])
+      return json({ id })
+    }
+    check(
+      Number.isInteger(part) &&
+        part > 0 &&
+        part <= Math.ceil(info.bytes / 8388608) &&
+        Number(req.headers.get('content-length')) ===
+          Math.min(8388608, info.bytes - (part - 1) * 8388608),
+    )
+    if (!info.parts[part]) {
+      info.parts[part] = await obj.uploadPart(part, req.body)
+      await run(
+        'UPDATE config SET data=? WHERE id=?',
+        JSON.stringify(info),
+        'parts:' + id,
+      )
+      ctx.waitUntil(inc('r2:put'))
+    }
+    return json({ ok: true })
+  }
+  if (action === 'resume' && !post) {
+    const x = (await get('parts:' + q.get('id'))).data
+    return json(x && now - x.created < 3600000 ? Object.keys(x.parts) : null)
+  }
   if (action === 'github' && post) {
     await throttle('github', 6)
     try {
@@ -858,39 +1361,87 @@ async function route(req, env, ctx) {
       throw json({ error: '仓库读取失败，请检查仓库是否更名或稍后重试' }, 502)
     }
   }
-  if (action === 'ai') {
+  if (action === 'ai' || action === 'probe') {
+    const old = { ...aiDefaults, ...(await get('ai')).data }
     if (post) {
-      const d = await parse(req, 1800)
+      await throttle('aiconfig', 20)
+      const d = await parse(req, 64000)
+      if (action === 'probe') {
+        const p = await provider(env, d, old.providers)
+        try {
+          const r = await ask(
+            env,
+            p,
+            d.list
+              ? null
+              : {
+                  messages: [{ role: 'user', content: 'Reply OK' }],
+                  max_tokens: 12,
+                  stream: false,
+                },
+          )
+          const result = await r.json()
+          if (d.list)
+            return json({ models: result.data.map((x) => x.id).slice(0, 500) })
+          check(result.choices?.length)
+          return json({ ok: true })
+        } catch {
+          return json(
+            {
+              error:
+                '接口不可用，请核对地址、密钥和模型，或检查接口是否支持该操作',
+            },
+            422,
+          )
+        }
+      }
       check(
         Number.isInteger(d.limit) &&
-          d.limit > 0 &&
-          d.limit <= 20 &&
+          d.limit >= 1 &&
+          d.limit <= 100000 &&
           Array.isArray(d.omit),
+      )
+      const providers = d.providers
+        ? await Promise.all(
+            d.providers.slice(0, 5).map((p) => provider(env, p, old.providers)),
+          )
+        : old.providers
+      check(
+        providers.every((p) => p.model),
+        '请选择或填写模型',
       )
       const v = {
         owner: !!d.owner,
         guest: !!d.guest,
+        vision: !!d.vision,
+        guestVision: !!d.guestVision,
         limit: d.limit,
+        perVisitor: Math.floor(clamp(d.perVisitor, 1, 10000, 5)),
+        maxTokens: Math.floor(clamp(d.maxTokens, 64, 32000, 900)),
+        temperature: clamp(d.temperature, 0, 2, 0.35),
+        prompt: clean(d.prompt, 3000),
+        knowledge: clean(d.knowledge, 8000),
         omit: Object.keys(sections).filter((k) => d.omit.includes(k)),
+        providers,
       }
       await run(
         "INSERT INTO config(id,data) VALUES('ai',?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,rev=rev+1",
         JSON.stringify(v),
       )
     }
+    const settings = { ...aiDefaults, ...(await get('ai')).data }
+    settings.providers = settings.providers.map(({ key, ...p }) => p)
     const counts = await all(
       "SELECT item,n FROM stats WHERE day=? AND item LIKE 'ai:%'",
       dateKey(),
     )
     return json({
-      model,
-      connected: !!env.AI,
       sections,
-      settings: { ...aiDefaults, ...(await get('ai')).data },
+      settings,
+      connected: !!settings.providers.length,
       counts: Object.fromEntries(counts.map((r) => [r.item.slice(3), r.n])),
     })
   }
-
   if (!post && action === 'status')
     return json(
       JSON.parse(
@@ -907,29 +1458,43 @@ async function route(req, env, ctx) {
     return json({ token: pkg.data.preview })
   }
   if (!post && action === 'dashboard') {
+    const scope = q.get('section'),
+      needs = (...keys) => !scope || keys.includes(scope)
     const site = await get('site'),
-      vault = await get('vault')
-    const files = await all(
-      'SELECT id,name,folder,bytes,mime,access,created,downloads,expiry FROM files ORDER BY created DESC LIMIT 1000',
-    )
-    const board = await all(
-      'SELECT * FROM board ORDER BY created DESC LIMIT 300',
-    )
-    const traffic = await all(
-      "SELECT item,SUM(n) AS n FROM stats WHERE item NOT LIKE 'ai:%' GROUP BY item ORDER BY n DESC LIMIT 100",
-    )
-    const used = (await one('SELECT sum(bytes) n FROM files')).n || 0
-    const entrants = await all(
-      'SELECT name,created FROM entrants WHERE event=? ORDER BY created',
-      site.data?.event?.id || '',
-    )
-    const scores = await all(
-      'SELECT * FROM scores ORDER BY created DESC LIMIT 100',
-    )
-    const ops = await all(
-      "SELECT item, SUM(n) AS n FROM stats WHERE day>=? AND item LIKE 'r2:%' GROUP BY item",
-      dateKey().slice(0, 7) + '-01',
-    )
+      vault = needs('vault', 'security')
+        ? await get('vault')
+        : { data: null, rev: 0 }
+    const files = !needs('files', 'projects')
+      ? []
+      : await all(
+          'SELECT id,name,folder,bytes,mime,access,created,downloads,expiry FROM files ORDER BY created DESC,id LIMIT 500',
+        )
+    const board = !needs('overview', 'messages')
+      ? []
+      : await all('SELECT * FROM board ORDER BY created DESC LIMIT 300')
+    const traffic = !needs('overview')
+      ? []
+      : await all(
+          "SELECT item,SUM(n) AS n FROM stats WHERE item NOT LIKE 'ai:%' GROUP BY item ORDER BY n DESC LIMIT 100",
+        )
+    const used = needs('files', 'overview')
+      ? (await one('SELECT sum(bytes) n FROM files')).n || 0
+      : 0
+    const entrants = !needs('event')
+      ? []
+      : await all(
+          'SELECT name,created FROM entrants WHERE event=? ORDER BY created',
+          site.data?.event?.id || '',
+        )
+    const scores = !needs('games')
+      ? []
+      : await all('SELECT * FROM scores ORDER BY created DESC LIMIT 100')
+    const ops = !needs('files', 'overview')
+      ? []
+      : await all(
+          "SELECT item, SUM(n) AS n FROM stats WHERE day>=? AND item LIKE 'r2:%' GROUP BY item",
+          dateKey().slice(0, 7) + '-01',
+        )
     return json({
       site,
       vault,
@@ -938,7 +1503,7 @@ async function route(req, env, ctx) {
       traffic,
       used,
       cap,
-      folders: (await get('folders')).data || [],
+      folders: needs('files') ? (await get('folders')).data || [] : [],
       entrants,
       scores,
       ops,
@@ -951,6 +1516,9 @@ async function route(req, env, ctx) {
     tables.files = await all(
       'SELECT id,name,folder,bytes,mime,access,created,downloads,expiry FROM files',
     )
+    tables.publications = await all(
+      "SELECT id,data,rev FROM config WHERE id LIKE 'game:%' OR id LIKE 'web:%' OR id='folders'",
+    )
     return json({
       site: (await get('site')).data,
       vault: (await get('vault')).data,
@@ -958,17 +1526,22 @@ async function route(req, env, ctx) {
     })
   }
   check(post)
-  if (action === 'upload') {
+  if (action === 'upload' || action === 'multipart') {
     const id = uuid(),
-      bytes = Number(req.headers.get('content-length')),
+      bytes = Number(
+        action === 'multipart'
+          ? q.get('bytes')
+          : req.headers.get('content-length'),
+      ),
       name = clean(q.get('name'), 160),
       access = q.get('access')
     check(
       name &&
-        ['public', 'private', 'code'].includes(access) &&
+        ['public', 'private', 'code', 'staged'].includes(access) &&
         bytes > 0 &&
-        bytes <= 95000000,
-      '请选择 95 MB 以内的文件',
+        Number.isSafeInteger(bytes) &&
+        bytes <= (action === 'multipart' ? 2000000000 : 95000000),
+      '请选择 2 GB 以内的文件',
     )
     const code = clean(req.headers.get('x-pin'))
     check(
@@ -984,7 +1557,7 @@ async function route(req, env, ctx) {
       'INSERT INTO files(id,name,folder,mime,bytes,access,pin,expiry,created) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COALESCE(sum(bytes),0) FROM files)+?<=?',
       id,
       name,
-      clean(q.get('folder'), 40),
+      clean(q.get('folder'), 240),
       mime,
       bytes,
       'pending',
@@ -996,6 +1569,15 @@ async function route(req, env, ctx) {
     )
     check(r.meta.changes, '站内文件总量将超过 9.5 GB')
     try {
+      if (action === 'multipart') {
+        const { uploadId } = await env.MEDIA.createMultipartUpload(id)
+        await run(
+          'INSERT INTO config(id,data) VALUES(?,?)',
+          'parts:' + id,
+          JSON.stringify({ uploadId, access, created: now, bytes, parts: {} }),
+        )
+        return json({ id })
+      }
       await env.MEDIA.put(id, req.body)
       ctx.waitUntil(inc('r2:put'))
       await run('UPDATE files SET access=? WHERE id=?', access, id)
@@ -1006,9 +1588,9 @@ async function route(req, env, ctx) {
     }
     return json({ id })
   }
-  const d = await parse(req, 750000)
+  const d = await parse(req, 1800000)
   if (action === 'status') {
-    const base = ['home', 'api', 'drive', 'game', 'db'],
+    const base = ['home', 'api', 'drive', 'game', 'web', 'cinema', 'db'],
       labels = {}
     for (const k of base) labels[k] = clean(d.labels?.[k], 28)
     check(
@@ -1030,7 +1612,7 @@ async function route(req, env, ctx) {
       return [key, clean(title, 28), path]
     })
     const disabled = base.filter((k) => d.disabled?.includes(k))
-    check(disabled.length < 5 || extra.length, '请启用至少一项监控')
+    check(disabled.length < base.length || extra.length, '请启用至少一项监控')
     const notices = d.notices.map((n) => {
       check(
         clean(n.title, 90) &&
@@ -1057,11 +1639,20 @@ async function route(req, env, ctx) {
     return json({ ok: true })
   }
   if (action === 'folders') {
-    const name = clean(d.folder, 40)
-    check(name && name !== '*' && !name.includes('/'), '请检查文件夹名称')
+    const name = clean(d.folder, 240)
+    check(
+      name &&
+        name !== '*' &&
+        name.split('/').every((x) => x.trim() && x !== '.' && x !== '..'),
+      '请检查文件夹名称',
+    )
     if (d.remove) {
       check(
-        !(await one('SELECT id FROM files WHERE folder=? LIMIT 1', name)),
+        !(await one(
+          "SELECT id FROM files WHERE folder=? OR instr(folder,?||'/')=1 LIMIT 1",
+          name,
+          name,
+        )),
         '只可删除空文件夹',
       )
       await run(
@@ -1090,13 +1681,13 @@ async function route(req, env, ctx) {
           typeof c.name === 'string' &&
           typeof c.next === 'string' &&
           typeof c.to === 'string' &&
-          !c.to.includes('/') &&
+          !c.to.split('/').some((x) => x === '..') &&
           clean(c.next, 160) &&
           !/[\/\\]/.test(c.next),
       )
       return stmt(
         "UPDATE files SET folder=?,name=? WHERE id=? AND name=? AND coalesce(folder,'')=? AND access=? AND access!='pending'",
-        clean(c.to, 40),
+        clean(c.to, 240),
         clean(c.next, 160),
         c.id,
         c.name,
@@ -1116,14 +1707,14 @@ async function route(req, env, ctx) {
     )
     const r = await run(
       "UPDATE files SET folder=? WHERE id IN(SELECT value FROM json_each(?)) AND access!='pending'",
-      clean(d.folder, 40),
+      clean(d.folder, 240),
       JSON.stringify(d.ids),
     )
     return json({ count: r.meta.changes })
   }
   if (action === 'package') {
     const f = await one(
-      "SELECT * FROM files WHERE id=? AND access='private' AND folder IN ('游戏包','放映厅')",
+      "SELECT * FROM files WHERE id=? AND access='private' AND folder IN ('游戏包','放映厅','网页包')",
       d.id,
     )
     check(
@@ -1154,7 +1745,12 @@ async function route(req, env, ctx) {
     await run(
       'INSERT INTO config(id,data) VALUES(?,?)',
       'game:' + d.id,
-      JSON.stringify({ index: d.index, entry: d.entry, preview: uuid() }),
+      JSON.stringify({
+        index: d.index,
+        entry: d.entry,
+        preview: uuid(),
+        kind: { 游戏包: 'games', 放映厅: 'cinema', 网页包: 'web' }[f.folder],
+      }),
     )
     return json({ ok: true })
   }
@@ -1169,9 +1765,32 @@ async function route(req, env, ctx) {
         Array.isArray(d.data.notes) && typeof d.data.clip === 'string',
         '工作台格式错误',
       )
-    const data = JSON.stringify(d.data)
+    const previous = d.id === 'site' ? await get('site', true) : null
+    const output = structuredClone(d.data)
+    if (d.id === 'site') {
+      for (const x of output.items) {
+        delete x.detailId
+        if (x.github) {
+          const full = JSON.stringify({ github: x.github })
+          const id = 'detail:' + (await hash(full))
+          if (!previous.data?.items.some((a) => a.detailId === id))
+            await run(
+              'INSERT OR IGNORE INTO config(id,data) VALUES(?,?)',
+              id,
+              full,
+            )
+          x.detailId = id
+          x.github = {
+            repo: x.github.repo,
+            language: x.github.language,
+            stars: x.github.stars,
+          }
+        }
+      }
+    }
+    const data = JSON.stringify(output)
     check(
-      enc.encode(data).length < 735000,
+      enc.encode(data).length < 1650000,
       '站点配置接近容量上限，请先精简项目说明或附件记录',
       413,
     )
@@ -1189,6 +1808,32 @@ async function route(req, env, ctx) {
         )
     check(r.meta.changes, '其他页面已更新，请刷新后重试', 409)
     if (d.id === 'site') {
+      if (previous?.data) {
+        await run(
+          'INSERT OR IGNORE INTO config(id,data) VALUES(?,?)',
+          'history:' + previous.rev,
+          JSON.stringify({ time: now, site: previous.data }),
+        )
+        await run(
+          "DELETE FROM config WHERE id IN (SELECT id FROM config WHERE id LIKE 'history:%' ORDER BY json_extract(data,'$.time') DESC LIMIT -1 OFFSET 15)",
+        )
+      }
+      const refs = new Map()
+      for (const a of d.data.items.filter((a) => !a.draft))
+        for (const url of [
+          a.url,
+          a.cover,
+          a.download,
+          ...(a.attachments || []).map((x) => x.url),
+        ]) {
+          const id = String(url).match(/^\/api\/file\/([a-f0-9-]{36})/)?.[1]
+          if (id) refs.set(id, !!a.listed || refs.get(id) || false)
+        }
+      await run(
+        "UPDATE files SET access=CASE WHEN id IN(SELECT value FROM json_each(?)) THEN 'listed' WHEN id IN(SELECT value FROM json_each(?)) THEN 'attached' ELSE 'staged' END WHERE access IN ('staged','attached','listed')",
+        JSON.stringify([...refs.keys()].filter((id) => refs.get(id))),
+        JSON.stringify([...refs.keys()]),
+      )
       const packages = await all("SELECT id FROM config WHERE id LIKE 'game:%'")
       const live = new Set(
         d.data.items
@@ -1197,7 +1842,7 @@ async function route(req, env, ctx) {
       )
       if (packages.length)
         await run(
-          "UPDATE config SET data=json_set(data,'$.published',CASE WHEN substr(id,6) IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END) WHERE id LIKE 'game:%'",
+          "UPDATE config SET data=json_set(data,'$.published',CASE WHEN substr(id,6) IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END) WHERE id LIKE 'game:%' AND coalesce(json_extract(data,'$.kind'),'')!='web'",
           JSON.stringify([...live].filter(Boolean)),
         )
     }
@@ -1224,7 +1869,10 @@ async function route(req, env, ctx) {
     )
     check(f)
     check(
-      !JSON.stringify((await get('site')).data).includes(f.id),
+      !(await one(
+        "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%') AND instr(data,?) LIMIT 1",
+        f.id,
+      )),
       '文件仍被引用，请先解除关联',
       409,
     )
@@ -1233,6 +1881,13 @@ async function route(req, env, ctx) {
     await run('DELETE FROM files WHERE id=?', f.id)
   } else if (action === 'file') {
     check(['private', 'public', 'code'].includes(d.access) && clean(d.name))
+    check(
+      !(await one(
+        "SELECT id FROM config WHERE id=? AND json_extract(data,'$.kind')='web'",
+        'game:' + d.id,
+      )),
+      '网页包通过网页发布设置变更权限',
+    )
     check(
       d.access !== 'code' ||
         /^[a-zA-Z0-9]{6,32}$/.test(d.pin || '') ||
@@ -1246,7 +1901,7 @@ async function route(req, env, ctx) {
     await run(
       'UPDATE files SET name=?,folder=?,access=?,pin=coalesce(?,pin) WHERE id=?',
       clean(d.name, 160),
-      clean(d.folder, 40),
+      clean(d.folder, 240),
       d.access,
       d.access === 'code'
         ? d.pin
@@ -1330,7 +1985,30 @@ export default {
         .bind(now, now - 3600000)
         .all()
     ).results
-    if (rows.length) await env.MEDIA.delete(rows.map((f) => f.id))
+    if (rows.length) {
+      for (const f of rows) {
+        const part = await env.DB.prepare('SELECT data FROM config WHERE id=?')
+          .bind('parts:' + f.id)
+          .first()
+        if (part) {
+          await env.MEDIA.resumeMultipartUpload(
+            f.id,
+            JSON.parse(part.data).uploadId,
+          )
+            .abort()
+            .catch(() => {})
+          await env.DB.prepare('DELETE FROM config WHERE id=?')
+            .bind('parts:' + f.id)
+            .run()
+        }
+      }
+      await env.MEDIA.delete(rows.map((f) => f.id))
+      await env.DB.prepare(
+        "DELETE FROM config WHERE id IN (SELECT 'game:'||value FROM json_each(?))",
+      )
+        .bind(JSON.stringify(rows.map((f) => f.id)))
+        .run()
+    }
     await env.DB.batch(
       ['sessions', 'limits']
         .map((t) =>

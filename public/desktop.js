@@ -23,6 +23,7 @@ const available = [
   'assistant',
   'games',
   'cinema',
+  'web',
   'tools',
   'files',
   'music',
@@ -216,6 +217,8 @@ export function desktop() {
     )
   }
   function launch(k) {
+    if (k === 'cinema')
+      return window.open('/#cinema', '_blank', 'noopener,noreferrer')
     sheet.close()
     if (k === 'home') {
       hideAll()
@@ -236,6 +239,14 @@ export function desktop() {
     q('#windows').append(el)
     windows.set(k, el)
     focus(k)
+    if (mobile) {
+      const bar = $('.wbar', el)
+      let start
+      bar.ontouchstart = (e) => (start = e.touches[0].clientX)
+      bar.ontouchend = (e) => {
+        if (e.changedTouches[0].clientX - start > 90) hide(k)
+      }
+    }
     el.onpointerdown = () => focus(k)
     const handle = $('.wbar', el)
     handle.onpointerdown = (e) => {
@@ -279,10 +290,29 @@ export function desktop() {
       } catch {}
     }
   }
+  function suspend(el) {
+    try {
+      const doc = el.querySelector('iframe').contentDocument
+      for (const media of doc.querySelectorAll('video,audio:not(#music)'))
+        media.pause()
+      doc
+        .querySelector('.gamebox iframe')
+        ?.contentWindow.postMessage({ type: 'visibility', hidden: true }, '*')
+    } catch {}
+  }
   function focus(k) {
     const el = windows.get(k)
     if (!el) return
-    if (mobile) for (const x of windows.values()) x.hidden = x !== el
+    if (mobile)
+      for (const x of windows.values()) {
+        if (x !== el && !x.hidden) suspend(x)
+        x.hidden = x !== el
+      }
+    try {
+      el.querySelector('iframe')
+        .contentDocument?.querySelector('.gamebox iframe')
+        ?.contentWindow.postMessage({ type: 'visibility', hidden: false }, '*')
+    } catch {}
     const card = q('.windowpane')
     if (card && mobile) card.hidden = true
     el.hidden = false
@@ -293,6 +323,7 @@ export function desktop() {
   function hide(k, close = false) {
     const el = windows.get(k)
     if (!el) return
+    if (!close) suspend(el)
     el.hidden = true
     if (close) {
       el.remove()

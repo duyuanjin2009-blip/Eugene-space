@@ -38,6 +38,16 @@ const AI = {
   },
 }
 global.fetch = async (url, opts) => {
+  if (url.startsWith('https://mock.example.org/v1/')) {
+    if (url.endsWith('/models'))
+      return Response.json({ data: [{ id: 'mock' }] })
+    const body = JSON.parse(opts.body)
+    if (!body.stream)
+      return Response.json({ choices: [{ message: { content: 'ok' } }] })
+    return new Response(await AI.run('', body), {
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  }
   if (url.startsWith('https://api.github.com/repos/')) {
     const path = url.split('/').slice(4).join('/')
     if (path === 'sample/Empty')
@@ -82,8 +92,30 @@ global.fetch = async (url, opts) => {
     hostname: 'localhost',
   })
 }
+const uploads = new Map()
 const store = new Map(),
   MEDIA = {
+    async createMultipartUpload(id) {
+      uploads.set(id, [])
+      return { uploadId: id }
+    },
+    resumeMultipartUpload(id) {
+      return {
+        async uploadPart(n, body) {
+          uploads.get(id)[n - 1] = Buffer.from(
+            await new Response(body).arrayBuffer(),
+          )
+          return { partNumber: n, etag: String(n) }
+        },
+        async complete() {
+          store.set(id, Buffer.concat(uploads.get(id)))
+          uploads.delete(id)
+        },
+        async abort() {
+          uploads.delete(id)
+        },
+      }
+    },
     put: async (id, s) => store.set(id, await new Response(s).arrayBuffer()),
     delete: async (id) => store.delete(id),
     head: async (id) =>
@@ -103,6 +135,25 @@ const store = new Map(),
 const server = createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost:8888')
+    if (u.pathname.startsWith('/__preview/')) {
+      const mod = await import('../showcase.js')
+      const r = await mod.default.fetch(
+        new Request(
+          'https://pages.duyuanjin2009.site/' + u.pathname.slice(11),
+          {
+            method: req.method,
+            headers: req.headers,
+            body: req.method === 'POST' ? req : undefined,
+            duplex: 'half',
+          },
+        ),
+        { DB, MEDIA },
+        { waitUntil: (p) => p.catch(console.error) },
+      )
+      res.writeHead(r.status, Object.fromEntries(r.headers))
+      res.end(Buffer.from(await r.arrayBuffer()))
+      return
+    }
     if (u.pathname.startsWith('/api/')) {
       const mod = await import(
         '../worker.js?' + fs.statSync('worker.js').mtimeMs
@@ -162,4 +213,6 @@ const server = createServer(async (req, res) => {
     res.end('error')
   }
 })
-server.listen(8888, '127.0.0.1', () => console.log('ready'))
+export { DB, db, MEDIA }
+if (process.env.IN_MEMORY_ONLY !== '1')
+  server.listen(8888, '127.0.0.1', () => console.log('ready'))

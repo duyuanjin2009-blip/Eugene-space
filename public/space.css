@@ -147,8 +147,7 @@
   }
 }
 .container.ready,
-.cinemahero,
-.disk {
+.cinemahero {
   animation: rise 0.22s ease-out;
 }
 body:has(#launch.end) .home {

@@ -19,7 +19,7 @@ import {
   date,
   glyphs,
 } from './ui.js'
-import { upload, compress } from './importer.js'
+import { upload, compress, transfers } from './importer.js'
 Object.assign(glyphs, {
   grid: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
   list: 'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
@@ -35,9 +35,14 @@ const permissions = {
   public: '公开',
   code: '提取码',
   pending: '上传中',
+  staged: '草稿素材',
+  attached: '随文公开',
+  listed: '公开素材',
 }
 const groups = {
-  all: ['cloud', '全部文件'],
+  all: ['cloud', '我的文件'],
+  flat: ['list', '全部文件'],
+  trash: ['time', '回收站'],
   recent: ['time', '最近上传'],
   shared: ['share', '分享中'],
   image: ['photos', '图片'],
@@ -121,29 +126,83 @@ export function drive(data, manage = false) {
   st.folder ??= ''
   st.query ??= ''
   st.sort ||= 'new'
+  if (data.focus) {
+    st.cat = 'flat'
+    st.query = files.find((f) => f.id === data.focus)?.name || ''
+    st.folder = ''
+  }
   const folders = [
     ...new Set(
-      [...(data.folders || []), ...files.map((f) => f.folder)].filter(Boolean),
+      [
+        ...(data.folders || []),
+        ...files
+          .filter((f) => !f.access?.startsWith('trash:'))
+          .map((f) => f.folder),
+      ]
+        .filter(Boolean)
+        .flatMap((folder) =>
+          folder.split('/').map((x, i, a) => a.slice(0, i + 1).join('/')),
+        ),
     ),
   ].sort((a, b) => a.localeCompare(b, 'zh-CN'))
   if (!folders.includes(st.folder)) st.folder = ''
   const root = document.createElement('section')
   root.className = 'disk'
-  const cats = Object.keys(groups).filter((k) => manage || k !== 'shared')
-  root.innerHTML = `<aside><div class="dbrand">${icon('cloud')}${manage ? '我的云盘' : '公开资源'}</div>${cats.map((k) => b('cat:' + k, icon(groups[k][0]) + groups[k][1], groups[k][1])).join('')}${manage ? `<div class="capacity"><b>${size(data.used)}</b> / 9.5 GB<div class="bar"><i style="width:${(100 * data.used) / data.cap}%"></i></div>${data.used >= 8e9 ? '空间即将用满' : '已用 ' + ((100 * data.used) / data.cap).toFixed(1) + '%'}</div>` : ''}</aside>
+  const cats = Object.keys(groups).filter(
+    (k) => manage || !['shared', 'trash'].includes(k),
+  )
+  root.innerHTML = `<aside><div class="dbrand">${icon('cloud')}${manage ? '我的云盘' : '公开资源'}</div>${cats.map((k) => b('cat:' + k, icon(groups[k][0]) + (!manage && k === 'all' ? '文件目录' : groups[k][1]), groups[k][1])).join('')}${manage ? `${b('transfers', icon('upload') + '传输中心', '传输中心')}<div class="capacity"><b>${size(data.used)}</b> / 9.5 GB<div class="bar"><i style="width:${(100 * data.used) / data.cap}%"></i></div>${data.used >= 8e9 ? '空间即将用满' : '已用 ' + ((100 * data.used) / data.cap).toFixed(1) + '%'}</div>` : ''}</aside>
  <div class="diskmain"><div class="dtop">${manage ? b('upload', icon('upload') + '上传', '上传文件', 'primary') + b('new', icon('folderPlus') + '新建文件夹', '新建文件夹', 'soft') : link('drop', icon('files') + '提取文件', 'primary') + (S.admin ? link('admin/files', '我的云盘', 'soft') : '')}${b('log', icon('time') + '下载记录', '下载记录', 'logbtn')}<label>${icon('search')}<input type="search" placeholder="搜索文件或文件夹" name="fileQuery" value="${esc(st.query)}"></label></div>
  ${manage && undo.length ? b('undo', '撤销上次整理', '撤销上次整理', 'soft') : ''}<div class="dpath"><div id="trail"></div><select aria-label="排序"><option value="new">最新上传</option><option value="name">名称排序</option><option value="big">体积从大到小</option><option value="popular">下载最多</option></select>${['list', 'grid'].map((v, i) => b('view:' + v, icon(v), i ? '网格' : '列表')).join('')}</div>
- <div id="dirs"></div><div id="batch"></div><div id="filelist"></div></div>`
+ <div id="dirs"></div><div id="batch"></div><div id="filelist"></div><div class="dpager flow"></div></div>${manage ? b('upload', icon('upload'), '快速上传', 'floatUpload') : ''}`
   const get = (s) => $(s, root)
+  root.insertAdjacentHTML(
+    'beforeend',
+    '<aside class="detailPane" hidden></aside>',
+  )
+  const pane = get('.detailPane')
+  function detail(f) {
+    if (!f || f.access?.startsWith('trash:')) {
+      pane.hidden = true
+      return
+    }
+    pane.hidden = false
+    pane.innerHTML =
+      '<div class="spread"><b>文件详情</b>' +
+      b('dismiss', '×', '关闭详情', 'round') +
+      '</div>' +
+      (type(f) === 'image'
+        ? '<img src="' + fileUrl(f.id) + '" alt="">'
+        : icon(groups[type(f)][0])) +
+      '<b>' +
+      esc(f.name) +
+      '</b><p>' +
+      esc(f.folder || '根目录') +
+      '</p><small>' +
+      size(f.bytes) +
+      ' · ' +
+      date(f.created) +
+      '</small><small>' +
+      f.downloads +
+      ' 次下载</small><div class="flow">' +
+      btn('editfile:' + f.id, '属性与权限', 'soft') +
+      '</div>'
+  }
+  root.addEventListener('change', (e) => {
+    if (e.target.closest('#filelist') && innerWidth > 1220)
+      detail(
+        e.target.checked ? files.find((f) => f.id === e.target.value) : null,
+      )
+  })
   let visible = []
   function batch() {
     get('#batch').innerHTML =
-      manage && visible.length
+      manage && st.cat !== 'trash' && visible.length
         ? `<label><input type="checkbox" aria-label="全选" ${selected.size === visible.length ? 'checked' : ''}>${selected.size ? '已选 ' + selected.size + ' 项' : '全选'}</label>${selected.size ? b('organize', '整理', '预览整理', 'soft') + b('move', '移动到…', '批量移动', 'soft') + b('cancel', '取消', '取消选择') : ''}<small>${visible.length} 个文件</small>`
         : ''
   }
+  let pageNumber = 0
   function show() {
-    selected.clear()
     const q = st.query.trim().toLowerCase()
     for (const el of $$('[data-drive]', root))
       el.classList.toggle(
@@ -152,10 +211,59 @@ export function drive(data, manage = false) {
       )
     get('#trail').innerHTML =
       b('root', groups[st.cat][1], groups[st.cat][1]) +
-      (st.folder ? icon('right') + esc(st.folder) : '')
+      (st.folder
+        ? st.folder
+            .split('/')
+            .map(
+              (x, i, a) =>
+                icon('right') +
+                b(
+                  'folder:' + folders.indexOf(a.slice(0, i + 1).join('/')),
+                  esc(x),
+                  x,
+                ),
+            )
+            .join('')
+        : '')
+    if (manage && window.innerWidth <= 760) {
+      const bar = $('.adminBottom')
+      if (bar) {
+        bar.innerHTML =
+          link('admin/overview', icon('left') + '后台') +
+          b(
+            'cat:all',
+            icon('cloud') + '文件',
+            '文件',
+            st.cat === 'all' ? 'current' : '',
+          ) +
+          b('transfers', icon('upload') + '传输', '传输') +
+          b(
+            'cat:shared',
+            icon('share') + '分享',
+            '分享',
+            st.cat === 'shared' ? 'current' : '',
+          ) +
+          b(
+            'cat:trash',
+            icon('time') + '回收站',
+            '回收站',
+            st.cat === 'trash' ? 'current' : '',
+          )
+        bar.onclick = (e) => {
+          const a = e.target.closest('[data-drive]')
+          if (a) get('aside [data-drive="' + a.dataset.drive + '"]')?.click()
+        }
+      }
+    }
     const match = (f) =>
-      (!st.folder || f.folder === st.folder) &&
-      (st.cat === 'all' ||
+      !!f.access?.startsWith('trash:') === (st.cat === 'trash') &&
+      (st.cat !== 'all' ||
+        (q
+          ? !st.folder ||
+            f.folder === st.folder ||
+            f.folder?.startsWith(st.folder + '/')
+          : (f.folder || '') === st.folder)) &&
+      (['all', 'flat', 'trash'].includes(st.cat) ||
         (st.cat === 'recent'
           ? f.created > Date.now() - 7 * 864e5
           : st.cat === 'shared'
@@ -173,14 +281,32 @@ export function drive(data, manage = false) {
               ? b.downloads - a.downloads
               : b.created - a.created,
       )
+    S.visibleFiles = visible
+    const pages = Math.ceil(visible.length / 80)
+    pageNumber = Math.max(0, Math.min(pageNumber, pages - 1))
+    get('.dpager').innerHTML =
+      pages > 1
+        ? (pageNumber ? b('prev', '上一页', '上一页', 'soft') : '') +
+          (pageNumber + 1) +
+          ' / ' +
+          pages +
+          (pageNumber < pages - 1 ? b('next', '下一页', '下一页', 'soft') : '')
+        : ''
+    visible = visible.slice(pageNumber * 80, pageNumber * 80 + 80)
+    for (const id of selected)
+      if (!visible.some((f) => f.id === id)) selected.delete(id)
     get('#dirs').innerHTML =
-      !st.folder && st.cat === 'all'
+      st.cat === 'all'
         ? folders
-            .filter((x) => x.toLowerCase().includes(q))
+            .filter(
+              (x) =>
+                x.split('/').slice(0, -1).join('/') === st.folder &&
+                x.toLowerCase().includes(q),
+            )
             .map((x) =>
               b(
                 'folder:' + folders.indexOf(x),
-                `<i></i><span>${esc(x)}<small>${files.filter((f) => f.folder === x).length} 项</small></span>`,
+                `<i></i><span>${esc(x.split('/').pop())}<small>${files.filter((f) => !f.access?.startsWith('trash:') && (f.folder === x || f.folder?.startsWith(x + '/'))).length} 项</small></span>`,
                 x,
               ),
             )
@@ -192,6 +318,15 @@ export function drive(data, manage = false) {
     list.innerHTML =
       visible
         .map((f) => {
+          if (f.access?.startsWith('trash:'))
+            return (
+              '<div class="fileline"><span class="fileopen">' +
+              esc(f.name) +
+              '</span>' +
+              btn('recoverFile:' + f.id, '还原', 'soft') +
+              btn('deleteFile:' + f.id, '永久删除', 'danger') +
+              '</div>'
+            )
           const k = type(f),
             expired = f.expiry && f.expiry <= Date.now(),
             act = media(f) ? 'view:' : 'info:'
@@ -199,10 +334,10 @@ export function drive(data, manage = false) {
             k === 'image' && !expired
               ? `<img loading="lazy" src="${fileUrl(f.id)}" alt="">`
               : icon(groups[k][0])
-          return `<div class="fileline file-${k}">${manage ? `<input aria-label="选择 ${esc(f.name)}" type="checkbox" value="${f.id}">` : ''}${btn(act + f.id, `<i>${pic}</i><span>${esc(f.name)}<small>${esc(f.folder || '根目录')} · ${size(f.bytes)}</small></span>`, 'fileopen', f.name)}<span class="dmeta">${manage ? `<em class="perm-${f.access}">${expired ? '已过期' : permissions[f.access]}</em>` : f.downloads + ' 次下载'}<small>${date(f.created)}</small></span><div class="dactions">${!expired && f.access !== 'private' && f.access !== 'pending' ? btn('sharefile:' + f.id, icon('share'), '', '分享') : ''}${expired ? '' : dl(f)}${manage ? btn('editfile:' + f.id, icon('more'), '', '管理文件') : ''}</div></div>`
+          return `<div class="fileline file-${k}" draggable="${manage}">${manage ? `<input aria-label="选择 ${esc(f.name)}" type="checkbox" ${selected.has(f.id) ? 'checked' : ''} value="${f.id}">` : ''}${btn(act + f.id, `<i>${pic}</i><span>${esc(f.name)}<small>${esc(f.folder || '根目录')} · ${size(f.bytes)}</small></span>`, 'fileopen', f.name)}<span class="dmeta">${manage ? `<em class="perm-${f.access}">${expired ? '已过期' : permissions[f.access]}</em>` : f.downloads + ' 次下载'}<small>${date(f.created)}</small></span><div class="dactions">${!expired && (!manage || ['public', 'listed', 'code'].includes(f.access)) ? btn('sharefile:' + f.id, icon('share'), '', '分享') : ''}${expired ? '' : dl(f)}${manage ? btn('editfile:' + f.id, icon('more'), '', '管理文件') : ''}</div></div>`
         })
         .join('') ||
-      `<div class="dempty">${icon(q ? 'search' : 'works')}<b>${q ? '没有匹配的文件' : st.folder ? '文件夹是空的' : '这里还没有文件'}</b>${manage && !q ? '点击上传，或把文件拖到这里' : b('reset', '查看全部文件', '清除筛选', 'soft')}${manage && st.folder && !q && !files.some((f) => f.folder === st.folder) ? b('remove', '删除空文件夹', '删除空文件夹', 'soft') : ''}</div>`
+      `<div class="dempty">${icon(q ? 'search' : 'works')}<b>${q ? '没有匹配的文件' : st.folder ? '文件夹是空的' : '这里还没有文件'}</b>${st.cat === 'trash' ? '回收站为空，已还原的文件可在原目录中找到' : manage && !q ? '点击上传，或把文件拖到这里' : b('reset', '查看全部文件', '清除筛选', 'soft')}${manage && st.folder && !q && !folders.some((x) => x.startsWith(st.folder + '/')) && !files.some((f) => f.folder === st.folder) ? b('remove', '删除空文件夹', '删除空文件夹', 'soft') : ''}</div>`
   }
   get('select').value = st.sort
   get('select').onchange = (e) => {
@@ -210,6 +345,7 @@ export function drive(data, manage = false) {
     show()
   }
   get('[name=fileQuery]').oninput = (e) => {
+    pageNumber = 0
     st.query = e.target.value
     show()
   }
@@ -262,14 +398,14 @@ export function drive(data, manage = false) {
     field(
       '文件夹',
       'folder',
-      st.folder || '中转',
+      st.folder || '',
       'text',
-      'list="destinations" maxlength=40',
+      'list="destinations" maxlength=240 placeholder="留空为根目录"',
     ) + places
   function startUpload(dropped) {
     const f = form(
       '上传文件',
-      `<label class="dropzone">${icon('upload')}选择文件 · 支持多选<input type="file" name="files" multiple required></label><small>每个文件最多 95 MB</small>` +
+      `<label class="dropzone">${icon('upload')}选择文件 · 支持多选<input type="file" name="files" multiple required></label><small>最大 2 GB · 超过 16 MiB 自动分片，1 小时内重选同一文件与相同设置可续传</small>` +
         destination() +
         select('访问权限', 'access', 'private', {
           private: '仅自己',
@@ -352,6 +488,67 @@ export function drive(data, manage = false) {
     const event = e.target.closest('[data-drive]')?.dataset.drive
     if (!event) return
     const [a, v] = event.split(':')
+    if (a === 'dismiss') {
+      pane.hidden = true
+      return
+    }
+    if (a === 'transfers') {
+      modal('传输中心', '<div id="transferList" class="stack"></div>')
+      function render() {
+        const box = $('#transferList')
+        if (!box) return
+        box.innerHTML =
+          '<small>本页上传任务 · 下载进度请查看浏览器</small>' +
+          transfers
+            .map(
+              (t, i) =>
+                '<div class="box stack"><b>' +
+                esc(t.name) +
+                '</b><progress max=100 value="' +
+                t.pct +
+                '"></progress><small>' +
+                esc(t.status) +
+                '</small>' +
+                (t.retry
+                  ? '<button class="soft" data-retry="' + i + '">重试</button>'
+                  : '') +
+                '</div>',
+            )
+            .join('') +
+          b('log', '查看下载记录', '下载记录', 'soft')
+        box.onclick = async (e) => {
+          const t = transfers[e.target.dataset.retry]
+          if (t?.retry)
+            try {
+              await t.retry()
+              delete t.retry
+              render()
+              await refresh('已重新上传')
+            } catch (err) {
+              toast(err.message)
+            }
+        }
+      }
+      render()
+      window.addEventListener('transferchange', render)
+      sheet.addEventListener(
+        'close',
+        () => window.removeEventListener('transferchange', render),
+        { once: true },
+      )
+      return
+    }
+    if (!['view', 'organize', 'move'].includes(a)) {
+      pane.hidden = true
+      selected.clear()
+    }
+    if (a === 'prev' || a === 'next') {
+      pageNumber += a === 'prev' ? -1 : 1
+      show()
+      root.scrollIntoView()
+      return
+    }
+    if (a !== 'view') pageNumber = 0
     if (a === 'view') {
       st.view = v
       localStorage.esDriveView = v
@@ -369,12 +566,14 @@ export function drive(data, manage = false) {
     else if (a === 'new')
       return form(
         '新建文件夹',
-        field('名称', 'folder', '', 'text', 'required maxlength=40'),
+        field('名称', 'folder', '', 'text', 'required maxlength=240'),
         '创建',
         async (d) => {
+          if (st.folder) d.folder = st.folder + '/' + d.folder.trim()
           if (folders.includes(d.folder.trim())) throw Error('已有同名文件夹')
           await api('admin/folders', d)
-          reset()
+          st.cat = 'all'
+          st.query = ''
           await refresh('已创建')
         },
       )
@@ -402,7 +601,7 @@ export function drive(data, manage = false) {
       const body = changes
         .map(
           (c, i) =>
-            `<div class="box stack"><label><input type="checkbox" name="include${i}" checked> ${esc(c.folder || '根目录')} / ${esc(c.name)} · ${permissions[c.access]}</label>${field('新名称', 'next' + i, c.next, 'text', 'maxlength=160') + field('移到', 'to' + i, c.to, 'text', 'maxlength=40 list="destinations"')}</div>`,
+            `<div class="box stack"><label><input type="checkbox" name="include${i}" checked> ${esc(c.folder || '根目录')} / ${esc(c.name)} · ${permissions[c.access]}</label>${field('新名称', 'next' + i, c.next, 'text', 'maxlength=160') + field('移到', 'to' + i, c.to, 'text', 'maxlength=240 list="destinations"')}</div>`,
         )
         .join('')
       return form(
@@ -460,6 +659,92 @@ export function drive(data, manage = false) {
     show()
   }
   if (manage) {
+    let press,
+      start,
+      drag,
+      block = false
+    root.addEventListener(
+      'click',
+      (e) => {
+        if (block) {
+          block = false
+          e.preventDefault()
+          e.stopImmediatePropagation()
+        }
+      },
+      true,
+    )
+    root.oncontextmenu = (e) => {
+      const row = e.target.closest('.fileline')
+      if (!row) return
+      e.preventDefault()
+      if (!block) row.querySelector('[data-act^="editfile:"]')?.click()
+    }
+    root.onpointerdown = (e) => {
+      block = false
+      const row = e.target.closest('.fileline'),
+        box = row?.querySelector('input')
+      if (e.pointerType !== 'mouse' && box) {
+        start = [e.clientX, e.clientY]
+        press = setTimeout(() => {
+          box.click()
+          block = true
+        }, 480)
+      }
+      if (
+        e.pointerType === 'mouse' &&
+        e.button === 0 &&
+        e.target.closest('#filelist') &&
+        !e.target.closest('button,input,a') &&
+        st.cat !== 'trash'
+      ) {
+        drag = document.createElement('i')
+        drag.className = 'selectBox'
+        document.body.append(drag)
+        start = [e.clientX, e.clientY]
+        root.setPointerCapture(e.pointerId)
+      }
+    }
+    root.onpointermove = (e) => {
+      if (!start) return
+      const [x, y] = start,
+        w = Math.abs(e.clientX - x),
+        h = Math.abs(e.clientY - y)
+      if (w + h > 9) clearTimeout(press)
+      if (!drag) return
+      Object.assign(drag.style, {
+        left: Math.min(x, e.clientX) + 'px',
+        top: Math.min(y, e.clientY) + 'px',
+        width: w + 'px',
+        height: h + 'px',
+      })
+      const a = drag.getBoundingClientRect()
+      for (const el of $$('#filelist input', root)) {
+        const r = el.closest('.fileline').getBoundingClientRect()
+        el.checked =
+          a.right > r.left &&
+          a.left < r.right &&
+          a.top < r.bottom &&
+          a.bottom > r.top
+        if (el.checked) selected.add(el.value)
+        else selected.delete(el.value)
+      }
+      batch()
+    }
+    root.onpointercancel = root.onpointerup = () => {
+      clearTimeout(press)
+      start = null
+      drag?.remove()
+      drag = null
+    }
+    root.ondragstart = (e) => {
+      const box = e.target.closest('.fileline')?.querySelector('input')
+      if (!box) return
+      e.dataTransfer.setData(
+        'application/x-es-files',
+        JSON.stringify(selected.has(box.value) ? [...selected] : [box.value]),
+      )
+    }
     root.ondragover = (e) => {
       e.preventDefault()
       root.classList.add('dropping')
@@ -467,12 +752,32 @@ export function drive(data, manage = false) {
     root.ondragleave = (e) => {
       if (!root.contains(e.relatedTarget)) root.classList.remove('dropping')
     }
-    root.ondrop = (e) => {
+    root.ondrop = async (e) => {
       e.preventDefault()
       root.classList.remove('dropping')
-      if (e.dataTransfer.files.length) startUpload(e.dataTransfer.files)
+      if (e.dataTransfer.files.length) return startUpload(e.dataTransfer.files)
+      const dest = e.target.closest('[data-drive^="folder:"]'),
+        raw = e.dataTransfer.getData('application/x-es-files')
+      if (dest && raw)
+        try {
+          const folder = folders[Number(dest.dataset.drive.split(':')[1])]
+          const ids = JSON.parse(raw).filter((id) =>
+            visible.some((f) => f.id === id),
+          )
+          if (ids.length) {
+            await api('admin/move', { ids, folder })
+            await refresh('已移动到 ' + folder)
+          }
+        } catch (err) {
+          toast(err.message)
+        }
     }
   }
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-drive^="folder:"]')) st.y = scrollY
+    else if (e.target.closest('[data-drive=root]') && st.y)
+      requestAnimationFrame(() => scrollTo(0, st.y))
+  })
   show()
   return root
 }

@@ -326,6 +326,7 @@ const { chromium } = require('playwright'),
     for (let level of ['public', 'private', 'code']) {
       await click(p, '[data-drive=upload]')
       await p.setInputFiles('[name=files]', 'public/media/board.webp')
+      await fill(p, 'folder', '中转')
       await choose(p, 'access', level)
       if (level === 'code') await fill(p, 'pin', 'abc123')
       await submit(p, 'driveLocal')
@@ -425,6 +426,7 @@ const { chromium } = require('playwright'),
     )
     await act(p, 'close')
     await go(p, 'admin/files')
+    await click(p, '[data-drive="cat:flat"]')
     const rows = (await request(p, 'admin/dashboard'))[1].files
     const publ = rows.find(
       (x) => x.access === 'public' && x.name === 'board.webp',
@@ -438,6 +440,14 @@ const { chromium } = require('playwright'),
     await wait(230)
     ok('unpublic file', (await request(v, 'file/' + publ.id))[0] === 404)
     await act(p, 'editfile:' + publ.id)
+    await act(p, 'trashFile:' + publ.id)
+    await wait(240)
+    await click(p, '[data-drive="cat:trash"]')
+    ok(
+      'recoverable deletion',
+      (await p.locator('[data-act="recoverFile:' + publ.id + '"]').count()) ===
+        1,
+    )
     await act(p, 'deleteFile:' + publ.id)
     await wait(200)
     ok(

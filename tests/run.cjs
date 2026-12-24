@@ -36,7 +36,7 @@ server.stdout.once('data', () => {
   try {
     for (const script of process.env.UPGRADE_ONLY
       ? ['upgrade']
-      : ['matrix', 'integration', 'upgrade']) {
+      : ['matrix', 'integration', 'upgrade', 'studio', 'reliability']) {
       const run = spawnSync(process.execPath, ['tests/' + script + '.cjs'], {
         stdio: 'inherit',
       })

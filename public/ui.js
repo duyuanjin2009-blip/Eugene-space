@@ -33,6 +33,8 @@ export const names = {
   assistant: 'AI 助手',
   ask: '询问 AI',
   works: '作品集',
+  web: '网页空间',
+  notice: '公告',
   cinema: '3D 放映厅',
   screen: '放映中',
   calc: '计算器',
@@ -72,6 +74,7 @@ export const glyphs = {
   links:
     'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   video: 'M3 5h13v14H3ZM16 10l6-4v12l-6-4Z',
+  web: 'M3 4h18v16H3zM3 9h18M6 6.5h1m2 0h1m-2 7-2 2 2 2m8-4 2 2-2 2m-3-5-2 6',
   cinema: 'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
   calc: 'M4 2h16v20H4zM8 6h8M8 11h1m6 0h1m-8 5h1m6 0h1',
   count: 'M4 5h16M4 11h16M4 17h10',
@@ -121,7 +124,7 @@ export function icon(k) {
   return `<svg class="ico i-${esc(k)}" viewBox="0 0 24 24" aria-hidden="true" fill="${solid ? 'currentColor' : 'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${k === 'github' ? 0 : k === 'more' ? 3.5 : 1.75}"><path d="${glyphs[k] || glyphs.arrow}"/></svg>`
 }
 export const link = (k, html, cls = '') =>
-  `<a class="${cls}" href="#${esc(k)}" aria-label="${esc(names[k] || k)}">${html ?? esc(names[k] || k)}</a>`
+  `<a class="${cls}" ${k === 'cinema' || k.startsWith('screen/') || (k.startsWith('item/') && find(k.slice(5))?.type === 'cinema') ? 'target="_blank" rel="noopener noreferrer"' : ''} href="#${esc(k)}"  aria-label="${esc(names[k] || k)}">${html ?? esc(names[k] || k)}</a>`
 export const btn = (k, html, cls = '', label = '') =>
   `<button type="button" data-act="${esc(k)}" class="${cls}" aria-label="${esc(label || names[k] || k)}">${html}</button>`
 export const defaultSettings = {
@@ -248,9 +251,29 @@ export async function api(path, data, options = {}) {
       headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     })
-  const r = await fetch('/api/' + path, { ...opts, ...options })
+  let r
+  try {
+    r = await fetch('/api/' + path, { ...opts, ...options })
+  } catch (e) {
+    if (data !== undefined || options.method || options.signal?.aborted) throw e
+    r = await fetch('/api/' + path, { ...opts, ...options })
+  }
   const d = await r.json().catch(() => ({ error: '服务暂时无法访问' }))
   if (!r.ok || d.error) throw Error(d.error || '操作未完成')
+  if (path.startsWith('admin/dashboard') && d.files.length === 500) {
+    let more
+    do {
+      more = await api('admin/morefiles?offset=' + d.files.length)
+      d.files.push(...more)
+    } while (more.length === 500)
+  }
+  if (path === 'files' && d.length === 500) {
+    let more
+    do {
+      more = await api('files?offset=' + d.length)
+      d.push(...more)
+    } while (more.length === 500)
+  }
   return d
 }
 export function metric(item) {

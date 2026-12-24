@@ -114,6 +114,25 @@ export const themeButton = () =>
     '切换明暗主题',
   )
 export function foot() {
+  if (['admin', 'vault'].includes(S.page) && S.admin && !S.preview)
+    return (
+      '<nav class="bottom adminBottom">' +
+      [
+        ['overview', 'grid', '概览'],
+        ['content', 'blog', '发布'],
+        ['files', 'files', '文件'],
+        ['security', 'tools', '系统'],
+      ]
+        .map(([k, g, t]) =>
+          link(
+            'admin/' + k,
+            icon(g) + t,
+            location.hash.endsWith('/' + k) ? 'current' : '',
+          ),
+        )
+        .join('') +
+      '</nav>'
+    )
   return `<nav class="bottom">${['home', 'works', 'tools', 'more']
     .filter(on)
     .map((k, i) => {
@@ -149,7 +168,13 @@ export function smallCard(id) {
     'card project ' + id,
   )
 }
-const audio = $('#music')
+const audio = (() => {
+  try {
+    return parent.document.querySelector('#music') || $('#music')
+  } catch {
+    return $('#music')
+  }
+})()
 export const tracks = () => list('music').filter((x) => safe(x.url))
 export function player() {
   const v = tracks()[S.track] || tracks()[0]
@@ -159,12 +184,14 @@ export function player() {
  <input type="range" min="0" max="1000" value="0" aria-label="播放进度"></div></section>`
 }
 export function play(delta = 0, exact = false) {
+  S.track = Number(audio.dataset.track || S.track)
   const all = tracks()
   if (!all.length) return
   const next = exact ? delta : (S.track + delta + all.length) % all.length
   const nextURL = safe(all[next]?.url)
   if (!nextURL) return
   if (audio.src !== nextURL) {
+    audio.dataset.track = next
     audio.src = nextURL
     S.track = next
   } else if (!delta && !exact && !audio.paused) {
@@ -217,9 +244,20 @@ export function audioSync() {
   document.body.classList.toggle('playing', !audio.paused)
   progress()
 }
-audio.onended = () => play(1)
-audio.ontimeupdate = progress
-audio.onplay = audio.onpause = audioSync
+if (window === parent) audio.onended = () => play(1)
+const sync = () => {
+  S.track = Number(audio.dataset.track || 0)
+  audioSync()
+}
+for (const key of ['play', 'pause', 'loadedmetadata'])
+  audio.addEventListener(key, sync)
+audio.addEventListener('timeupdate', progress)
+if (window !== parent)
+  window.addEventListener('pagehide', () => {
+    for (const key of ['play', 'pause', 'loadedmetadata'])
+      audio.removeEventListener(key, sync)
+    audio.removeEventListener('timeupdate', progress)
+  })
 document.addEventListener('input', (e) => {
   if (e.target.matches('.seek input') && audio.duration)
     audio.currentTime = (audio.duration * e.target.value) / 1000
@@ -231,10 +269,12 @@ function rowItems(compact = false) {
       (a) =>
         on(a.type) &&
         !used.has(a.id) &&
-        ['works', 'cinema', 'games', 'blog', 'photos'].includes(a.type),
+        ['works', 'cinema', 'games'].includes(a.type),
     )
     .sort((a, b) => Number(!!a.unfeatured) - Number(!!b.unfeatured))
   return S.c.cards
+    .map((k, i) => slots()[i] || k)
+    .filter((k) => k !== 'off')
     .map((k) =>
       k === 'player'
         ? compact
@@ -244,10 +284,13 @@ function rowItems(compact = false) {
     )
     .join('')
 }
+const pref = (k) => S.c[(phone.matches ? 'mobile' : 'desktop') + k]
+const slots = () => pref('Slots') || []
+const pins = () => pref('Pins') || S.c.shortcuts
 function b1() {
   return (
     header() +
-    `<section class="hero">${art('alpine')}${identity('B1')}</section>${shortcuts(S.c.shortcuts)}
+    `<section class="hero">${art('alpine')}${identity('B1')}</section>${shortcuts(pins())}
  <div class="rowcards">${rowItems()}</div>`
   )
 }
@@ -284,6 +327,7 @@ function b2() {
     'works',
     'games',
     'cinema',
+    'web',
     'tools',
     'blog',
     'photos',
@@ -325,8 +369,8 @@ function b3() {
   return (
     header() +
     `<div class="gallery"><section class="card hero">${art('alpine')}${identity('B3')}</section>${slideshow()}
- ${shortcuts(S.c.shortcuts.filter((k) => !phone.matches || !['works', 'tools'].includes(k)))}
- ${smallCard('slick') || smallCard(list('games')[0]?.id)}${smallCard('inkeys') || smallCard(list('works')[0]?.id || list('blog')[0]?.id)}</div>`
+ ${shortcuts(pins().filter((k) => !phone.matches || !['works', 'tools'].includes(k)))}
+ ${slots()[0] ? smallCard(slots()[0]) : smallCard('slick') || smallCard(list('games')[0]?.id)}${slots()[1] ? smallCard(slots()[1]) : smallCard('inkeys') || smallCard(list('works')[0]?.id)}</div>`
   )
 }
 export function home(mode) {

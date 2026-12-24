@@ -4,6 +4,8 @@ const groups = {
   api: '网站接口',
   drive: '网盘存储',
   game: '游戏服务',
+  web: '网页空间',
+  cinema: '3D 放映厅',
   db: '内容数据库',
 }
 const date = (t) =>

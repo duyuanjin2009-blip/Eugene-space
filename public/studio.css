@@ -1,0 +1,478 @@
+.skipIntro {
+  position: absolute;
+  bottom: max(6%, 32px);
+  right: 6%;
+  pointer-events: auto;
+  min-width: 72px;
+  border: 1px solid #ffffff45;
+  border-radius: 24px;
+  padding: 8px 16px;
+  color: white;
+  font-size: 14px;
+}
+.webHero {
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(100deg, #0b1938 0%, #10244aaf 52%, #13233e11),
+    url('/media/alpine.webp') center 42% / cover;
+  color: #fff;
+}
+.webHero small {
+  letter-spacing: 0.2em;
+  color: #a6d9ff;
+}
+.webHero h2 {
+  font-size: clamp(28px, 4vw, 46px);
+  margin: 10px 0;
+}
+.webHero p {
+  color: #d2e2fb;
+  margin: 0 0 20px;
+}
+.webgrid,
+.wbar2,
+.webdrop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+  align-items: end;
+}
+.wbar2 {
+  grid-template-columns: minmax(100px, 1fr) repeat(2, minmax(120px, 180px));
+}
+.webgrid {
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.webcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.webcard h2,
+.webcard p {
+  margin: 0;
+}
+.webcard p {
+  color: var(--sub);
+  flex: 1;
+}
+.webart {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2/1;
+  border-radius: 14px;
+  color: #9acaff;
+  background:
+    radial-gradient(circle at top right, #5974d0, transparent 75%), #132850;
+  font-size: 48px;
+  overflow: hidden;
+}
+.webart img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+.webdrop {
+  border: 1px dashed var(--accent);
+  border-radius: 16px;
+  padding: 18px;
+}
+#webAdmin small,
+.provider,
+.draftPreview,
+#webEditor [role='status'],
+#transferList b {
+  overflow-wrap: anywhere;
+}
+.codearea {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.codearea textarea {
+  width: 100%;
+  background: #0c1524;
+  color: #cce3ff;
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+  border-radius: 12px;
+  min-height: 32vh;
+  padding: 14px;
+  tab-size: 2;
+  resize: vertical;
+  border: 1px solid #627ba5;
+}
+.editorActions {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  z-index: 3;
+  justify-content: flex-end;
+}
+.editorActions small {
+  font-size: 12px;
+}
+.pubgrid .pubTile {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  transition:
+    transform 0.18s,
+    border-color 0.2s;
+}
+.pubTile:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.pubTile > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 21px;
+  width: 100%;
+  gap: 10px;
+  font-size: 17px;
+  text-align: left;
+}
+.pubTile > button .ico {
+  font-size: 40px;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 13px;
+  margin: 0;
+}
+.pubTile:nth-child(3n + 2) .ico {
+  color: #8e83f4;
+}
+.pubTile:nth-child(3n) .ico {
+  color: #23b299;
+}
+.pubgrid .pubTile a {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--sub);
+  padding: 12px 20px;
+  display: block;
+}
+.pubTile a:hover {
+  color: var(--accent);
+}
+#snapshots {
+  max-height: 250px;
+  overflow: auto;
+}
+#trail {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  align-items: center;
+  flex: 1;
+  white-space: nowrap;
+  min-width: 0;
+}
+#trail button {
+  flex: none;
+}
+#trail .ico {
+  flex: none;
+}
+.selectBox {
+  position: fixed;
+  pointer-events: none;
+  background: #388cff29;
+  border: 1px solid #449bff;
+  z-index: 30;
+}
+.disk .floatUpload {
+  display: none;
+}
+.disk .dpager {
+  justify-content: center;
+  margin: 12px 0;
+}
+.disk .dtop {
+  flex-wrap: wrap;
+}
+.disk .dtop label {
+  flex: 1 1 160px;
+}
+.disk .dtop label input {
+  width: 100%;
+}
+#transferList progress {
+  accent-color: var(--accent);
+  width: 100%;
+}
+.stack:has(> .provider),
+.provider,
+.provider .field,
+.webdrop label,
+.webdrop input,
+.webgrid > *,
+#webEditor,
+.codearea select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 1000px) {
+  .console > .adminnav a {
+    min-height: 39px;
+    display: flex;
+    align-items: center;
+  }
+  .console
+    > .adminnav
+    a:is(
+      [href='#admin/content'],
+      [href='#admin/files'],
+      [href='#admin/assistant']
+    ) {
+    border-top: 1px solid var(--line);
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .wbar2 {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .wbar2 input {
+    grid-column: 1/-1;
+  }
+  .pubgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pubgrid .pubTile a {
+    padding: 11px 12px;
+    font-size: 12px;
+  }
+  .pubTile > button {
+    padding: 15px 13px;
+    font-size: 15px;
+  }
+  .editorActions {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .editorActions small {
+    display: none;
+  }
+  .editorActions button {
+    padding: 10px 12px;
+    min-height: 44px;
+  }
+  .disk button.floatUpload {
+    display: grid;
+    position: fixed;
+    place-items: center;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    z-index: 5;
+    font-size: 23px;
+    box-shadow: 0 8px 28px #001d563d;
+  }
+  body:has(dialog[open]) .floatUpload {
+    display: none;
+  }
+  .disk #batch:has(button) {
+    position: sticky;
+    top: 60px;
+    background: var(--card);
+    z-index: 2;
+  }
+  .console .disk aside {
+    scrollbar-width: none;
+  }
+  .adminBottom a {
+    min-height: 46px;
+  }
+  #webEditor input,
+  #webEditor textarea,
+  #webEditor select,
+  .console .field input,
+  .console .field select {
+    font-size: 16px;
+  }
+  .disk .dactions button,
+  .disk .dactions a {
+    min-width: 34px;
+    min-height: 40px;
+  }
+  .disk .fileline {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pubTile,
+  .webcard,
+  .disk *,
+  #launch * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+body:is([data-page='admin'], [data-page='vault']) #holiday {
+  display: none;
+}
+.aiOffline .aiStar {
+  display: none;
+}
+.adminnav > small {
+  font-weight: 600;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 8px 10px 2px;
+}
+.disk .detailPane {
+  border-left: 1px solid var(--line);
+  border-right: 0;
+  overflow-wrap: anywhere;
+  gap: 16px;
+  padding: 20px;
+}
+.detailPane > img {
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.detailPane > .ico {
+  font-size: 54px;
+  color: var(--accent);
+  align-self: center;
+}
+@media (min-width: 1221px) {
+  .disk:has(.detailPane:not([hidden])) {
+    grid-template-columns: 170px minmax(0, 1fr) 218px;
+  }
+}
+@media (max-width: 1220px) {
+  .disk .detailPane {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .disk .dtop label {
+    flex: 1 1 100%;
+  }
+  .console .diskmain {
+    padding-bottom: 95px;
+  }
+  .console .section-title h1 {
+    font-size: 20px;
+  }
+  .console .section-title .backbtn {
+    font-size: 13px;
+  }
+  .console .section-title select {
+    max-width: 39vw;
+  }
+  .console .disk .dtop > .primary {
+    display: none;
+  }
+  .console .disk .dtop > .logbtn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .console .disk .fileline .fileopen {
+    min-width: 0;
+  }
+  .console .disk .dmeta {
+    max-width: 40%;
+  }
+  .console .disk .dactions {
+    align-items: center;
+  }
+  .adminnav > small {
+    display: none;
+  }
+  .os.mobile .wbar {
+    touch-action: pan-y;
+  }
+  .webdrop input[type='file']::file-selector-button {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    padding: 6px;
+    color: var(--fg);
+    border-radius: 6px;
+  }
+}
+.loading {
+  min-height: 180px;
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--panel2),
+      transparent 70%
+    )
+    0 0/230% 100%;
+  animation: waveLoad 1.2s infinite;
+}
+@keyframes waveLoad {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
+}
+
+body[data-page='admin']:has(.disk) .adminBottom {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+body[data-page='admin']:has(.disk) .adminBottom > * {
+  width: 20%;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .adminBottom button .ico {
+    flex: none;
+  }
+  .diskmain .dpath {
+    gap: 5px;
+  }
+}
+.films .film {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+}
+.film .soft {
+  align-self: flex-end;
+}
+#webEditor .webdrop label {
+  display: flex;
+  flex-direction: column;
+}
+#webEditor .webdrop input[type='file'] {
+  font-size: 13px;
+  max-width: 100%;
+}

@@ -35,7 +35,34 @@
   </style>
   <canvas></canvas>
   <p><b>星环漫游</b>拖动旋转 · 双击复位</p>
+  <button
+    id="fullscreen"
+    style="
+      position: fixed;
+      right: 18px;
+      top: max(18px, env(safe-area-inset-top));
+      padding: 10px 16px;
+      background: #172c45ae;
+      border: 1px solid #ffffff38;
+      color: #fff;
+      border-radius: 24px;
+    "
+  >
+    全屏
+  </button>
   <script>
+    const full = document.getElementById('fullscreen')
+    if (!document.fullscreenEnabled) full.hidden = true
+    full.onclick = () =>
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()
+    document.onfullscreenchange = () =>
+      (full.textContent = document.fullscreenElement ? '退出全屏' : '全屏')
+    window.addEventListener('pagehide', (e) => {
+      if (!e.persisted) gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    })
+
     const c = document.querySelector('canvas'),
       gl = c.getContext('webgl', { alpha: false, antialias: false })
     if (!gl) {

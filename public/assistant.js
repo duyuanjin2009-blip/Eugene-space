@@ -14,7 +14,7 @@ import {
   external,
   icon,
 } from './ui.js'
-let memory = [],
+let memory = JSON.parse(sessionStorage.esChat || '[]'),
   controller
 const action = (id, label) =>
   '<button type="button" class="soft" data-ai="' +
@@ -85,7 +85,26 @@ function chat(root, query = '') {
     input = $('textarea', root),
     form = $('form', root),
     submit = $('[type=submit]', form)
+  if (!S.ai) {
+    root.insertAdjacentHTML(
+      'afterbegin',
+      '<p class="muted">未连接模型，当前仅使用本地工具和站内检索。</p>',
+    )
+  }
+  if (S.vision)
+    form.insertAdjacentHTML(
+      'beforeend',
+      '<label>附加图片 · 将发送到已配置的接口<input type=file accept="image/*" name=image></label>',
+    )
+  if (S.admin)
+    form.insertAdjacentHTML(
+      'beforeend',
+      '<label><input type=checkbox name=analysis> 授权本次分析最近 120 个文件的名称、目录、大小及近 14 天访问量</label>',
+    )
   const draw = () => {
+    try {
+      sessionStorage.esChat = JSON.stringify(memory.filter((x) => !x.png))
+    } catch {}
     log.innerHTML =
       memory
         .map(
@@ -152,10 +171,27 @@ function chat(root, query = '') {
           m.png = canvas.toDataURL()
           m.text = '已在本机生成二维码，内容为 ' + value
         }
-      } else
+      } else {
+        let image
+        const f = form.elements.image?.files[0]
+        if (f) {
+          const { compress } = await import('./importer.js')
+          const blob = await compress(f, 1024, 75, 'jpeg')
+          image = await new Promise((ok, fail) => {
+            const r = new FileReader()
+            r.onload = () => ok(r.result)
+            r.onerror = fail
+            r.readAsDataURL(blob)
+          })
+          form.elements.image.value = ''
+        }
+        const analysis = form.elements.analysis?.checked
+        if (analysis) form.elements.analysis.checked = false
         await answer(
           {
             question,
+            image,
+            analysis,
             current,
             scope: $('select', form).value,
             previous:
@@ -169,6 +205,7 @@ function chat(root, query = '') {
             change()
           },
         )
+      }
     } catch (e) {
       m.note = job.signal.aborted ? '已停止' : e.message || '连接中断'
       if (m.text) m.text += '\n' + m.note
@@ -269,11 +306,14 @@ export function writing(form) {
     if (!b) return
     const p = $('p', box)
     if (b.dataset.ai === 'apply') {
+      const dest =
+        form.elements[$('select[aria-label="生成内容"]', box)?.value] || area
       if (
-        !area.value ||
+        !dest.value ||
         confirm('用这份建议替换编辑框内容？保存前可继续修改。')
       ) {
-        area.value = p.textContent
+        dest.value = p.textContent
+        dest.dispatchEvent(new Event('input', { bubbles: true }))
         box.open = false
       }
       return
@@ -317,40 +357,177 @@ export function writing(form) {
 }
 export async function assistantSettings() {
   const root = $('#aiSettings'),
-    {
-      sections,
-      settings: s,
-      counts: c,
-      model,
-      connected,
-    } = await api('admin/ai')
-  const tick = (k, t, checked) =>
-    '<label class="tick"><input type="checkbox" name="' +
+    { sections, settings: s, counts: c } = await api('admin/ai')
+  const tick = (k, t, v) =>
+    '<label class="tick"><input type=checkbox name="' +
     k +
     '" ' +
-    (checked ? 'checked' : '') +
+    (v ? 'checked' : '') +
     '>' +
     esc(t) +
     '</label>'
-  root.innerHTML = `<h2>全站 AI 助手</h2><small>Workers AI · ${esc(model)} · ${connected ? '已绑定' : '未连接'}</small><div class="box">今日已请求 ${c.requests || 0} / ${s.limit} 次　访客 ${c.guest || 0}　站主 ${c.owner || 0}　失败或中断 ${(c.failure || 0) + (c.interrupt || 0)}</div><form class="stack">${tick('owner', '站主问答及辅助写作', s.owner)}${tick('guest', '访客问答', s.guest)}${field('每日模型请求上限（北京时间，最多 20 次）', 'limit', s.limit, 'number', 'min=1 max=20 required')}<small>先扣次数再调用，失败也计入限额。实际用量以 Cloudflare 为准。用尽时自动切换站内检索。</small><h2>允许检索的公开栏目</h2><div class="grid">${Object.entries(
-    sections,
-  )
-    .map(([k, v]) => tick('include-' + k, v, !s.omit.includes(k)))
-    .join(
-      '',
-    )}</div><button class="primary">保存设置</button><p class="warning"></p></form>${link('assistant', '打开助手', 'soft')}`
-  $('form', root).onsubmit = async (e) => {
+  root.innerHTML =
+    '<h2>API 接入与用量</h2><div class="box stack"><b>今日 ' +
+    (c.requests || 0) +
+    ' / ' +
+    s.limit +
+    ' 次　·　费用估算 ' +
+    ((c.micro || 0) / 1e6).toFixed(4) +
+    '</b><small>输入 ' +
+    (c.input || 0) +
+    ' · 输出 ' +
+    (c.output || 0) +
+    ' tokens · ' +
+    (c.estimated || 0) +
+    ' 次用量为估算值，金额按下方单价计算，测试调用另计。</small></div><form class="stack"><div class="flow">' +
+    tick('owner', '管理员问答与写作', s.owner) +
+    tick('guest', '访客问答', s.guest) +
+    tick('vision', '图片识别', s.vision) +
+    tick('guestVision', '允许访客上传图片给模型', s.guestVision) +
+    '</div><div class="split">' +
+    field(
+      '全站每日请求上限',
+      'limit',
+      s.limit,
+      'number',
+      'required min=1 max=100000',
+    ) +
+    field(
+      '每个访客 IP 每日上限',
+      'perVisitor',
+      s.perVisitor,
+      'number',
+      'required min=1 max=10000',
+    ) +
+    field(
+      '最大输出 tokens',
+      'maxTokens',
+      s.maxTokens,
+      'number',
+      'required min=64 max=32000',
+    ) +
+    field(
+      '温度',
+      'temperature',
+      s.temperature,
+      'number',
+      'step=.01 min=0 max=2',
+    ) +
+    '</div><h2>OpenAI 兼容接口</h2><small>按顺序尝试，首段输出前失败才切换。Base URL 包含版本路径，例如 https://api.example.com/v1。更换地址需重新输入密钥。仅使用可信服务，开启备用接口会向其发送同一问题和上下文。</small><div class="stack" id="providers"></div>' +
+    action('add', '＋ 添加接口') +
+    field('自定义系统提示', 'prompt', s.prompt, 'area', 'maxlength=3000') +
+    field(
+      '公开知识库 · 请勿填写隐私或密钥',
+      'knowledge',
+      s.knowledge,
+      'area',
+      'maxlength=8000',
+    ) +
+    '<h2>公开检索范围</h2><div class="grid">' +
+    Object.entries(sections)
+      .map(([k, t]) => tick('include-' + k, t, !s.omit.includes(k)))
+      .join('') +
+    '</div><p class="warning"></p><button class="primary" type=submit>保存设置</button></form>'
+  const form = $('form', root)
+  function add(p = {}) {
+    if ($$('.provider', root).length >= 5) return toast('最多五组接口')
+    const el = document.createElement('section'),
+      id = 'models' + crypto.randomUUID()
+    el.className = 'box stack provider'
+    el.dataset.id = p.id || ''
+    el.innerHTML =
+      field('Base URL', 'base', p.base, 'url', 'required') +
+      field(
+        'API Key ' + (p.id ? '· 已加密保存，留空不变' : ''),
+        'key',
+        '',
+        'password',
+        'autocomplete=new-password ' + (p.id ? '' : 'required'),
+      ) +
+      field(
+        '模型名称',
+        'model',
+        p.model,
+        'text',
+        'required list="' + id + '"',
+      ) +
+      '<datalist id="' +
+      id +
+      '"></datalist><div class="split">' +
+      field(
+        '输入单价 / 百万 tokens',
+        'price',
+        p.price || 0,
+        'number',
+        'min=0 step=any',
+      ) +
+      field(
+        '输出单价 / 百万 tokens',
+        'output',
+        p.output || 0,
+        'number',
+        'min=0 step=any',
+      ) +
+      '</div><div class="flow">' +
+      action('models', '获取模型') +
+      action('probe', '测试连接') +
+      action('first', '设为首选') +
+      action('remove', '移除') +
+      '</div><small role=status></small>'
+    $('#providers', root).append(el)
+  }
+  s.providers.forEach(add)
+  const read = (el) => ({
+    id: el.dataset.id,
+    ...Object.fromEntries($$('input', el).map((x) => [x.name, x.value])),
+  })
+  form.onclick = async (e) => {
+    const b = e.target.closest('[data-ai]')
+    if (!b) return
+    const k = b.dataset.ai,
+      el = b.closest('.provider')
+    if (k === 'add') return add()
+    if (k === 'remove') return el.remove()
+    if (k === 'first') return el.parentElement.prepend(el)
+    const note = $('[role=status]', el)
+    try {
+      b.disabled = true
+      note.textContent = '正在连接…'
+      const x = await api('admin/probe', { ...read(el), list: k === 'models' })
+      if (x.models) {
+        $('datalist', el).innerHTML = x.models
+          .map((v) => '<option value="' + esc(v) + '">')
+          .join('')
+        note.textContent =
+          '已加载 ' + x.models.length + ' 个模型，点击模型名称选择'
+      } else note.textContent = '连接成功'
+    } catch (err) {
+      note.textContent = err.message
+    } finally {
+      b.disabled = false
+    }
+  }
+  form.onsubmit = async (e) => {
     e.preventDefault()
     e.stopPropagation()
-    const d = new FormData(e.target)
+    const d = new FormData(form),
+      providers = $$('.provider', form).map(read)
     try {
-      await api('admin/ai', {
-        owner: d.has('owner'),
-        guest: d.has('guest'),
-        limit: Number(d.get('limit')),
+      const data = {
+        providers,
         omit: Object.keys(sections).filter((k) => !d.has('include-' + k)),
-      })
-      toast('设置已更新')
+        prompt: d.get('prompt'),
+        knowledge: d.get('knowledge'),
+      }
+      for (const k of ['owner', 'guest', 'vision', 'guestVision'])
+        data[k] = d.has(k)
+      for (const k of ['limit', 'perVisitor', 'temperature', 'maxTokens'])
+        data[k] = Number(d.get(k))
+      await api('admin/ai', data)
+      S.ai = !!providers.length && data.owner
+      S.vision = data.vision
+      document.body.classList.toggle('aiOffline', !S.ai)
+      toast('AI 设置已更新')
       await assistantSettings()
     } catch (err) {
       $('.warning', root).textContent = err.message

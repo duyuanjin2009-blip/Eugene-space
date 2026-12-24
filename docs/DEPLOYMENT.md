@@ -18,7 +18,7 @@
 
 ## 新账户首次安装
 
-先从 GitHub 克隆私有仓库。需要 Node.js 22.13 或以上版本：
+先从 GitHub 克隆仓库。需要 Node.js 22.13 或以上版本：
 
 ```bash
 git clone https://github.com/duyuanjin2009-blip/Eugene-space.git
@@ -37,7 +37,6 @@ npm install
 | `DB` | D1 Database | 对应上面创建的库 |
 | `MEDIA` | R2 Bucket | 对应私有桶 |
 | `STATUS` | D1 Database | 独立监控数据库 `eugene-space-status` |
-| `AI` | Workers AI | 全站问答及辅助写作 |
 | `TS_KEY` | Text | Turnstile Site key |
 
 另外创建三个 Worker Secret。Cloudflare 控制台不会再次展示 secret 内容，首次设置时请在密码管理器里保管。
@@ -98,3 +97,11 @@ Turnstile 建立 Managed widget，将正式和备用域名都加入允许主机�
 
 `POST` API 需同源、携带 `X-Space: 1` 和 JSON。后台接口要求管理员会话。不要用脚本绕过前端流程修改生产数据。
 
+
+
+## 2.0 独立运行域名与升级
+
+- 主站继续使用原有 DB、MEDIA、STATUS、TS_KEY、TS_SECRET、PEPPER 和 SETUP_HASH。密钥必须保留，首次配置 AI 参见 [AI 接入指南](AI-DESIGN.md)。主站不再依赖 Workers AI 绑定。
+- 创建模块 Worker `eugene-space-showcase`，入口 `showcase.js`，只绑定主库 DB 和桶 MEDIA。分别绑定 `pages.duyuanjin2009.site`、`3d.duyuanjin2009.site` 和 `games.duyuanjin2009.site`。主域名不要绑定到此 Worker。迁移站点时统一替换主机校验、域名拼接和分享 URL。
+- 发布前检查子域名冲突。先发布独立运行 Worker，再上传主站全量静态资源和模块，最后更新状态 Worker。原有安装无需清空或重建表。新版本使用 config 记录网页、历史版本、AI 密文、项目详情和分片任务。
+- 更新后首次保存站点会分离大块项目元数据。跨版本回滚前请同时备份 D1 和 R2，旧版本不认识新增素材权限和分离后的数据。管理页导出的 JSON 包含私密数据及网页预览凭据，严禁提交到版本库。

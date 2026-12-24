@@ -130,6 +130,11 @@ async function render() {
   document.title =
     (k === 'home' ? '' : (names[k] || find(id)?.title || '页面') + ' · ') +
     S.c.brand
+  if (k === 'projects' || (k === 'item' && find(id)?.type === 'projects')) {
+    const full = await api('site')
+    if (S.page !== k) return
+    S.c = merge(full.data)
+  }
   if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
@@ -147,11 +152,13 @@ async function boot() {
       first = !sessionStorage.visited
     } catch {}
     const data = await api(
-      first && !embedded ? 'site?visit=1' : 'site',
+      first && !embedded ? 'site?visit=1&lite' : 'site?lite',
       undefined,
       { signal: AbortSignal.timeout(9000) },
     )
     if (first) sessionStorage.visited = '1'
+    S.ai = data.ai
+    S.vision = data.vision
     S.admin = data.admin
     S.key = data.key
     S.rev = data.rev
@@ -160,6 +167,7 @@ async function boot() {
     S.c = merge()
     toast('暂时无法同步站点数据，显示内置首页')
   }
+  document.body.classList.toggle('aiOffline', !S.ai)
   apply()
   await render()
 }
@@ -208,9 +216,8 @@ async function click(el) {
       if (sheet.open) sheet.close()
       return (await import('./assistant.js')).openAssistant(query)
     }
-    case 'restart3d':
-      $('.theater iframe').src = $('.theater iframe').src
-      break
+    case 'shareurl':
+      return share(el.dataset.url, el.dataset.title)
     case 'search':
       search()
       break
@@ -335,6 +342,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'),
     a = e.target.closest('a[href^="#"]')
   if (a) {
+    if (a.target === '_blank') return
     if (sheet.open) sheet.close()
     if (a.hash === location.hash) {
       e.preventDefault()
@@ -484,9 +492,16 @@ if (embedded) document.body.classList.add('embedded')
 sessionStorage.esLaunched = 1
 function reveal() {
   if (!launch.isConnected) return
+  launch.querySelector('button')?.remove()
   launch.classList.add('end')
   setTimeout(() => launch.remove(), short ? 120 : 510)
 }
+launch.insertAdjacentHTML(
+  'beforeend',
+  '<button type=button class="skipIntro">跳过</button>',
+)
+$('.skipIntro').onclick = reveal
+if (localStorage.fastIntro === '1') reveal()
 setTimeout(reveal, 5500)
 boot()
   .then(reminder)

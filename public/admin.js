@@ -39,14 +39,17 @@ import {
 import { wrap, rows, stub, group, headline, empty, gamePath } from './pages.js'
 import { art, home } from './home.js'
 import { scan, upload, compress } from './importer.js'
+import { webAdmin } from './web.js'
 const nav = {
   overview: '概览',
   appearance: '外观',
   profile: '资料',
   content: '发布中心',
+  web: '静态网页',
   works: '作品',
   projects: '项目库',
   blog: '博客',
+  notice: '公告',
   photos: '相册',
   music: '音乐',
   links: '网址',
@@ -67,6 +70,7 @@ const types = {
   games: '游戏',
   cinema: '3D 放映厅',
   blog: '博客',
+  notice: '公告',
   music: '音乐',
   photos: '相册',
   links: '导航',
@@ -240,12 +244,66 @@ function appearance(c) {
         ) +
           `<div class="grid">${stub(headline('快捷入口') + order('shortcuts', c.shortcuts)) + stub(headline('常用工具') + order('tools', c.tools)) + stub(headline('B1 / B2 卡片顺序') + order('cards', c.cards))}</div>` +
           stub(
-            headline('显示栏目') +
+            headline('首页卡片与入口') +
+              ['desktop', 'mobile']
+                .map(
+                  (side) =>
+                    '<div class="stack"><b>' +
+                    (side === 'mobile' ? '手机' : '电脑') +
+                    '</b>' +
+                    [0, 1, 2]
+                      .map((i) =>
+                        select(
+                          '卡片 ' + (i + 1),
+                          side + 'Slot' + i,
+                          c[side + 'Slots']?.[i] || '',
+                          {
+                            '': '跟随默认顺序',
+                            off: '不展示',
+                            player: '音乐播放器',
+                            ...Object.fromEntries(
+                              c.items
+                                .filter((a) => !a.draft)
+                                .map((a) => [a.id, a.title]),
+                            ),
+                          },
+                        ),
+                      )
+                      .join('') +
+                    field(
+                      '快捷入口顺序 · 用英文逗号分隔',
+                      side + 'Pins',
+                      (c[side + 'Pins'] || c.shortcuts).join(','),
+                    ) +
+                    '</div>',
+                )
+                .join('') +
+              '<small>可选入口 ' +
+              [
+                ...new Set([
+                  ...c.shortcuts,
+                  'web',
+                  'notice',
+                  'cinema',
+                  'games',
+                  'projects',
+                  'files',
+                  'photos',
+                  'music',
+                  'tools',
+                  'assistant',
+                  'desk',
+                ]),
+              ].join(' / ') +
+              '</small>' +
+              headline('显示栏目') +
               group(
                 [
                   ...defaultSettings.shortcuts,
                   ...c.tools,
                   'cinema',
+                  'web',
+                  'notice',
                   'projects',
                   'music',
                   'guest',
@@ -304,11 +362,15 @@ const currentType = () => (page === 'resources' ? 'files' : page)
 const prompts = {
   works: '新建作品',
   blog: '撰写文章',
-  photos: '上传照片或视频',
+  notice: '发布公告',
+  web: '发布静态网页',
+  video: '上传视频',
+  drive: '上传文件',
+  photos: '上传照片',
   music: '添加音乐',
   links: '添加网址',
   files: '添加下载资源',
-  games: '管理与上传游戏',
+  games: '上传游戏',
   cinema: '上传 3D 网页',
   projects: '添加项目',
 }
@@ -319,17 +381,34 @@ function publishCenter(c) {
       .map(([k, label]) => {
         const items = c.items.filter((i) => i.type === k),
           drafts = items.filter((i) => i.draft).length
-        return link(
-          'admin/' + (k === 'files' ? 'resources' : k),
-          icon(k === 'projects' ? 'github' : k) +
-            '<strong>' +
-            label +
-            '</strong><small>' +
-            (items.length - drafts) +
-            ' 已发布　' +
-            drafts +
-            ' 草稿</small>',
-          'box',
+        const dest =
+          { files: 'resources', drive: 'files', video: 'photos' }[k] || k
+        return (
+          '<article class="box pubTile">' +
+          btn(
+            'quick:' + k,
+            icon(
+              {
+                projects: 'github',
+                drive: 'files',
+                video: 'play',
+                notice: 'blog',
+              }[k] || k,
+            ) +
+              '<strong>' +
+              label +
+              '</strong>',
+          ) +
+          link(
+            'admin/' + dest,
+            '管理' +
+              (k === 'video' ? '相册' : nav[dest]) +
+              ' ↗' +
+              (['web', 'video', 'drive'].includes(k)
+                ? ''
+                : ' · ' + drafts + ' 草稿'),
+          ) +
+          '</article>'
         )
       })
       .join('') +
@@ -427,6 +506,7 @@ function edit(a) {
     field('选择封面', 'coverFile', '', 'file', 'accept="image/*"')
   const download = field('下载地址', 'download', a.download)
   const blocks = {
+    notice: title + sub + body('公告正文'),
     works:
       title +
       two(sub, version) +
@@ -476,19 +556,106 @@ function edit(a) {
         k +
         '">' +
         blocks[k] +
+        field('标签 · 逗号分隔', 'tags', a.tags) +
         (has('works', 'games')
           ? tick('featured', !a.unfeatured, '在 B3 精选轮播展示')
           : '') +
         (k !== 'links'
-          ? '<small>上传的文件和封面会单独公开。私密文件请使用网盘。</small>'
+          ? '<small>新上传的素材随内容发布和下架，草稿素材仅站主可见。已有公开链接的权限保持不变。</small>'
           : '') +
+        tick('listed', !!a.listed, '发布时将新素材单独列入公开资源库') +
         tick('draft', !!a.draft, '保存为草稿，暂不展示条目') +
         '<div class="muted progress"></div>',
       '保存' + types[k],
     ),
     'wide',
   )
-  writing($('#sheet form'))
+  const form = $('#sheet form')
+  writing(form)
+  const writer = $('.writer', form)
+  if (writer) {
+    const leaf = document.createElement('select')
+    leaf.className = 'entry'
+    leaf.ariaLabel = '生成内容'
+    leaf.innerHTML =
+      '<option value="body">正文</option><option value="title">标题</option><option value="subtitle">分类 / 简介</option><option value="tags">标签</option>'
+    leaf.onchange = () => {
+      form.elements.instruction.value =
+        '根据材料生成' +
+        leaf.selectedOptions[0].textContent +
+        '，只输出最终文本。标签用逗号分隔。'
+    }
+    $('[data-ai=compose]', form).before(leaf)
+  }
+  const key = 'draft:' + k + ':' + (a.id || 'new')
+  form.dataset.draft = key
+  const bar = document.createElement('div')
+  bar.className = 'flow editorActions'
+  bar.innerHTML =
+    '<button type="button" class="soft" id="draftIt">存草稿</button><button type="button" class="soft" id="seeIt">预览</button><button type="button" class="primary" id="publishIt">发布</button><small></small>'
+  form.append(bar)
+  $('#draftIt').onclick = () => {
+    form.elements.draft.checked = true
+    form.requestSubmit()
+  }
+  $('#publishIt').onclick = () => {
+    form.elements.draft.checked = false
+    form.requestSubmit()
+  }
+  $('#seeIt').onclick = () => {
+    const old = $('.draftPreview', form)
+    if (old) return old.remove()
+    const view = document.createElement('article')
+    view.className = 'draftPreview box stack'
+    const v = form.elements,
+      src = v.mediaFile?.files[0] || v.coverFile?.files[0]
+    view.innerHTML =
+      '<h2>' +
+      esc(v.title.value) +
+      '</h2><small>' +
+      esc(v.subtitle?.value) +
+      '</small><p class="copy">' +
+      esc(v.body?.value) +
+      '</p>'
+    if (src && /^(image|video|audio)\//.test(src.type)) {
+      const media = document.createElement(
+        src.type.startsWith('image') ? 'img' : src.type.split('/')[0],
+      )
+      media.src = URL.createObjectURL(src)
+      media.controls = true
+      media.style.maxWidth = '100%'
+      view.prepend(media)
+      sheet.addEventListener('close', () => URL.revokeObjectURL(media.src), {
+        once: true,
+      })
+    }
+    bar.before(view)
+    view.scrollIntoView({ block: 'center' })
+  }
+  if (sessionStorage[key]) {
+    const recover = document.createElement('button')
+    recover.type = 'button'
+    recover.className = 'soft'
+    recover.textContent = '恢复本机未保存内容（文件需重选）'
+    recover.onclick = () => {
+      for (const [name, value] of Object.entries(
+        JSON.parse(sessionStorage[key]),
+      ))
+        if (form.elements[name]) form.elements[name].value = value
+      recover.remove()
+    }
+    form.prepend(recover)
+  }
+  form.addEventListener('input', () => {
+    const data = {}
+    for (const el of $$('input[type=text],textarea', form))
+      if (el.name) data[el.name] = el.value
+    try {
+      sessionStorage[key] = JSON.stringify(data)
+      $('small', bar).textContent = '已暂存文字'
+    } catch {}
+  })
+
   const media = $('#sheet [name=mediaFile]')
   if (media)
     media.onchange = () => {
@@ -621,7 +788,9 @@ function security() {
       ),
     ),
     stub(
-      headline('数据备份') +
+      headline('最近 15 次配置与内容快照') +
+        '<div class="stack" id="snapshots"></div>' +
+        headline('数据备份') +
         '<p class="muted">导出站点内容、工作台和记录。媒体仅含清单，请单独下载。恢复只替换站点配置、内容和工作台，保留当前留言、统计与文件。</p>' +
         btn('backup', '导出私密备份', 'soft') +
         htmlForm(
@@ -652,7 +821,7 @@ export async function admin(k = 'overview') {
     return
   }
   page = Object.hasOwn(nav, k) ? k : 'overview'
-  const next = await api('admin/dashboard')
+  const next = await api('admin/dashboard?section=' + page)
   if (here !== location.hash) return
   dash = next
   S.files = dash.files
@@ -667,11 +836,11 @@ export async function admin(k = 'overview') {
       '<section id="aiSettings" class="box stack">正在加载…</section>',
     projects: () => catalog(c),
     content: () => publishCenter(c),
+    web: () => '<section id="webAdmin" class="box stack">加载网页…</section>',
     ...Object.fromEntries(
-      ['works', 'blog', 'photos', 'links', 'music', 'resources'].map((k) => [
-        k,
-        () => catalog(c),
-      ]),
+      ['works', 'notice', 'blog', 'photos', 'links', 'music', 'resources'].map(
+        (k) => [k, () => catalog(c)],
+      ),
     ),
     games: () => catalog(c, true),
     cinema: () => catalog(c, true),
@@ -689,6 +858,17 @@ export async function admin(k = 'overview') {
       .join('')}</nav>${render[page]()}`,
   )
   $('.container').classList.add('console')
+  const navLabels = {
+    overview: '站点管理',
+    content: '内容发布',
+    files: '资源与互动',
+    assistant: '服务与系统',
+  }
+  for (const [k, title] of Object.entries(navLabels))
+    $('.adminnav a[href="#admin/' + k + '"]')?.insertAdjacentHTML(
+      'beforebegin',
+      '<small>' + title + '</small>',
+    )
   const active = $('.adminnav .active')
   if (active)
     active.parentNode.scrollLeft =
@@ -713,6 +893,115 @@ export async function admin(k = 'overview') {
     $('.section-title h1').after(jump)
   }
   if (page === 'files') $('#disk').replaceWith(drive(dash, true))
+  if (page === 'overview') {
+    const issues = c.items.filter(
+      (x) =>
+        !x.draft &&
+        ['games', 'cinema', 'works'].includes(x.type) &&
+        !x.cover &&
+        !x.art,
+    )
+    const duplicates = c.items.filter(
+      (a, i) => a.url && c.items.slice(0, i).some((x) => x.url === a.url),
+    )
+    const first = $('.console > .stack')
+    if (first) {
+      const section = document.createElement('section')
+      section.className = 'box stack'
+      section.innerHTML =
+        '<h2>内容检查</h2><div class="flow">' +
+        link(
+          'admin/content',
+          c.items.filter((x) => x.draft).length + ' 个草稿',
+          'soft',
+        ) +
+        link('admin/files', '文件管理', 'soft') +
+        btn('ask', 'AI 分析站点', 'soft') +
+        '</div><small>缺少封面 ' +
+        issues.length +
+        ' 项 · 重复链接 ' +
+        duplicates.length +
+        ' 项</small><div class="flow">' +
+        [...new Set([...issues, ...duplicates])]
+          .slice(0, 12)
+          .map((x) => link('admin/' + x.type, esc(x.title), 'soft'))
+          .join('') +
+        '</div><button type="button" class="soft">检查站内资源链接</button><p role=status></p>'
+      first.append(section)
+      $(
+        'button:last-of-type',
+        section.querySelector(':scope > .flow'),
+      )?.setAttribute('title', '勾选分析授权后再提问')
+      section.querySelector(':scope > button').onclick = async (e) => {
+        const t = $('[role=status]', section),
+          b = e.target
+        b.disabled = true
+        const paths = [
+          ...new Set(
+            c.items
+              .flatMap((a) => [a.url, a.cover, a.download])
+              .filter((v) => v?.startsWith('/api/file/')),
+          ),
+        ]
+        let bad = 0
+        for (const [i, v] of paths.entries()) {
+          t.textContent = '正在检查 ' + (i + 1) + ' / ' + paths.length
+          if (
+            !(await fetch(v, { method: 'HEAD' })
+              .then((r) => r.ok)
+              .catch(() => false))
+          )
+            bad++
+        }
+        t.textContent =
+          '已查 ' + paths.length + ' 个站内资源 · ' + bad + ' 个无法读取'
+        b.disabled = false
+      }
+    }
+  }
+  const quick = S.quick
+  delete S.quick
+  if (page === 'web') await webAdmin(quick === 'web')
+  if (page === 'security') {
+    const logs = await api('admin/history')
+    if ($('#snapshots')) {
+      $('#snapshots').innerHTML =
+        logs
+          .map(
+            (x) =>
+              '<button class="soft" data-snap="' +
+              x.id +
+              '">' +
+              new Date(x.time).toLocaleString() +
+              ' · 恢复</button>',
+          )
+          .join('') || '暂无历史'
+      $('#snapshots').onclick = async (e) => {
+        const id = e.target.dataset.snap
+        if (!id || !confirm('恢复这次站点配置和内容？不会恢复已删除的文件。'))
+          return
+        try {
+          await persist((await api('admin/snapshot?id=' + id)).site)
+          await refresh()
+        } catch (err) {
+          toast(err.message)
+        }
+      }
+    }
+  }
+  if (quick && page !== 'web') {
+    if (quick === 'drive') $('[data-drive=upload]').click()
+    else if (['games', 'cinema'].includes(page)) importDialog()
+    else if (page === 'photos') {
+      edit({ type: 'photos', draft: true })
+      const video = quick === 'video'
+      const f = $('[name=mediaFile]', sheet)
+      f.accept = video ? 'video/*' : 'image/*'
+      f.closest('label').querySelector('span').textContent = video
+        ? '选择视频，可多选'
+        : '选择图片，可多选'
+    } else $('[data-act="edit:new"]')?.click()
+  }
   if (page === 'status') await statusAdmin()
   if (page === 'assistant') await assistantSettings()
   if (active && innerWidth >= 1000)
@@ -788,11 +1077,18 @@ function inspect(entry) {
       (scanUrl
         ? `<img class="filepreview" src="${scanUrl}" alt="识别出的封面">`
         : '<small>未检测到封面，可另选图片。</small>') +
-      field('替换封面（单独公开）', 'poster', '', 'file', 'accept="image/*"') +
+      field(
+        '替换封面（随作品发布）',
+        'poster',
+        '',
+        'file',
+        'accept="image/*"',
+      ) +
       '<div class="progress muted"></div>' +
       save('上传并保存为草稿'),
   )
-  writing($('#sheet form'))
+  const form = $('#sheet form')
+  writing(form)
 }
 function importDialog() {
   entryPack = null
@@ -834,6 +1130,13 @@ export async function adminClick(action, id, el) {
     v = privateData()
   const post = (name, data) => api('admin/' + name, data)
   switch (action) {
+    case 'quick': {
+      const dest =
+        { files: 'resources', drive: 'files', video: 'photos' }[id] || id
+      S.quick = id
+      location.hash = 'admin/' + dest
+      return
+    }
     case 'preview':
       S.preview = id
       home(id)
@@ -856,6 +1159,13 @@ export async function adminClick(action, id, el) {
     }
     case 'resetDesign':
       if (!confirm('恢复默认首页布局、配色与快捷入口？')) return
+      for (const k of [
+        'desktopSlots',
+        'mobileSlots',
+        'desktopPins',
+        'mobilePins',
+      ])
+        delete c[k]
       for (const key of [
         'desktop',
         'mobile',
@@ -894,6 +1204,29 @@ export async function adminClick(action, id, el) {
       c.items = c.items.filter((x) => x.id !== id)
       break
     case 'trial': {
+      if (a.type === 'cinema') {
+        const win = window.open('about:blank', '_blank')
+        if (win) win.opener = null
+        try {
+          const token = (await api('admin/preview?id=' + a.package)).token
+          const dest =
+            location.hostname === 'localhost'
+              ? gamePath(a.package + '~' + token, a.entry)
+              : 'https://3d.duyuanjin2009.site/' + a.package + '~' + token + '/'
+          if (win) win.location.replace(dest)
+          else
+            modal(
+              '预览',
+              '<a class="primary" target="_blank" rel="noopener" href="' +
+                esc(dest) +
+                '">新窗口打开</a>',
+            )
+        } catch (err) {
+          win?.close()
+          throw err
+        }
+        return
+      }
       const src = a.package
         ? gamePath(
             a.package +
@@ -911,6 +1244,33 @@ export async function adminClick(action, id, el) {
     }
     case 'editfile': {
       const f = dash.files.find((i) => i.id === id)
+      if (f.name.endsWith('.esweb'))
+        return modal(
+          '网页源文件',
+          rows(
+            '<p>源文件包只对管理员可见。通过网页管理更改发布范围，删除前请先检查历史版本。</p>' +
+              link('admin/web', '管理网页', 'soft') +
+              btn('trashFile:' + id, '移入回收站', 'danger'),
+          ),
+        )
+      if (f.access.startsWith('trash:')) {
+        modal(
+          '回收站',
+          group(
+            btn('recoverFile:' + id, '还原文件', 'primary') +
+              btn('deleteFile:' + id, '永久删除', 'danger'),
+          ),
+        )
+        return
+      }
+      if (['attached', 'listed', 'staged'].includes(f.access))
+        return modal(
+          '内容素材',
+          rows(
+            '<p>发布状态由关联内容管理。</p>' +
+              btn('trashFile:' + id, '移入回收站', 'danger'),
+          ),
+        )
       modal(
         '管理文件',
         htmlForm(
@@ -920,11 +1280,15 @@ export async function adminClick(action, id, el) {
             field('文件夹', 'folder', f.folder) +
             select('权限', 'access', f.access, access) +
             field('新提取码（已有提取码可留空保留）', 'pin') +
-            btn('deleteFile:' + id, '永久删除', 'danger'),
+            btn('trashFile:' + id, '移入回收站', 'danger'),
         ),
       )
       return
     }
+    case 'recoverFile':
+    case 'trashFile':
+      await post('trash', { id, restore: action === 'recoverFile' })
+      return refresh(action === 'recoverFile' ? '已还原' : '已移入回收站')
     case 'deleteFile':
       if (
         c.items.some(
@@ -979,6 +1343,8 @@ export async function adminClick(action, id, el) {
       return copy($('textarea[name=text]').value)
     case 'logout':
       await api('logout', {})
+      for (const key of Object.keys(sessionStorage))
+        if (/^(draft:|webDraft:|esChat)/.test(key)) delete sessionStorage[key]
       location.reload()
       return
     case 'backup':
@@ -1017,7 +1383,7 @@ export async function adminSubmit(form, key, d) {
     fileUrl(
       await send(await compress(f, 1920, 90, 'webp').catch(() => f), {
         folder: '封面',
-        access: 'public',
+        access: 'staged',
       }),
     )
   switch (key) {
@@ -1038,6 +1404,20 @@ export async function adminSubmit(form, key, d) {
         c[k] = $$('div[data-order="' + k + '"] > div').map(
           (el) => el.dataset.key,
         )
+      for (const side of ['desktop', 'mobile']) {
+        c[side + 'Slots'] = [0, 1, 2].map((i) => d[side + 'Slot' + i])
+        const pins = [
+          ...new Set(
+            d[side + 'Pins']
+              .split(',')
+              .map((x) => x.trim())
+              .filter((x) => Object.hasOwn(names, x)),
+          ),
+        ].slice(0, 8)
+        if (pins.join(',') === (cfg().shortcuts || []).join(','))
+          delete c[side + 'Pins']
+        else c[side + 'Pins'] = pins
+      }
       c.hidden = $$('[name^="show-"]', form)
         .filter((el) => !el.checked)
         .map((el) => el.name.slice(5))
@@ -1105,7 +1485,7 @@ export async function adminSubmit(form, key, d) {
           const url = fileUrl(
               await send(f, {
                 folder: d.subtitle.trim() || '相册',
-                access: 'public',
+                access: 'staged',
               }),
             ),
             video = f.type.startsWith('video/')
@@ -1117,6 +1497,7 @@ export async function adminSubmit(form, key, d) {
             body: d.body.trim(),
             updated: Date.now(),
             draft: !!d.draft,
+            listed: !!d.listed,
             url,
             video,
             cover: video ? '' : url,
@@ -1132,6 +1513,7 @@ export async function adminSubmit(form, key, d) {
       }
       for (const k of [
         'title',
+        'tags',
         'subtitle',
         'body',
         'version',
@@ -1145,7 +1527,7 @@ export async function adminSubmit(form, key, d) {
       if (d.coverFile?.size) a.cover = await poster(d.coverFile)
       if (d.mediaFile?.size) {
         a.url = fileUrl(
-          await send(d.mediaFile, { folder: types[a.type], access: 'public' }),
+          await send(d.mediaFile, { folder: types[a.type], access: 'staged' }),
         )
         a.video = d.mediaFile.type.startsWith('video/')
       }
@@ -1162,6 +1544,7 @@ export async function adminSubmit(form, key, d) {
       )
         throw Error('请提供媒体或目标地址')
       a.unfeatured = !d.featured
+      a.listed = !!d.listed
       a.draft = !!d.draft
       a.updated = Date.now()
       break
@@ -1214,5 +1597,6 @@ export async function adminSubmit(form, key, d) {
       throw Error('操作无效')
   }
   await persist(c)
+  if (form.dataset.draft) delete sessionStorage[form.dataset.draft]
   await refresh(key === 'package' ? '草稿已保存，可先试玩再发布' : '已保存')
 }

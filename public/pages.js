@@ -55,6 +55,18 @@ export function wrap(title, html, back = 'home') {
     `<main class="container"><div class="section-title"><h1>${esc(title)}</h1>${link(back, icon('left') + (names[back] || '返回'), 'backbtn')}</div>${html}</main>` +
     foot()
 }
+function swipe(el, next, prev) {
+  let x, y
+  el.ontouchstart = (e) => {
+    x = e.touches[0].clientX
+    y = e.touches[0].clientY
+  }
+  el.ontouchend = (e) => {
+    let t = e.changedTouches[0]
+    if (Math.abs(t.clientX - x) > 55 && Math.abs(t.clientY - y) < 60)
+      (t.clientX < x ? next : prev)()
+  }
+}
 export function previewFile(f) {
   const url = fileUrl(f.id),
     tag = f.mime.startsWith('image')
@@ -67,6 +79,29 @@ export function previewFile(f) {
     `<${tag} controls class="filepreview" src="${url}"></${tag}><div class="spread"><small>${size(f.bytes)}</small><a download class="primary" data-dl="${f.id}" href="${url}?download=1">下载原件</a></div>`,
     'wide',
   )
+  if (tag === 'img') {
+    const pics = (S.visibleFiles || S.files || []).filter((v) =>
+      v.mime.startsWith('image'),
+    )
+    const next = (n) =>
+      previewFile(pics[(pics.indexOf(f) + n + pics.length) % pics.length])
+    if (pics.length > 1) {
+      swipe(
+        $('.filepreview'),
+        () => next(1),
+        () => next(-1),
+      )
+      $('.filepreview').after(
+        ...[-1, 1].map((n) => {
+          const x = document.createElement('button')
+          x.className = 'soft'
+          x.textContent = n < 0 ? '上一张' : '下一张'
+          x.onclick = () => next(n)
+          return x
+        }),
+      )
+    }
+  }
 }
 export const toolDescriptions = {
   count: '字数、字符与阅读时间',
@@ -162,6 +197,8 @@ export function menu() {
         'works',
         'games',
         'cinema',
+        'web',
+        'notice',
         'blog',
         'photos',
         'music',
@@ -187,7 +224,7 @@ export function menu() {
       .join(
         '',
       )}<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">${icon('activity')}服务运行状态 ↗</a>
- ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', '默认'].map((m) => btn('switch:' + m, m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
+ <label><input id="fastIntro" type=checkbox ${localStorage.fastIntro === '1' ? 'checked' : ''} onchange="localStorage.fastIntro=this.checked?'1':'0'"> 快速进入 · 跳过启动动画</label> ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', '默认'].map((m) => btn('switch:' + m, m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
   )
 }
 export function search(query = '') {
@@ -204,6 +241,8 @@ export function search(query = '') {
       'files',
       'guest',
       'cinema',
+      'web',
+      'notice',
       'projects',
       'assistant',
       'music',
@@ -221,7 +260,16 @@ export function search(query = '') {
         k: 'item/' + a.id,
         t: a.title,
         d: a.subtitle,
-        b: [a.body, a.platform, a.kind, a.github?.repo, a.version].join(' '),
+        b: [
+          a.body,
+          a.platform,
+          a.kind,
+          a.github?.repo,
+          a.tags,
+          a.version,
+          a.github?.releases?.flatMap((r) => r.assets?.map((v) => v.name)),
+          a.attachments?.map((v) => v.name),
+        ].join(' '),
       })),
   ]
   const q = $('#query')
@@ -248,6 +296,33 @@ export function search(query = '') {
         .join('') || empty('没有找到相关内容')
   }
   q.oninput()
+  Promise.all([api('files'), api('web'), api('site')])
+    .then(([files, web, full]) => {
+      for (const a of full.data?.items || []) {
+        const e = entries.find((e) => e.k === 'item/' + a.id)
+        if (e && a.github?.releases)
+          e.b +=
+            ' ' +
+            a.github.releases
+              .flatMap((r) => r.assets.map((v) => v.name))
+              .join(' ')
+      }
+      if (!q.isConnected) return
+      if (on('files'))
+        entries.push(
+          ...files.map((f) => ({
+            k: 'files/' + f.id,
+            t: f.name,
+            d: '资源库 · ' + (f.folder || '根目录'),
+          })),
+        )
+      if (on('web'))
+        entries.push(
+          ...web.map((x) => ({ k: 'web', t: x.title, d: x.subtitle })),
+        )
+      q.oninput()
+    })
+    .catch(() => {})
 }
 export { desktop } from './desktop.js'
 import { desktop } from './desktop.js'
@@ -264,12 +339,38 @@ export async function showPage(k, id) {
   }
   if (k === 'assistant') return assistantPage(wrap)
   if (k === 'projects') return projects(wrap)
+  if (k === 'web') return (await import('./web.js')).webSpace(wrap)
+  if (k === 'notice')
+    return wrap('公告', list('notice').map(card).join('') || empty('暂无公告'))
   if (k === 'cinema') {
     const films = list('cinema')
     wrap(
       names.cinema,
       `<div class="cinemahero"><div><small>WEBGL　/　INTERACTIVE</small><h2>${esc(films[0]?.title || '星环漫游')}</h2><p>${esc(films[0]?.subtitle || '拖动视角，探索星空里的行星。')}</p>${link('screen/' + (films[0]?.id || 'orbit'), icon('play') + '开始放映', 'primary')} ${S.admin ? link('admin/cinema', '管理作品', 'soft') : ''}</div><i></i></div><div class="grid films">${films.map((a) => link('screen/' + a.id, '<div class="thumb">' + art(a) + '</div><div><strong>' + esc(a.title) + '</strong><p>' + esc(a.subtitle) + '</p></div>', 'previewitem')).join('')}${films.length ? link('screen/orbit', '星环漫游 · 内置演示', 'box') : ''}</div>`,
     )
+    for (const el of $$('a[href^="#screen/"]')) {
+      const key = el.hash.split('/')[1],
+        film = find(key)
+      const u =
+        key === 'orbit'
+          ? location.origin + '/orbit.html'
+          : location.hostname === 'localhost'
+            ? location.origin + gamePath(film.package, film.entry)
+            : 'https://3d.duyuanjin2009.site/' + film.package + '/'
+      el.href = u
+      const share = document.createElement('button')
+      share.dataset.act = 'shareurl'
+      share.dataset.url = u
+      share.dataset.title = film?.title || '星环漫游'
+      share.className = 'soft'
+      share.textContent = '分享'
+      if (el.closest('.films')) {
+        const wrapper = document.createElement('article')
+        wrapper.className = 'film'
+        el.before(wrapper)
+        wrapper.append(el, share)
+      } else el.after(share)
+    }
     return
   }
   if (
@@ -277,12 +378,13 @@ export async function showPage(k, id) {
     on('cinema') &&
     (id === 'orbit' || (a?.type === 'cinema' && a.package))
   ) {
-    const src = id === 'orbit' ? '/orbit.html' : gamePath(a.package, a.entry)
-    wrap(
-      a?.title || '星环漫游',
-      `<div class="gamebox theater"><div class="spread game-tools">${btn('restart3d', '重新加载', 'soft')}${btn('fullscreen', '切换全屏', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(src)}" title="3D 放映"></iframe></div><p class="muted copy">${esc(a?.body || '拖动旋转 · 双击复位')}</p>`,
-      'cinema',
-    )
+    const src =
+      id === 'orbit'
+        ? '/orbit.html'
+        : location.hostname === 'localhost'
+          ? gamePath(a.package, a.entry)
+          : 'https://3d.duyuanjin2009.site/' + a.package + '/'
+    location.replace(src)
     return
   }
   if (k === 'tools') {
@@ -424,6 +526,9 @@ export async function showPage(k, id) {
         if (!a) return
         e.preventDefault()
         e.stopPropagation()
+        const entries = $$('#catalog a')
+          .map((el) => find(el.hash.split('/')[1]))
+          .filter(Boolean)
         let i = entries.findIndex((x) => x.id === a.hash.split('/')[1])
         const display = () => {
           const item = entries[i]
@@ -431,6 +536,11 @@ export async function showPage(k, id) {
             item.title,
             `<div class="stack"><${item.video ? 'video controls' : 'img'} class="galleryimg" src="${esc(safe(item.url || item.cover))}">${item.video ? '</video>' : ''}<div class="spread"><button class="soft" id="older">上一张</button>${link('item/' + item.id, '查看详情', 'soft')}<button class="soft" id="newer">下一张</button></div></div>`,
             'wide',
+          )
+          swipe(
+            $('.galleryimg'),
+            () => $('#newer').click(),
+            () => $('#older').click(),
           )
           $('#older').onclick = () => {
             i = (i + entries.length - 1) % entries.length
@@ -499,9 +609,13 @@ export async function showPage(k, id) {
     localStorage.lastGame = a.id
     metric('game:' + a.id)
     const path = a.package ? gamePath(a.package, a.entry) : '/slick/'
+    const standalone =
+      a.package && location.hostname !== 'localhost'
+        ? 'https://games.duyuanjin2009.site/' + a.package + '/'
+        : path
     wrap(
       a.title,
-      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
+      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
       'games',
     )
   } else if (k === 'music') {
@@ -563,7 +677,7 @@ export async function showPage(k, id) {
             )
           : ''),
     )
-    $('#disk').replaceWith(drive({ files: f }))
+    $('#disk').replaceWith(drive({ files: f, focus: id }))
   } else if (k === 'receive' && /^[a-f0-9-]{36}$/.test(id)) {
     wrap(
       '提取文件',
