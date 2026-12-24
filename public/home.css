@@ -1656,3 +1656,51 @@ aside div:last-child {
     margin-top: 23rem;
   }
 }
+.feature .description h2,
+.feature .description p,
+.identity .intro,
+.pcaption strong,
+.identity .status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcaption strong {
+  min-width: 0;
+  max-width: 100%;
+}
+.identity .intro,
+.identity .status {
+  max-width: 95%;
+}
+.B1 .board .pcaption {
+  max-width: 55%;
+}
+.feature .description p {
+  max-width: 100%;
+}
+.feature .description {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .B1 .board .pcaption {
+    max-width: none;
+  }
+  .feature .description {
+    max-width: 78%;
+  }
+  .feature .description p {
+    max-width: 70%;
+  }
+  .rowcards .wave {
+    margin-bottom: 18rem;
+    height: 40rem;
+  }
+  .rowcards .tune {
+    pointer-events: none;
+  }
+  .rowcards .tune a,
+  .rowcards .tune button {
+    pointer-events: auto;
+  }
+}

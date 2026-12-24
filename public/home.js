@@ -221,7 +221,7 @@ export async function weather() {
     else {
       const r = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${Number(c.lat)}&longitude=${Number(c.lon)}&current=temperature_2m&timezone=auto`,
-        { signal: AbortSignal.timeout(5500) },
+        { signal: AbortSignal.timeout(12000) },
       )
       const t = (await r.json()).current.temperature_2m
       S.temp = Math.round(t) + '°'

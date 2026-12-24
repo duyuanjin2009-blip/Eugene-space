@@ -1,0 +1,91 @@
+LAYOUT PASS 66 /66
+PASS visitor cannot access dashboard
+PASS guest writes need valid challenge
+PASS wrong setup code denied
+PASS one time admin setup
+PASS initialization cannot be repeated
+PASS admin overview render
+PASS admin appearance render
+PASS admin profile render
+PASS admin content render
+PASS admin games render
+PASS admin files render
+PASS admin messages render
+PASS admin event render
+PASS admin vault render
+PASS admin security render
+PASS saved mobile B3
+PASS saved desktop B2
+PASS saved mobile B1
+PASS saved desktop B3
+PASS saved mobile B2
+PASS saved desktop B1
+PASS revision conflict handled
+PASS template preview and return
+PASS light mode
+PASS search + integer bases
+PASS bad input rejected
+PASS Chinese QR render and PNG
+PASS image compression
+PASS memo persistence
+PASS clip persistence
+PASS music playback
+PASS switch song
+PASS Slick game starts
+PASS mobile page works
+PASS mobile page games
+PASS mobile page photos
+PASS mobile page files
+PASS mobile page blog
+PASS mobile page music
+PASS mobile page links
+PASS mobile page item/board
+PASS mobile page item/slick
+PASS mobile page item/inkeys
+PASS mobile page about
+PASS mobile page activity
+PASS mobile page ranking
+PASS mobile page clock
+PASS mobile page stats
+PASS mobile page event
+PASS mobile page tools
+PASS mobile page drop
+PASS mobile page guest
+PASS pending message hidden
+PASS moderation, safe text, likes
+PASS private notes absent from public site
+PASS signup and draw
+PASS reject empty ZIP
+PASS single HTML title + missing assets
+PASS nested ZIP: entry + title + poster + version
+PASS draft not visible
+PASS ZIP preview with linked JS
+PASS published ZIP playable
+PASS file access public
+PASS file access private
+PASS file access code
+PASS wrong pickup code
+PASS valid pickup code
+PASS post publishing
+PASS profile change
+PASS single HTML package playable
+PASS unpublish ZIP disables public access
+PASS audio auto title and type
+PASS unpublic file
+PASS delete file
+PASS task completion
+PASS private backup export
+PASS restore backup
+PASS QR share poster
+PASS desktop window restore
+PASS keyboard shortcut
+PASS B3 switch project
+PASS B3 keyboard switch
+PASS protect invalid scores
+PASS valid score in local board
+PASS duplicate event signup prevented
+PASS password change invalidates sessions
+PASS login with new password
+PASS logout
+PASS zero uncaught JS errors
+TOTAL 89

@@ -65,12 +65,12 @@ export async function scan(file) {
     )
     const meta = (k) =>
       doc.querySelector(`meta[name="${k}"],meta[property="${k}"]`)?.content
-    const img = resolveFile(
-      page,
-      meta('og:image') ||
-        meta('twitter:image') ||
-        resolveFile(jsonFile, info.cover || info.poster),
-    )
+    const img =
+      resolveFile(page, meta('og:image') || meta('twitter:image')) ||
+      resolveFile(
+        jsonFile || page,
+        info.cover || info.poster || info.icons?.[0]?.src,
+      )
     const cover =
       keys.find((x) => x === img) ||
       keys.find((x) =>
@@ -88,6 +88,14 @@ export async function scan(file) {
       if (/^https?:|^\/\//.test(src)) external.push(src)
       if (key && !map.has(key)) missing.push(key)
       if (src?.startsWith('/')) missing.push('请改成相对路径 ' + src)
+    }
+    for (const key of keys.filter((k) => k.toLowerCase().endsWith('.css'))) {
+      const css = decode(map.get(key))
+      for (const m of css.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) {
+        const path = resolveFile(key, m[1])
+        if (path && !map.has(path)) missing.push(path)
+        if (/^https?:|^\/\//.test(m[1])) external.push(m[1])
+      }
     }
     const title =
       doc.title.trim() ||
