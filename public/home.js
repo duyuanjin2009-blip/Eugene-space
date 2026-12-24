@@ -78,7 +78,7 @@ export function chosen() {
   return (
     S.preview ||
     (S.c.visitor &&
-      ['B1', 'B2', 'B3'].includes(localStorage.esHome) &&
+      ['B1', 'B2', 'B3', 'M'].includes(localStorage.esHome) &&
       localStorage.esHome) ||
     (phone.matches ? S.c.mobile : S.c.desktop)
   )
@@ -104,7 +104,7 @@ export function header(inner = false) {
       ),
     )
     .join('')}${btn('more', '更多' + icon('down'))}</nav>
- <div class="right">${btn('ask', icon('star'), 'aiStar')}${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}</div></header>`
+ <div class="right">${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}</div></header>`
 }
 export const themeButton = () =>
   btn(
@@ -150,7 +150,7 @@ function identity(layout) {
   return `<div class="identity">
  <div class="status"><i></i>${esc(c.status)}</div>
  <h1 class="${c.name.length > 11 ? 'long' : ''}">${esc(c.name)}${icon('star')}</h1><div class="intro">${esc(c.tagline)}</div>
- <div class="social">${link('about', '关于我 ' + icon('arrow'), 'aboutbtn')}
+ <div class="social">${on('about') ? link('about', '关于我 ' + icon('arrow'), 'aboutbtn') : ''}
  ${layout === 'B2' ? '' : `<a class="circle" aria-label="GitHub" href="${esc(safe(c.github) || 'https://github.com')}" target="_blank" rel="noopener">${icon('github')}</a>${btn('contact', icon('contact'), 'circle')}`}</div></div>`
 }
 export function shortcuts(keys, cls = '') {
@@ -237,6 +237,14 @@ function mini() {
 }
 export function audioSync() {
   mini()
+  const current = tracks()[S.track] || tracks()[0]
+  if (current && $('.mag-audio')) {
+    $('.mag-audio .mag-card-title').textContent = current.title
+    $('.mag-audio-cover').innerHTML = art(current)
+    $('.mag-card-desc[data-now]').textContent = audio.paused
+      ? '点击播放'
+      : '正在播放'
+  }
   $$('.musicplay').forEach((b) => {
     b.innerHTML = icon(audio.paused ? 'play' : 'pause')
     b.ariaLabel = audio.paused ? '播放' : '暂停'
@@ -338,7 +346,7 @@ function b2() {
     .join(
       '',
     )}</div><div>${on('desk') ? link('desk', icon('desk') + '桌面模式') : ''}${btn('more', icon('more') + '更多')}</div></aside>
- <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${btn('ask', icon('star'), 'aiStar')}${themeButton()}${link('activity', icon('activity'))}</div>
+ <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${themeButton()}${link('activity', icon('activity'))}</div>
  <div class="row2"><section class="card hero">${art('alpine')}${identity('B2')}</section>${link('clock', clock(), 'card timebox')}</div>
  <section class="card frequent"><div><b>常用工具</b>${link('tools', '全部工具 ' + icon('arrow'))}</div>${shortcuts(S.c.tools.slice(0, 6))}</section>
  <div class="rowcards">${rowItems(phone.matches)}</div></div>`
@@ -350,6 +358,7 @@ export function slideshow() {
       on(i.type) &&
       !i.unfeatured,
   )
+  if (!slides.length && !on('about')) return ''
   if (!slides.length)
     return link(
       'about',
@@ -376,18 +385,30 @@ function b3() {
 function magazine() {
   const c = S.c
   const isDay = document.body.classList.contains('day')
-  const navKeys = ['works', 'games', 'tools', 'blog'].filter(on)
-  const navLabels = { works: '作品', games: '游戏', tools: '工具', blog: '博客' }
-  const cardItems = ['board', 'slick', 'inkeys']
-    .map((id) => find(id))
-    .filter((a) => a && on(a.type))
-  const fallbackItems = S.c.items.filter(
-    (a) =>
-      on(a.type) &&
-      ['works', 'games', 'cinema'].includes(a.type) &&
-      !cardItems.some((x) => x.id === a.id),
-  )
-  const topCards = [...cardItems, ...fallbackItems].slice(0, 2)
+  const navKeys = pins().filter(on).slice(0, 4)
+  const navLabels = {
+    works: '作品',
+    games: '游戏',
+    tools: '工具',
+    blog: '博客',
+  }
+  const selected = c.cards.map((key, i) => slots()[i] || key)
+  const fallback = c.items
+    .filter(
+      (a) =>
+        on(a.type) &&
+        ['works', 'games', 'cinema'].includes(a.type) &&
+        !selected.includes(a.id),
+    )
+    .sort((a, b) => Number(!!a.unfeatured) - Number(!!b.unfeatured))
+  const topCards = selected
+    .map((k) => {
+      if (k === 'player') return 'player'
+      if (k === 'off') return null
+      const item = find(k)
+      return item && on(item.type) ? item : fallback.shift()
+    })
+    .filter(Boolean)
   const track = tracks()[S.track] || tracks()[0]
   const catLabel = {
     works: '精选作品',
@@ -418,7 +439,7 @@ function magazine() {
           </div>
           <div class="mag-card-body">
             ${link('music', `<div class="mag-card-title">${esc(track.title)}</div>`)}
-            <div class="mag-card-desc">浏览器内置轻量化音乐播放器 · 点击播放</div>
+            <div class="mag-card-desc" data-now>点击播放</div>
             <div class="mag-card-foot">
               <span class="mag-tag">Audio / 音乐</span>
               ${link('music', '打开播放器 →', 'mag-more-link')}
@@ -434,7 +455,7 @@ function magazine() {
         ${!isDay ? `<span class="mag-status-pill"><i></i>${esc(c.status)}</span>` : ''}
       </div>
       <nav class="mag-nav">
-        ${navKeys.map((k) => link(k, navLabels[k], S.page === k ? 'current' : '')).join('')}
+        ${navKeys.map((k) => link(k, navLabels[k] || esc(names[k]), S.page === k ? 'current' : '')).join('')}
         ${btn('more', '更多' + icon('down'))}
       </nav>
       <div class="mag-actions">
@@ -452,7 +473,7 @@ function magazine() {
     <div class="mag-pills">
       <a class="mag-pill" href="${esc(safe(c.github) || 'https://github.com')}" target="_blank" rel="noopener">${icon('github')}GitHub →</a>
       ${btn('contact', icon('contact') + '联系我 →', 'mag-pill')}
-      ${link('about', '关于我', 'mag-pill ghost')}
+      ${on('about') ? link('about', '关于我', 'mag-pill ghost') : ''}
     </div>
     <div class="mag-subline"><span class="mag-spark">✦</span><span>${esc((c.bio || '').split('。')[0] || '用代码做些有趣又实用的网页、硬件和小游戏')}。</span></div>
   </section>
@@ -460,21 +481,21 @@ function magazine() {
   <section class="mag-section">
     <div class="mag-section-head">
       <span class="mag-kicker">Selected Projects / Experiments ↓</span>
-      ${link('works', '查看全部 →', 'mag-more-link')}
+      ${on('works') ? link('works', '查看全部 →', 'mag-more-link') : ''}
     </div>
     <div class="mag-grid">
       ${topCards
-        .map(
-          (a) => {
-            const gameUrl =
-              a.id === 'slick' || (a.type === 'games' && a.package)
-                ? '/play.html?id=' + encodeURIComponent(a.id)
-                : ''
-            const wrapHref = (inner, cls = '') =>
-              gameUrl
-                ? `<a class="${cls}" href="${esc(gameUrl)}" target="_blank" rel="noopener">${inner}</a>`
-                : link('item/' + a.id, inner, cls)
-            return `<article class="mag-card">
+        .map((a) => {
+          if (a === 'player') return audioCard
+          const gameUrl =
+            a.id === 'slick' || (a.type === 'games' && a.package)
+              ? '/play.html?id=' + encodeURIComponent(a.id)
+              : ''
+          const wrapHref = (inner, cls = '') =>
+            gameUrl
+              ? `<a class="${cls}" href="${esc(gameUrl)}" target="_blank" rel="noopener">${inner}</a>`
+              : link('item/' + a.id, inner, cls)
+          return `<article class="mag-card">
               ${wrapHref(`<div class="mag-thumb">${art(a)}</div>`)}
               <div class="mag-card-body">
                 ${wrapHref(`<div class="mag-card-title">${esc(a.title)}</div>`)}
@@ -485,10 +506,8 @@ function magazine() {
                 </div>
               </div>
             </article>`
-          },
-        )
+        })
         .join('')}
-      ${audioCard}
     </div>
   </section>
 
@@ -496,17 +515,18 @@ function magazine() {
     <span>© ${new Date().getFullYear()} ${esc(c.brand)} · Built with code &amp; curiosity</span>
     <div class="mag-foot-links">
       ${on('blog') ? link('blog', '博客文章') : ''}
-      ${on('desk') ? link('desk', '复古桌面 OS') : ''}
+      ${on('desk') ? link('desk', '桌面模式') : ''}
       ${btn('more', '更多导航')}
       <a href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">服务状态 ↗</a>
     </div>
   </footer>`
 }
 export function home(mode) {
-  const skin = document.body.dataset.skin || S.c.skin || 'magazine'
-  if (skin === 'magazine') {
-    app.className = 'home magazine'
+  S.setSkin(mode)
+  if (mode === 'M') {
+    app.className = 'home magazine M'
     app.innerHTML = magazine() + foot()
+    if (!$('.mag-grid').children.length) $('.mag-section').remove()
     audioSync()
     return
   }

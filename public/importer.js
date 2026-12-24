@@ -1,3 +1,4 @@
+import { excludedPath } from './package-rules.js'
 // Local-only scan. HTML from an upload is never run in the administrator document.
 const utf8Fatal = new TextDecoder('utf-8', { fatal: true })
 const utf8Loose = new TextDecoder('utf-8')
@@ -16,13 +17,10 @@ const decode = (b) => {
   }
 }
 const extension = (n) => n.split('.').pop().toLowerCase()
-const isJunk = (name) =>
-  /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX|\.git|node_modules)(\/|$)/i.test(
-    name,
-  ) ||
-  /\.(map|psd|bak|log|tmp)$/i.test(name) ||
-  /\/$/.test(name)
-const stripQuery = (ref) => String(ref || '').split('#')[0].split('?')[0]
+const stripQuery = (ref) =>
+  String(ref || '')
+    .split('#')[0]
+    .split('?')[0]
 const boilerplateTitle = (t) =>
   /^(document|untitled|index|game|html5|vite app|react app|webpack app|new page)$/i.test(
     String(t || '').trim(),
@@ -41,12 +39,14 @@ export function resolveFile(page, ref) {
 const entryScore = (k) => {
   const depth = k.split('/').length
   const base = k.split('/').pop().toLowerCase()
-  let score = depth * 10
-  if (base === 'index.html') score -= 6
-  else if (base === 'index.htm') score -= 4
-  else if (/^(main|game|app|play)\.html?$/i.test(base)) score -= 2
-  if (/(^|\/)(demo|demos|doc|docs|example|examples|test|tests|sample)\//i.test(k))
-    score += 40
+  let score = depth
+  if (base === 'index.html') score -= 1500
+  else if (base === 'index.htm') score -= 1200
+  else if (/^(main|game|app|play)\.html?$/i.test(base)) score -= 600
+  if (
+    /(^|\/)(demo|demos|doc|docs|example|examples|test|tests|sample)\//i.test(k)
+  )
+    score += 3000
   return score
 }
 const extractReadme = (text) => {
@@ -54,7 +54,12 @@ const extractReadme = (text) => {
   const lines = text
     .replace(/```[\s\S]*?```/g, '')
     .split(/\r?\n/)
-    .map((l) => l.replace(/^#+\s*/, '').replace(/\*\*|__|`/g, '').trim())
+    .map((l) =>
+      l
+        .replace(/^#+\s*/, '')
+        .replace(/\*\*|__|`/g, '')
+        .trim(),
+    )
     .filter((l) => l && !/^[-=]{3,}$/.test(l) && !/^\[!\[/.test(l))
   return lines.slice(0, 6).join('\n').slice(0, 500)
 }
@@ -67,20 +72,24 @@ export async function scan(file, onProgress) {
     sum = 0,
     n = 0,
     skippedCount = 0
+  const skipped = []
   if (extension(file.name) === 'zip') {
     onProgress?.('正在解压并过滤冗余文件…')
     const { unzipSync } = await import('./zip.js')
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
       filter: (f) => {
-        if (isJunk(f.name)) {
-          if (!f.name.endsWith('/')) skippedCount++
-          return false
-        }
         if (
           /\\|(^|\/)\.\.\/|^\/|[\u0000-\u001f]/.test(f.name) ||
           f.name.length > 400
         )
           throw Error('压缩包路径不安全')
+        if (excludedPath(f.name)) {
+          if (!f.name.endsWith('/')) {
+            skippedCount++
+            if (skipped.length < 12) skipped.push(f.name)
+          }
+          return false
+        }
         sum += f.originalSize
         if (++n > 1200 || sum > 95000000)
           throw Error('解压后最多 95 MB、1200 个文件')
@@ -88,11 +97,13 @@ export async function scan(file, onProgress) {
       },
     })
     map = new Map(Object.entries(files))
-  } else map = new Map([[file.name, new Uint8Array(await file.arrayBuffer())]])
+  } else {
+    if (excludedPath(file.name)) throw Error('入口文件名不可使用隐藏或保留路径')
+    map = new Map([[file.name, new Uint8Array(await file.arrayBuffer())]])
+  }
   onProgress?.('正在分析入口与资源…')
   const keys = [...map.keys()]
   const lowerMap = new Map(keys.map((k) => [k.toLowerCase(), k]))
-  const hasFile = (path) => map.has(path) || lowerMap.has(path.toLowerCase())
   const matchKey = (path) =>
     map.has(path) ? path : lowerMap.get(String(path || '').toLowerCase()) || ''
   const entries = keys
@@ -110,12 +121,15 @@ export async function scan(file, onProgress) {
   const readmeFile = keys
     .filter((k) => /(^|\/)readme(\.md|\.txt)?$/i.test(k))
     .sort((a, b) => a.split('/').length - b.split('/').length)[0]
-  const readmeText = readmeFile ? extractReadme(decode(map.get(readmeFile))) : ''
+  const readmeText = readmeFile
+    ? extractReadme(decode(map.get(readmeFile)))
+    : ''
   const fileStats = {
     html: keys.filter((p) => /\.html?$/i.test(p)).length,
     js: keys.filter((p) => /\.m?js$/i.test(p)).length,
     css: keys.filter((p) => /\.css$/i.test(p)).length,
-    img: keys.filter((p) => /\.(png|jpe?g|webp|avif|gif|ktx2|hdr)$/i.test(p)).length,
+    img: keys.filter((p) => /\.(png|jpe?g|webp|avif|gif|ktx2|hdr)$/i.test(p))
+      .length,
     audio: keys.filter((p) => /\.(mp3|ogg|wav|m4a|flac|webm)$/i.test(p)).length,
     model: keys.filter((p) => /\.(gltf|glb|obj|fbx|stl|ply)$/i.test(p)).length,
   }
@@ -131,16 +145,26 @@ export async function scan(file, onProgress) {
     const html = decode(map.get(page))
     const doc = new DOMParser().parseFromString(html, 'text/html')
     const meta = (k) =>
-      doc.querySelector(`meta[name="${k}"],meta[property="${k}"]`)?.content?.trim() || ''
+      doc
+        .querySelector(`meta[name="${k}"],meta[property="${k}"]`)
+        ?.content?.trim() || ''
     const iconHref =
-      doc.querySelector('link[rel~="icon"],link[rel="apple-touch-icon"]')?.getAttribute('href') || ''
+      doc
+        .querySelector('link[rel~="icon"],link[rel="apple-touch-icon"]')
+        ?.getAttribute('href') || ''
     const coverRank = (k) => {
       if (!/\.(jpe?g|webp|png|avif)$/i.test(k)) return -1
       const sz = map.get(k)?.length || 0
       if (sz < 2500) return -1
       let r = 0
-      if (/(^|[\/_-])(poster|cover|thumbnail|thumb|banner|splash|keyart)\./i.test(k)) r += 100
-      else if (/(^|[\/_-])(screenshot|screen|preview|hero|title)\d*\./i.test(k)) r += 60
+      if (
+        /(^|[\/_-])(poster|cover|thumbnail|thumb|banner|splash|keyart)\./i.test(
+          k,
+        )
+      )
+        r += 100
+      else if (/(^|[\/_-])(screenshot|screen|preview|hero|title)\d*\./i.test(k))
+        r += 60
       else if (/(^|[\/_-])(icon|logo)\./i.test(k)) r += 25
       if (/(^|\/)cover\./i.test(k)) r += 30
       if (/(^|\/)(patch|vendor|third[_-]?party|sdk)\//i.test(k)) r -= 80
@@ -150,8 +174,10 @@ export async function scan(file, onProgress) {
     }
     const preferred = [
       resolveFile(page, meta('og:image') || meta('twitter:image')),
-      resolveFile(jsonFile || page, info.cover || info.poster || info.icons?.[0]?.src),
-      resolveFile(page, iconHref),
+      resolveFile(
+        jsonFile || page,
+        info.cover || info.poster || info.icons?.[0]?.src,
+      ),
     ]
       .map(matchKey)
       .filter(Boolean)
@@ -160,7 +186,14 @@ export async function scan(file, onProgress) {
       .filter(([, r]) => r >= 0)
       .sort((a, b) => b[1] - a[1])
       .map(([k]) => k)
-    const coverKeys = [...new Set([...preferred, ...ranked])].slice(0, 6)
+    const iconKey = matchKey(resolveFile(page, iconHref))
+    const coverKeys = [
+      ...new Set(
+        [...preferred, ...ranked, iconKey].filter(
+          (k) => k && /\.(jpe?g|webp|png|avif|gif)$/i.test(k),
+        ),
+      ),
+    ].slice(0, 6)
     const cover = coverKeys[0] || ''
     const missing = [],
       external = [],
@@ -209,7 +242,9 @@ export async function scan(file, onProgress) {
     for (const key of keys.filter((k) => /\.m?js$/i.test(k))) {
       const js = decode(map.get(key))
       if (js.length > 400000) continue
-      for (const m of js.matchAll(/\b(?:import|export)\s+(?:[^'"]*?from\s*)?['"](\.\.?\/[^'"]+)['"]/g)) {
+      for (const m of js.matchAll(
+        /\b(?:import|export)\s+(?:[^'"]*?from\s*)?['"](\.\.?\/[^'"]+)['"]/g,
+      )) {
         checkLocal(key, m[1])
       }
     }
@@ -267,6 +302,17 @@ export async function scan(file, onProgress) {
       version: String(version),
       body: String(body),
       orientation: orient,
+      sdk: [
+        ...new Set(
+          [...doc.querySelectorAll('script[src]')]
+            .map((e) => e.getAttribute('src'))
+            .filter((x) =>
+              /sdk|analytics|hm\.baidu|51\.la|gamepix|poki/i.test(x),
+            )
+            .map((x) => stripQuery(x).split('/').pop()),
+        ),
+      ],
+      wasm: keys.some((k) => /\.wasm$/i.test(k)),
       missing: [...new Set(missing)],
       caseMismatch: [...new Set(caseMismatch)],
       external: [...new Set(external)],
@@ -283,6 +329,7 @@ export async function scan(file, onProgress) {
     blob: new Blob(parts),
     count: map.size,
     skippedCount,
+    skipped,
     fileStats,
   }
 }
@@ -349,9 +396,13 @@ async function transfer(
       try {
         parts = await api('admin/resume?id=' + id)
       } catch {
+        // An offline client cannot decide that the upload has expired.
+        throw Error('无法查询续传进度，已保留任务。网络恢复后请重试')
+      }
+      if (parts === null) {
         delete localStorage[key]
         id = ''
-      }
+      } else if (!Array.isArray(parts)) throw Error('续传进度异常，已保留任务')
     }
     if (!parts) {
       id = (

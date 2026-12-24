@@ -67,8 +67,8 @@ Turnstile 建立 Managed widget，将正式和备用域名都加入允许主机�
 ## 日常手动更新
 
 1. 更新 GitHub main，核对准备发布的提交 SHA。
-2. 在 Cloudflare Workers 打开 `eugene-space`，选择模块 Worker 部署方式，发布完整 `worker.js` 和 `public/`。
-3. 核对原有 `DB`、`MEDIA`、`TS_KEY`、`STATUS`、`AI` 五个绑定和 `TS_SECRET`、`SETUP_HASH`、`PEPPER` 三个 secrets 仍在。确认 Assets 路由仍覆盖 API 与后台路径。
+2. 先部署资源服务 `eugene-space-showcase`（入口 `showcase.js`），再部署主站 `eugene-space`（入口 `worker.js`，静态目录 `public/`）。两个 Worker 都导入 `./public/package-rules.js`，使用打包工具时将依赖一并打包。通过模块 API 上传时两边都需附带名为 `public/package-rules.js` 的 ES 模块。主站静态目录保留该文件给浏览器使用，并应用 `public/_headers` 中的响应头。
+3. 核对原有 `DB`、`MEDIA`、`TS_KEY`、`STATUS` 四个绑定和 `TS_SECRET`、`SETUP_HASH`、`PEPPER` 三个 secrets 仍在。确认 Assets 路由仍覆盖 API 与后台路径。
 4. 保留当前 Custom Domain、备用域名和 Cron，不切换到 GitHub 自动部署。
 5. 等待 Cloudflare 部署显示 Active。检查首页、`/api/site`、`/api/auth`、图片、游戏资源、播放器及后台登录。
 6. 在后台用小文件做一次上传和下载检查。登记 GitHub 提交 SHA 与 Cloudflare deployment ID。

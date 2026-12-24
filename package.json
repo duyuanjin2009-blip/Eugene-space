@@ -1,9 +1,9 @@
 {
   "name": "eugene-space",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
-  "description": "Personal portfolio with three responsive layouts for Cloudflare Workers",
+  "description": "Personal portfolio with four responsive layouts for Cloudflare Workers",
   "scripts": {
     "test": "node tests/run.cjs"
   },

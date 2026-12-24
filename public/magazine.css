@@ -632,127 +632,6 @@ body[data-skin='magazine'] #toast {
   border: 1px solid var(--accent);
 }
 
-/* Skin switch layout shared by both skins */
-.skin-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.skin-switch button {
-  width: 100%;
-  font-size: 14px;
-}
-.skin-label {
-  display: block;
-  margin-top: 2px;
-}
-
-/* ==========================================================================
-   Retro Pastel OS Theme — ONLY for #desk (Desktop Mode, matching 61056.jpg)
-   ========================================================================== */
-body[data-page='desk'] .desk {
-  background-color: #eceaf4;
-  background-image: radial-gradient(#c6c3d4 1.2px, transparent 1.2px);
-  background-size: 20px 20px;
-  color: #1e1e24;
-  font-family: var(--mag-sans);
-}
-body[data-page='desk'] .deskbar {
-  background: #ffffff;
-  color: #1e1e24;
-  border-bottom: 2px solid #1e1e24;
-  box-shadow: none;
-  backdrop-filter: none;
-  font-weight: 600;
-}
-body[data-page='desk'] .deskbar b {
-  font-weight: 800;
-  color: #1e1e24;
-}
-body[data-page='desk'] .deskbar a,
-body[data-page='desk'] .deskbar button {
-  color: #1e1e24;
-}
-body[data-page='desk'] .deskgrid > .deskicon,
-body[data-page='desk'] .deskicon {
-  color: #1e1e24;
-  text-shadow: none;
-}
-body[data-page='desk'] .deskicon .glyph,
-body[data-page='desk'] .deskicon i {
-  border: 2px solid #1e1e24 !important;
-  box-shadow: 3px 3px 0 #1e1e24 !important;
-  border-radius: 14px !important;
-}
-body[data-page='desk'] .deskicon span,
-body[data-page='desk'] .deskicon small {
-  color: #1e1e24;
-  font-weight: 700;
-  text-shadow: none;
-}
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 1) .glyph,
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 1) i {
-  background: #fce588 !important;
-  color: #1e1e24 !important;
-}
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 2) .glyph,
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 2) i {
-  background: #9ad8ff !important;
-  color: #1e1e24 !important;
-}
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 3) .glyph,
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 3) i {
-  background: #9cf0cc !important;
-  color: #1e1e24 !important;
-}
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 4) .glyph,
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 4) i {
-  background: #ffb5b5 !important;
-  color: #1e1e24 !important;
-}
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 5) .glyph,
-body[data-page='desk'] .deskgrid > .deskicon:nth-child(5n + 5) i {
-  background: #d8c8ff !important;
-  color: #1e1e24 !important;
-}
-body[data-page='desk'] .windowpane {
-  background: #ffffff;
-  color: #1e1e24;
-  border: 2px solid #1e1e24;
-  border-radius: 14px;
-  box-shadow: 5px 5px 0 #1e1e24;
-  overflow: hidden;
-}
-body[data-page='desk'] .windowhead {
-  background: #9ad8ff;
-  color: #1e1e24;
-  border-bottom: 2px solid #1e1e24;
-  font-weight: 800;
-}
-body[data-page='desk'] .windowhead button {
-  border: 1.5px solid #1e1e24;
-  background: #ffffff;
-  color: #1e1e24;
-  border-radius: 6px;
-}
-body[data-page='desk'] .dock,
-body[data-page='desk'] .taskbar {
-  background: #ffffff;
-  border: 2px solid #1e1e24;
-  box-shadow: 4px 4px 0 #1e1e24;
-  color: #1e1e24;
-  backdrop-filter: none;
-}
-body[data-page='desk'] .deskwidget,
-body[data-page='desk'] .desk .player,
-body[data-page='desk'] .desk .timebox {
-  background: #ffffff;
-  color: #1e1e24;
-  border: 2px solid #1e1e24;
-  border-radius: 14px;
-  box-shadow: 4px 4px 0 #1e1e24;
-}
-
 /* ---------- Magazine Responsive Breakpoints ---------- */
 @media (max-width: 960px) {
   body[data-skin='magazine'] .mag-grid {
@@ -765,7 +644,7 @@ body[data-page='desk'] .desk .timebox {
 
 @media (max-width: 760px) {
   body[data-skin='magazine'] .home {
-    padding-bottom: 88px;
+    padding-bottom: calc(182rem + 24px + env(safe-area-inset-bottom));
   }
   body[data-skin='magazine'] .mag-top-wrap {
     padding: 12px 14px 0;
@@ -817,21 +696,21 @@ body[data-page='desk'] .desk .timebox {
 }
 
 /* ==========================================================================
-   Retro Pastel OS Theme — Real desktop.js classes (matching 61056.jpg)
+   Retro Pastel OS Theme — Desktop mode
    ========================================================================== */
-body[data-page='desk'],
-body[data-page='desk'] #app,
-body[data-page='desk'] .os {
+body[data-page='desk'][data-os-style='retro'],
+body[data-page='desk'][data-os-style='retro'] #app,
+body[data-page='desk'][data-os-style='retro'] .os {
   background: #eceaf4 !important;
   background-image: radial-gradient(#c6c3d4 1.3px, transparent 1.3px) !important;
   background-size: 20px 20px !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .os::before,
-body[data-page='desk'] .os::after {
+body[data-page='desk'][data-os-style='retro'] .os::before,
+body[data-page='desk'][data-os-style='retro'] .os::after {
   display: none !important;
 }
-body[data-page='desk'] .osbar {
+body[data-page='desk'][data-os-style='retro'] .osbar {
   background: #ffffff !important;
   color: #1e1e24 !important;
   border-bottom: 2px solid #1e1e24 !important;
@@ -840,63 +719,63 @@ body[data-page='desk'] .osbar {
   -webkit-backdrop-filter: none !important;
   font-weight: 700 !important;
 }
-body[data-page='desk'] .osbar a,
-body[data-page='desk'] .osbar button,
-body[data-page='desk'] .osbar b {
+body[data-page='desk'][data-os-style='retro'] .osbar a,
+body[data-page='desk'][data-os-style='retro'] .osbar button,
+body[data-page='desk'][data-os-style='retro'] .osbar b {
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osbar b {
+body[data-page='desk'][data-os-style='retro'] .osbar b {
   font-weight: 850 !important;
   letter-spacing: -0.02em;
 }
-body[data-page='desk'] .osicons button {
+body[data-page='desk'][data-os-style='retro'] .osicons button {
   color: #1e1e24 !important;
   text-shadow: none !important;
   font-weight: 700 !important;
 }
-body[data-page='desk'] .osicons button span {
+body[data-page='desk'][data-os-style='retro'] .osicons button span {
   color: #1e1e24 !important;
   text-shadow: none !important;
 }
-body[data-page='desk'] .osicons button i,
-body[data-page='desk'] .osicons button .osfolder {
+body[data-page='desk'][data-os-style='retro'] .osicons button i,
+body[data-page='desk'][data-os-style='retro'] .osicons button .osfolder {
   border: 2px solid #1e1e24 !important;
   box-shadow: 3px 3px 0 #1e1e24 !important;
   border-radius: 15px !important;
 }
-body[data-page='desk'] .osicons button:nth-child(5n + 1) > i:not(.osfolder) {
+body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 1) > i:not(.osfolder) {
   background: #fce588 !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button:nth-child(5n + 2) > i:not(.osfolder) {
+body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 2) > i:not(.osfolder) {
   background: #9ad8ff !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button:nth-child(5n + 3) > i:not(.osfolder) {
+body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 3) > i:not(.osfolder) {
   background: #9cf0cc !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button:nth-child(5n + 4) > i:not(.osfolder) {
+body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 4) > i:not(.osfolder) {
   background: #ffb5b5 !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button:nth-child(5n + 5) > i:not(.osfolder) {
+body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 5) > i:not(.osfolder) {
   background: #d8c8ff !important;
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button > i .ico {
+body[data-page='desk'][data-os-style='retro'] .osicons button > i .ico {
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .osicons button .tileicon {
+body[data-page='desk'][data-os-style='retro'] .osicons button .tileicon {
   border: 2px solid #1e1e24 !important;
   border-radius: 15px !important;
   box-shadow: 3px 3px 0 #1e1e24 !important;
   mix-blend-mode: normal !important;
   background: #ffffff !important;
 }
-body[data-page='desk'] .widgets > button,
-body[data-page='desk'] .widgets > .player,
-body[data-page='desk'] .windowpane {
+body[data-page='desk'][data-os-style='retro'] .widgets > button,
+body[data-page='desk'][data-os-style='retro'] .widgets > .player,
+body[data-page='desk'][data-os-style='retro'] .windowpane {
   background: #ffffff !important;
   color: #1e1e24 !important;
   border: 2px solid #1e1e24 !important;
@@ -905,52 +784,52 @@ body[data-page='desk'] .windowpane {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-body[data-page='desk'] .widgets > button {
+body[data-page='desk'][data-os-style='retro'] .widgets > button {
   background: #9ad8ff !important;
 }
-body[data-page='desk'] .widgets > button time,
-body[data-page='desk'] .widgets > button small,
-body[data-page='desk'] .widgets > button b {
+body[data-page='desk'][data-os-style='retro'] .widgets > button time,
+body[data-page='desk'][data-os-style='retro'] .widgets > button small,
+body[data-page='desk'][data-os-style='retro'] .widgets > button b {
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .widgets > .player {
+body[data-page='desk'][data-os-style='retro'] .widgets > .player {
   background: #ffb5b5 !important;
 }
-body[data-page='desk'] .widgets > .player .track,
-body[data-page='desk'] .widgets > .player button {
+body[data-page='desk'][data-os-style='retro'] .widgets > .player .track,
+body[data-page='desk'][data-os-style='retro'] .widgets > .player button {
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .widgets > .player .musicplay {
+body[data-page='desk'][data-os-style='retro'] .widgets > .player .musicplay {
   background: #1e1e24 !important;
   color: #ffffff !important;
 }
-body[data-page='desk'] #windows > div,
-body[data-page='desk'] .oswin {
+body[data-page='desk'][data-os-style='retro'] #windows > section,
+body[data-page='desk'][data-os-style='retro'] .oswindow {
   background: #ffffff !important;
   border: 2px solid #1e1e24 !important;
   border-radius: 14px !important;
   box-shadow: 5px 5px 0 #1e1e24 !important;
   overflow: hidden !important;
 }
-body[data-page='desk'] .wbar {
+body[data-page='desk'][data-os-style='retro'] .wbar {
   background: #fce588 !important;
   color: #1e1e24 !important;
   border-bottom: 2px solid #1e1e24 !important;
   font-weight: 800 !important;
 }
-body[data-page='desk'] #windows > div:nth-child(3n + 2) .wbar {
+body[data-page='desk'][data-os-style='retro'] #windows > section:nth-child(3n + 2) .wbar {
   background: #9ad8ff !important;
 }
-body[data-page='desk'] #windows > div:nth-child(3n + 3) .wbar {
+body[data-page='desk'][data-os-style='retro'] #windows > section:nth-child(3n + 3) .wbar {
   background: #9cf0cc !important;
 }
-body[data-page='desk'] .wbar button {
+body[data-page='desk'][data-os-style='retro'] .wbar button {
   border: 1.5px solid #1e1e24 !important;
   background: #ffffff !important;
   color: #1e1e24 !important;
   border-radius: 6px !important;
 }
-body[data-page='desk'] .ostask {
+body[data-page='desk'][data-os-style='retro'] .ostask {
   background: #ffffff !important;
   color: #1e1e24 !important;
   border: 2px solid #1e1e24 !important;
@@ -959,12 +838,40 @@ body[data-page='desk'] .ostask {
   -webkit-backdrop-filter: none !important;
   border-radius: 18px !important;
 }
-body[data-page='desk'] .ostask button,
-body[data-page='desk'] .ostask time {
+body[data-page='desk'][data-os-style='retro'] .ostask button,
+body[data-page='desk'][data-os-style='retro'] .ostask time {
   color: #1e1e24 !important;
 }
-body[data-page='desk'] .ostask .ospins button i,
-body[data-page='desk'] .ostask .ospins i {
+body[data-page='desk'][data-os-style='retro'] .ostask .ospins button i,
+body[data-page='desk'][data-os-style='retro'] .ostask .ospins i {
   border: 1.5px solid #1e1e24 !important;
   box-shadow: 2px 2px 0 #1e1e24 !important;
+}
+
+body[data-page='desk'][data-os-style='retro'] .os.has-wall {
+  background: linear-gradient(#ffffff18,#ffffff18),var(--wall) center/cover !important;
+}
+body[data-page='desk'][data-os-style='retro'] .has-wall .osicons button span {
+  background: #fffe;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+body[data-skin='magazine'] {
+  --sticker-bg:var(--accent);
+  --sticker-ink:var(--accent-ink);
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.mag-brand {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mag-headline,.mag-card-title,.mag-subline,.mag-card-desc {overflow-wrap:anywhere}
+.mag-sticker,.mag-status-pill {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body[data-skin='magazine'] .mag-sticker {white-space:normal}
+body:has(.mag-audio) #miniplayer {display:none}
+body[data-skin='magazine'] .mag-foot-links > * {display:inline-flex;align-items:center;min-height:40px}
+@media(max-width:760px){
+  body[data-skin='magazine'] .mag-foot-links{gap:4px 16px}
+  body[data-skin='magazine'] .mag-actions{flex:none}
+  body[data-skin='magazine'] .mag-icon-btn{width:40px;height:40px}
+}
+@media(min-width:761px) and (max-width:1000px){
+  body[data-skin='magazine'] .mag-nav a:nth-child(n+3){display:none}
 }

@@ -1,0 +1,119 @@
+import { $, S, api, merge, on, safe } from './ui.js'
+import { packageUrl, challenges, monitorGame } from './pages.js'
+
+const id = new URLSearchParams(location.search).get('id')
+const frame = $('#game-frame'),
+  box = $('#state-box'),
+  rank = $('#rank')
+const full = $('#expand')
+function problem(message, waiting = false) {
+  $('#state-msg').textContent = message
+  $('#retry').hidden = false
+  $('#wait').hidden = !waiting
+  box.hidden = false
+}
+$('#retry').onclick = () => location.reload()
+$('#wait').onclick = () => {
+  box.hidden = true
+}
+full.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    problem('当前浏览器不支持全屏，可以继续在此窗口游玩', true)
+  }
+}
+document.onfullscreenchange = () => {
+  full.textContent = document.fullscreenElement ? '退出全屏' : '全屏'
+}
+function scores() {
+  const form = rank.querySelector('form')
+  window.addEventListener('message', (e) => {
+    if (
+      e.source !== frame.contentWindow ||
+      e.origin !== 'null' ||
+      e.data?.game !== 'slick' ||
+      rank.open
+    )
+      return
+    const n = e.data.score
+    if (!Number.isInteger(n) || n < 1 || n > 15000) return
+    S.score = n
+    $('#score-title').textContent = '通关成功 · ' + n + ' 分'
+    $('#score-msg').textContent = ''
+    rank.showModal()
+    challenges()
+  })
+  $('#skip').onclick = () => rank.close()
+  rank.onclose = () => {
+    if (window.turnstile && $('.turn').children.length)
+      window.turnstile.reset($('.turn'))
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    const submit = form.querySelector('[type=submit]')
+    if (submit.disabled) return
+    submit.disabled = true
+    const data = new FormData(form)
+    try {
+      await api('ranking', {
+        name: data.get('name'),
+        token: data.get('cf-turnstile-response'),
+        value: S.score,
+      })
+      location.replace('/#ranking')
+    } catch (err) {
+      $('#score-msg').textContent = err.message
+      if (window.turnstile && $('.turn').children.length)
+        window.turnstile.reset($('.turn'))
+    } finally {
+      submit.disabled = false
+    }
+  }
+}
+async function start() {
+  if (!id) return problem('缺少游戏参数')
+  const site = await api('site?lite', undefined, {
+    signal: AbortSignal.timeout(12000),
+  })
+  S.c = merge(site.data)
+  S.admin = !!site.admin
+  S.key = site.key
+  $('#site-brand').textContent = S.c.brand
+  const item = S.c.items.find(
+    (x) => x.id === id && !x.draft && ['games', 'cinema'].includes(x.type),
+  )
+  if (!item || !on(item.type)) return problem('未找到该作品或尚未发布')
+  if (item.type === 'cinema') {
+    if (item.package) return location.replace(packageUrl(item))
+    if (item.id === 'orbit') return location.replace('/orbit.html')
+    return problem('缺少作品入口')
+  }
+  document.title = item.title + ' · ' + S.c.brand
+  if (!item.package && id !== 'slick') {
+    if (safe(item.url)) return location.replace(safe(item.url))
+    return problem('缺少游戏入口')
+  }
+  if (id === 'slick' && !item.package) scores()
+  const path = item.package ? packageUrl(item) : '/slick/'
+  frame.title = item.title
+  frame.addEventListener(
+    'load',
+    () => {
+      box.hidden = true
+    },
+    { once: true },
+  )
+  monitorGame(
+    frame,
+    item,
+    (msg) => problem(msg, true),
+    () => {
+      box.hidden = true
+    },
+  )
+  frame.src = path
+  full.hidden = !document.fullscreenEnabled
+}
+start().catch(() => problem('暂时无法读取游戏信息，请重试'))

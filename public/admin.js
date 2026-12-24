@@ -36,7 +36,17 @@ import {
   defaultSettings,
   prettyName,
 } from './ui.js'
-import { wrap, rows, stub, group, headline, empty, gamePath } from './pages.js'
+import {
+  wrap,
+  rows,
+  stub,
+  group,
+  headline,
+  empty,
+  gamePath,
+  packageUrl,
+  monitorGame,
+} from './pages.js'
 import { art, home } from './home.js'
 import { scan, upload, compress } from './importer.js'
 import { webAdmin } from './web.js'
@@ -80,6 +90,7 @@ const layouts = {
   B1: 'B1 · 雪山星空',
   B2: 'B2 · 工具工作台',
   B3: 'B3 · 作品展厅',
+  M: 'M · 独立杂志',
 }
 const req = 'required'
 const tick = (name, checked, label) =>
@@ -200,7 +211,7 @@ function appearance(c) {
     `<div class="grid">${Object.keys(layouts)
       .map((k, i) =>
         stub(
-          `<div class="optionpic">${art(['alpine', 'board', 'pen'][i])}<span>${layouts[k]}</span></div>` +
+          `<div class="optionpic">${art(['alpine', 'board', 'pen', 'album'][i])}<span>${layouts[k]}</span></div>` +
             btn('preview:' + k, '预览此布局', 'soft'),
         ),
       )
@@ -217,9 +228,13 @@ function appearance(c) {
           ),
           stub(
             headline('外观和节日') +
-              select('视觉风格（主皮肤）', 'skin', c.skin || 'magazine', {
-                magazine: '独立杂志（新主题 · 默认）',
+              select('内页与后台配色', 'skin', c.skin, {
+                magazine: '独立杂志',
                 classic: '经典雪山（原版）',
+              }) +
+              select('桌面模式外观', 'deskStyle', c.deskStyle, {
+                retro: '复古彩色',
+                classic: '经典壁纸',
               }) +
               select('默认主题', 'theme', c.theme, {
                 dark: '深色',
@@ -246,7 +261,7 @@ function appearance(c) {
               }),
           ),
         ) +
-          `<div class="grid">${stub(headline('快捷入口') + order('shortcuts', c.shortcuts)) + stub(headline('常用工具') + order('tools', c.tools)) + stub(headline('B1 / B2 卡片顺序') + order('cards', c.cards))}</div>` +
+          `<div class="grid">${stub(headline('快捷入口') + order('shortcuts', c.shortcuts)) + stub(headline('常用工具') + order('tools', c.tools)) + stub(headline('首页卡片顺序（B1、B2、杂志）') + order('cards', c.cards))}</div>` +
           stub(
             headline('首页卡片与入口') +
               ['desktop', 'mobile']
@@ -304,6 +319,8 @@ function appearance(c) {
               group(
                 [
                   ...defaultSettings.shortcuts,
+                  'about',
+                  'assistant',
                   ...c.tools,
                   'cinema',
                   'web',
@@ -1050,6 +1067,15 @@ function inspect(entry) {
     st.model ? `模型 ${st.model}` : '',
   ].filter(Boolean)
   const warnings = [
+    entryPack.skipped?.length
+      ? '已排除隐藏文件或开发资料：' + entryPack.skipped.join('、')
+      : '',
+    a.sdk?.length
+      ? '检测到 SDK 或统计脚本：' +
+        a.sdk.join('、') +
+        '。外部请求受限，发布前请在草稿中试玩。'
+      : '',
+    a.wasm ? '包含 WebAssembly，请在目标设备上预览启动和操作。' : '',
     a.missing.length
       ? '缺少本地文件或路径有误：' + a.missing.slice(0, 8).join('、')
       : '',
@@ -1138,11 +1164,13 @@ function importDialog() {
   $('[name=packageFile]').onchange = async (e) => {
     const file = e.target.files[0],
       details = $('#details')
+    entryPack = null
     details.textContent = '正在识别文件…'
     $('#entries').innerHTML = ''
     try {
       const pack = await scan(file, (msg) => {
-        if (details.isConnected) details.textContent = msg
+        if (details.isConnected && e.target.files[0] === file)
+          details.textContent = msg
       })
       if (e.target.files[0] !== file || !details.isConnected) return
       entryPack = pack
@@ -1155,7 +1183,8 @@ function importDialog() {
       $('[name=entry]').onchange = (e) => inspect(e.target.value)
       inspect(pack.entry)
     } catch (err) {
-      details.textContent = err.message
+      if (details.isConnected && e.target.files[0] === file)
+        details.textContent = err.message
     }
   }
 }
@@ -1183,11 +1212,14 @@ export async function adminClick(action, id, el) {
       window.scrollTo(0, 0)
       app.insertAdjacentHTML(
         'beforeend',
-        `<div class="previewbar">${['B1', 'B2', 'B3'].map((x) => btn('preview:' + x, x, 'soft')).join('')}${btn('exitpreview', '返回设置', 'primary')}</div>`,
+        `<div class="previewbar">${Object.keys(layouts)
+          .map((x) => btn('preview:' + x, x, 'soft'))
+          .join('')}${btn('exitpreview', '返回设置', 'primary')}</div>`,
       )
       return
     case 'exitpreview':
       S.preview = null
+      S.setSkin(null)
       await admin('appearance')
       return
     case 'up':
@@ -1199,6 +1231,7 @@ export async function adminClick(action, id, el) {
     }
     case 'resetDesign':
       if (!confirm('恢复默认首页布局、配色与快捷入口？')) return
+      delete c.accentSelected
       for (const k of [
         'desktopSlots',
         'mobileSlots',
@@ -1211,6 +1244,7 @@ export async function adminClick(action, id, el) {
         'mobile',
         'visitor',
         'skin',
+        'deskStyle',
         'theme',
         'holiday',
         'motion',
@@ -1269,17 +1303,19 @@ export async function adminClick(action, id, el) {
         return
       }
       const src = a.package
-        ? gamePath(
-            a.package +
-              '~' +
-              (await api('admin/preview?id=' + a.package)).token,
-            a.entry,
-          )
+        ? packageUrl(a, (await api('admin/preview?id=' + a.package)).token)
         : '/slick/'
       modal(
         (a.type === 'cinema' ? '预览 · ' : '试玩 · ') + a.title,
         `<iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" src="${esc(src)}"></iframe>`,
         'wide',
+      )
+      monitorGame(
+        $('#sheet iframe'),
+        a,
+        (msg) => toast(msg),
+        () => {},
+        true,
       )
       return
     }
@@ -1429,11 +1465,13 @@ export async function adminSubmit(form, key, d) {
     )
   switch (key) {
     case 'appearance':
+      c.accentSelected = !!c.accentSelected || c.accent !== d.accent
       for (const k of ['visitor', 'motion']) c[k] = !!d[k]
       for (const k of [
         'desktop',
         'mobile',
         'skin',
+        'deskStyle',
         'theme',
         'accent',
         'glass',

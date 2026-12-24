@@ -1,6 +1,6 @@
-Eugene Space 2.0 | Chromium · Node.js | local test fixtures
+Eugene Space 2.0.1 | Chromium · Node.js | local test fixtures
 
-LAYOUT PASS 66 /66
+LAYOUT PASS 88 /88
 PASS visitor cannot access dashboard
 PASS guest writes need valid challenge
 PASS wrong setup code denied
@@ -33,7 +33,6 @@ PASS memo persistence
 PASS clip persistence
 PASS music playback
 PASS switch song
-game button LET'S WIPE!
 PASS Slick game starts
 PASS mobile page works
 PASS mobile page games
@@ -203,7 +202,7 @@ PASS 1440 admin appearance layout 1440,1440
 PASS mobile transfer shortcut
 PASS mobile trash shortcut
 PASS mobile floating upload shortcut
-PASS no browser errors 
+PASS no browser errors
 PASS public listing beyond 1000, no duplicates or private rows
 PASS admin page beyond 1000
 PASS search oldest file
@@ -220,19 +219,21 @@ PASS incomplete upload rejected
 PASS resume recovers completed parts
 PASS resume completion
 PASS range integrity across parts
-
-Production smoke checks · width and standalone navigation
-1440 home width 1440
-390 home width 390
-1440 web width 1440
-1440 cinema width 1440
-1440 standalone _blank 0
-390 web width 390
-390 cinema width 390
-390 standalone _blank 0
-1440 files width 1440
-1440 desk width 1440
-390 files width 390
-390 desk width 390
-1440 admin width 1440
-390 admin width 390
+PASS magazine migration and independent layout settings
+PASS hidden magazine links
+PASS custom accent
+PASS next track sync
+PASS footer hit targets at 600
+PASS footer hit targets at 700
+PASS footer hit targets at 760
+PASS nested production index first
+PASS hidden files and private key filtered
+PASS SDK, wasm and case warnings
+PASS 503 retains multipart ID and skips completed chunk
+PASS retro desktop wallpaper
+PASS reject unrelated score messages
+PASS standalone score form submission
+PASS standalone game counted once
+PASS legacy play route
+PASS sandbox cookie probe stays in memory
+PASS no uncaught browser errors

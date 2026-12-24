@@ -224,13 +224,13 @@ export function menu() {
       .join(
         '',
       )}<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">${icon('activity')}服务运行状态 ↗</a>
- <label><input id="fastIntro" type=checkbox ${localStorage.fastIntro === '1' ? 'checked' : ''} onchange="localStorage.fastIntro=this.checked?'1':'0'"> 快速进入 · 跳过启动动画</label> ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', '默认'].map((m) => btn('switch:' + m, m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
+ <label><input id="fastIntro" type=checkbox ${localStorage.fastIntro === '1' ? 'checked' : ''} onchange="localStorage.fastIntro=this.checked?'1':'0'"> 快速进入 · 跳过启动动画</label> ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', 'M', '默认'].map((m) => btn('switch:' + m, m === 'M' ? '独立杂志' : m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
   )
 }
 export function search(query = '') {
   modal(
     '全站搜索',
-    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章">${btn('ask', '✦　问 AI', 'soft')}<div id="hits" class="stack"></div></div>`,
+    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章">${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
   )
   const entries = [
     ...[
@@ -354,7 +354,7 @@ export async function showPage(k, id) {
       const u =
         key === 'orbit'
           ? location.origin + '/orbit.html'
-          : location.origin + '/play.html?id=' + encodeURIComponent(key)
+          : new URL(packageUrl(film), location.origin).href
       el.href = u
       const share = document.createElement('button')
       share.dataset.act = 'shareurl'
@@ -376,10 +376,7 @@ export async function showPage(k, id) {
     on('cinema') &&
     (id === 'orbit' || (a?.type === 'cinema' && a.package))
   ) {
-    const src =
-      id === 'orbit'
-        ? '/orbit.html'
-        : '/play.html?id=' + encodeURIComponent(id)
+    const src = id === 'orbit' ? '/orbit.html' : packageUrl(a)
     location.replace(src)
     return
   }
@@ -602,18 +599,15 @@ export async function showPage(k, id) {
     on('games') &&
     (a.package || a.id === 'slick')
   ) {
-    localStorage.lastGame = a.id
-    metric('game:' + a.id)
-    const path = a.package ? gamePath(a.package, a.entry) : '/slick/'
-    const standalone =
-      a.package && location.hostname !== 'localhost'
-        ? 'https://games.duyuanjin2009.site/' + a.package + '/'
-        : path
-    const winUrl = '/play.html?id=' + encodeURIComponent(a.id)
+    const path = a.package ? packageUrl(a) : '/slick/'
+    const standalone = '/play.html?id=' + encodeURIComponent(a.id)
     wrap(
       a.title,
-      `<div class="panel stack" style="align-items:flex-start"><p class="muted copy">${esc(a.body || '点击下方按钮在新窗口全屏启动游戏，左下角保留网站 Logo 可随时返回。')}</p><div class="flow"><a class="primary" href="${esc(winUrl)}" target="_blank" rel="noopener">新窗口全屏启动</a>${link('games', '返回游戏厅', 'soft')}</div></div>`,
+      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
       'games',
+    )
+    monitorGame($('.gameframe'), a, () =>
+      toast('游戏启动超时，请在新窗口中重试'),
     )
   } else if (k === 'music') {
     wrap(
@@ -782,6 +776,69 @@ export async function showPage(k, id) {
     )
     await weather()
   } else wrap('页面不存在', link('home', '返回首页', 'primary'))
+}
+export function packageUrl(item, token = '') {
+  const pkg = item.package + (token ? '~' + token : '')
+  if (['localhost', '127.0.0.1'].includes(location.hostname))
+    return gamePath(pkg, item.entry)
+  const host = item.type === 'cinema' ? '3d' : 'games'
+  return (
+    'https://' +
+    host +
+    '.duyuanjin2009.site/' +
+    encodeURIComponent(pkg) +
+    '/' +
+    String(item.entry || 'index.html')
+      .split('/')
+      .map(encodeURIComponent)
+      .join('/')
+  )
+}
+export function monitorGame(
+  frame,
+  item,
+  onTimeout,
+  onReady = () => {},
+  preview = false,
+) {
+  let seen = false
+  const cleanup = () => {
+    clearTimeout(timer)
+    window.removeEventListener('message', receiveStatus)
+    frame.removeEventListener('load', builtin)
+    observer.disconnect()
+  }
+  const ready = () => {
+    if (seen || !frame.isConnected) return
+    seen = true
+    cleanup()
+    if (!preview && item.type === 'games') {
+      try {
+        localStorage.lastGame = item.id
+      } catch {}
+      metric('game:' + item.id)
+    }
+    onReady()
+  }
+  const builtin = () => {
+    if (!item.package && item.id === 'slick') ready()
+  }
+  function receiveStatus(event) {
+    if (event.source !== frame.contentWindow || event.origin !== 'null') return
+    if (event.data?.spaceGame === 'loaded') ready()
+    if (event.data?.spaceGame === 'runtime-error')
+      onTimeout('游戏运行环境不兼容，请重试或联系站长')
+  }
+  const timer = setTimeout(
+    () => onTimeout('游戏启动较慢，请继续等待或重试'),
+    25000,
+  )
+  const observer = new MutationObserver(() => {
+    if (!frame.isConnected) cleanup()
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  window.addEventListener('message', receiveStatus)
+  frame.addEventListener('load', builtin)
 }
 export const gamePath = (id, path) =>
   '/api/play/' +

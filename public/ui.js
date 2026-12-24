@@ -147,7 +147,9 @@ export const defaultSettings = {
   holiday: 'auto',
   motion: true,
   theme: 'dark',
-  skin: 'magazine',
+  skin: 'classic',
+  layoutVersion: 2,
+  deskStyle: 'retro',
   shortcuts: ['works', 'games', 'tools', 'blog', 'photos', 'files'],
   tools: ['compress', 'qr', 'convert', 'drop', 'clip', 'memo'],
   cards: ['board', 'slick', 'player'],
@@ -225,6 +227,9 @@ export const defaultSettings = {
 }
 export const merge = (s) => {
   const c = { ...structuredClone(defaultSettings), ...s }
+  // Retain the effective homepage on sites saved before independent layouts.
+  if (s?.skin === 'magazine' && !s.layoutVersion) c.desktop = c.mobile = 'M'
+  c.layoutVersion = 2
   c.tools = [...new Set([...c.tools, 'calc', 'count'])]
   return c
 }

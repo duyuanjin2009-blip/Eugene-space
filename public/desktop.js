@@ -94,7 +94,10 @@ export function desktop() {
     selected = '',
     dragged = false
   const os = document.createElement('div')
+  document.body.dataset.osStyle =
+    S.c.deskStyle === 'classic' ? 'classic' : 'retro'
   os.className = 'os ' + (mobile ? 'mobile' : 'computer')
+  os.classList.toggle('has-wall', !!safe(pref.wall || S.c.background))
   os.style.setProperty(
     '--wall',
     `url("${safe(pref.wall || S.c.background) || '/media/alpine.webp'}")`,

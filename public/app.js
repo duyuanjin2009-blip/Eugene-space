@@ -46,36 +46,49 @@ import {
 } from './pages.js'
 const loadAdmin = () => import('./admin.js')
 const night = matchMedia('(prefers-color-scheme: dark)')
+function setSkin(mode) {
+  const c = S.c
+  const magazine = mode ? mode === 'M' : c.skin === 'magazine'
+  const day = document.body.classList.contains('day')
+  document.body.dataset.skin = magazine ? 'magazine' : 'classic'
+  const tc = document.querySelector('meta[name="theme-color"]')
+  if (tc)
+    tc.content = magazine
+      ? day
+        ? '#f5f4ef'
+        : '#0d100f'
+      : day
+        ? '#edf3fa'
+        : '#070b13'
+  const accent = /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#389bff'
+  document.documentElement.style.setProperty('--accent', accent)
+  const style = document.body.style
+  style.removeProperty('--accent')
+  style.removeProperty('--accent-ink')
+  if (
+    magazine &&
+    (c.accentSelected || !['#389bff', '#3699ff'].includes(accent.toLowerCase()))
+  ) {
+    style.setProperty('--accent', accent)
+    const [r, g, b] = accent
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    style.setProperty(
+      '--accent-ink',
+      r * 0.2126 + g * 0.7152 + b * 0.0722 > 0.179 ? '#080d0c' : '#fff',
+    )
+  }
+}
+S.setSkin = setSkin
 function apply() {
   const c = S.c
   const theme = localStorage.esTheme || c.theme
   const isDay = theme === 'day' || (theme === 'auto' && !night.matches)
   document.body.classList.toggle('day', isDay)
-  const rawSkin = c.skin || 'magazine'
-  const skin = ['magazine', 'classic'].includes(rawSkin) ? rawSkin : 'magazine'
-  document.body.dataset.skin = skin
+  setSkin(S.preview || S.page === 'home' ? chosen() : null)
   document.body.classList.toggle('motion', !!c.motion)
-  const tc = document.querySelector('meta[name="theme-color"]')
-  if (tc)
-    tc.content =
-      skin === 'magazine'
-        ? isDay
-          ? '#f5f4ef'
-          : '#0d100f'
-        : isDay
-          ? '#edf3fa'
-          : '#070b13'
-  const customAccent =
-    /^#[0-9a-f]{6}$/i.test(c.accent) &&
-    !['#389bff', '#3699ff'].includes(c.accent.toLowerCase())
-  if (skin === 'classic' || customAccent) {
-    document.documentElement.style.setProperty(
-      '--accent',
-      /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#389bff',
-    )
-  } else {
-    document.documentElement.style.removeProperty('--accent')
-  }
   document.documentElement.style.setProperty(
     '--glass',
     Math.max(0.25, Math.min(1, Number(c.glass) / 100)),
@@ -143,6 +156,7 @@ async function render() {
     return
   }
   S.page = k
+  if (k !== 'home') setSkin(null)
   document.body.dataset.page = k
   window.scrollTo(0, 0)
   document.title =
@@ -246,6 +260,7 @@ async function click(el) {
       sheet.close()
       break
     case 'switch':
+      if (!S.c.visitor || S.preview) return
       if (id === '默认') delete localStorage.esHome
       else localStorage.esHome = id
       sheet.close()
@@ -263,7 +278,9 @@ async function click(el) {
       else
         $$('[data-act="theme"]').forEach(
           (b) =>
-            (b.innerHTML = icon(localStorage.esTheme === 'day' ? 'sun' : 'moon')),
+            (b.innerHTML = icon(
+              localStorage.esTheme === 'day' ? 'sun' : 'moon',
+            )),
         )
       break
 
@@ -276,7 +293,9 @@ async function click(el) {
               btn('copymail', '复制邮箱', 'primary'),
           ),
         )
-      else location.hash = on('guest') ? 'guest' : 'about'
+      else if (on('guest') || on('about'))
+        location.hash = on('guest') ? 'guest' : 'about'
+      else toast('暂无公开联系方式')
       break
     case 'copymail':
       await copy(S.c.mail)
@@ -494,7 +513,10 @@ phone.addEventListener('change', () => {
       )
   }
 })
-night.addEventListener('change', apply)
+night.addEventListener('change', () => {
+  apply()
+  if (S.page === 'home') home(chosen())
+})
 function reminder() {
   const due = localStorage['guest-due']
   if (due && Date.parse(due) <= Date.now()) {

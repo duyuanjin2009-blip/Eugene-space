@@ -1,3 +1,4 @@
+import { excludedPath, gameDocument } from './public/package-rules.js'
 // Separate Worker. Never accepts the main site's session or routes to its APIs.
 const enc = new TextEncoder()
 const hex = (b) =>
@@ -223,7 +224,7 @@ export default {
       )
     const key = path ? (path.endsWith('/') ? path + 'index.html' : path) : entry
     const row = pkg.index.find((r) => r[0] === key)
-    if (!row) return nope('找不到此资源')
+    if (excludedPath(key) || !row) return nope('找不到此资源')
     let [, offset, length] = row
     const ext = key.split('.').pop().toLowerCase(),
       base = url.origin + '/' + prefix + '/'
@@ -251,7 +252,15 @@ export default {
         base +
         "; worker-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     }
-    const range = req.headers.get('Range')
+    const gameHtml = host === 'games' && /^(html|htm)$/.test(ext)
+    if (host === 'games')
+      headers['Content-Security-Policy'] = headers[
+        'Content-Security-Policy'
+      ].replace(
+        "frame-ancestors 'none'",
+        'frame-ancestors https://duyuanjin2009.site https://eugene-space.duyuanjin2009.workers.dev',
+      )
+    const range = !gameHtml && req.headers.get('Range')
     if (range) {
       const m = /^bytes=(\d*)-(\d*)$/.exec(range)
       const from = m?.[1] ? Number(m[1]) : Math.max(0, length - Number(m?.[2])),
@@ -265,7 +274,8 @@ export default {
       offset += from
       length = to - from + 1
     }
-    headers['Content-Length'] = String(length)
+    if (gameHtml) delete headers['Accept-Ranges']
+    else headers['Content-Length'] = String(length)
     if (req.method === 'HEAD' || !length) return new Response(null, { headers })
     const obj = await env.MEDIA.get(id, { range: { offset, length } })
     if (!obj) return nope()
@@ -283,6 +293,10 @@ export default {
           'web:' + slug,
         ).run(),
       )
-    return new Response(obj.body, { headers, status: range ? 206 : 200 })
+    const response = new Response(obj.body, {
+      headers,
+      status: range ? 206 : 200,
+    })
+    return gameHtml ? gameDocument(response) : response
   },
 }

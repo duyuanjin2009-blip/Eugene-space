@@ -15,6 +15,7 @@ import {
   safe,
   copy,
 } from './ui.js'
+import { excludedPath } from './package-rules.js'
 import { scan, upload } from './importer.js'
 import { zipSync } from './zip.js'
 const origin = 'https://pages.duyuanjin2009.site/'
@@ -331,7 +332,8 @@ async function editor(x = {}) {
     entry = x.entry || 'index.html',
     dirty = !x.pkg,
     active,
-    ready = !x.pkg
+    ready = !x.pkg,
+    excluded = []
   function show(name) {
     active = name
     el.path.innerHTML = [...map.keys()]
@@ -356,6 +358,7 @@ async function editor(x = {}) {
     el.entry.onchange = () => {
       entry = el.entry.value
       dirty = true
+      inspect().catch((e) => (warning.textContent = e.message))
     }
     entry = el.entry.value
   }
@@ -379,14 +382,26 @@ async function editor(x = {}) {
   const inspect = async () => {
     const pack = await scan(zip(map)),
       meta = pack.inspect(entry || pack.entry)
+    if (!pack.entries.includes(entry))
+      throw Error('该入口文件已被过滤，请重新选择')
     if (!el.title.value) el.title.value = meta.title
     if (!el.subtitle.value) el.subtitle.value = meta.subtitle
     status.textContent =
       pack.count +
       ' 个文件 · ' +
+      (meta.caseMismatch.length
+        ? '路径大小写不一致：' + meta.caseMismatch.slice(0, 5).join('、') + '。'
+        : '') +
       (meta.missing.length
         ? '缺少或需改路径：' + meta.missing.join('、')
-        : '静态引用检查通过') +
+        : meta.caseMismatch.length || meta.external.length
+          ? ''
+          : '静态引用检查通过') +
+      (excluded.length || pack.skipped.length
+        ? ' · 已过滤：' +
+          [...new Set([...excluded, ...pack.skipped])].join('、')
+        : '') +
+      (meta.sdk.length ? ' · 检测到 SDK：' + meta.sdk.join('、') : '') +
       (meta.external.length ? ' · 外部资源可能被隔离策略拦截，请一同打包' : '')
     return { pack, meta }
   }
@@ -396,18 +411,22 @@ async function editor(x = {}) {
       if (!files.length) return
       if (files.reduce((a, v) => a + v.size, 0) > 95000000)
         throw Error('上传包最多 95 MB')
+      const skipped = []
       const pkg =
         e.target === el.folder
           ? zip(
               new Map(
                 await Promise.all(
                   files
-                    .filter(
-                      (v) =>
-                        !/(^|\/)(\.|__MACOSX|node_modules|Thumbs.db)/i.test(
-                          v.webkitRelativePath,
-                        ),
-                    )
+                    .filter((v) => {
+                      const path = v.webkitRelativePath
+                        .split('/')
+                        .slice(1)
+                        .join('/')
+                      if (!excludedPath(path)) return true
+                      if (skipped.length < 12) skipped.push(path)
+                      return false
+                    })
                     .map(async (v) => [
                       v.webkitRelativePath.split('/').slice(1).join('/'),
                       new Uint8Array(await v.arrayBuffer()),
@@ -417,6 +436,7 @@ async function editor(x = {}) {
             )
           : files[0]
       const pack = await scan(pkg)
+      excluded = [...skipped, ...pack.skipped]
       map = pack.map
       entry = pack.entry
       dirty = true
@@ -432,8 +452,10 @@ async function editor(x = {}) {
     const { pack, meta } = await inspect()
     if (
       !test &&
-      (meta.missing.length || meta.external.length) &&
-      !confirm('存在缺失或外部资源，请先确认预览效果。继续保存？')
+      (meta.missing.length ||
+        meta.external.length ||
+        meta.caseMismatch.length) &&
+      !confirm('存在路径不符、资源缺失或外部依赖，请先确认预览效果。继续保存？')
     )
       return
     let pkg = x.pkg

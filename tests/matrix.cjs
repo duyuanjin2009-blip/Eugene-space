@@ -34,7 +34,7 @@ const { chromium } = require('playwright'),
     [1920, 1080],
   ]) {
     await p.setViewportSize({ width, height })
-    for (let mode of ['B1', 'B2', 'B3'])
+    for (let mode of ['B1', 'B2', 'B3', 'M'])
       for (let theme of ['dark', 'day']) {
         const issues = await p.evaluate(
           async ([mode, theme]) => {
@@ -86,8 +86,8 @@ const { chromium } = require('playwright'),
         else count++
       }
   }
-  console.log('LAYOUT PASS', count, '/66')
-  if (count !== 66) process.exitCode = 1
+  console.log('LAYOUT PASS', count, '/88')
+  if (count !== 88) process.exitCode = 1
   await b.close()
 })().catch((e) => {
   console.log(e)

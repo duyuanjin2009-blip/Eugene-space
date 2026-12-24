@@ -1,3 +1,4 @@
+import { excludedPath, gameDocument } from './public/package-rules.js'
 // Eugene Space — HTTPS API for a single-owner personal site.
 const cap = 9_500_000_000
 const shortLife = 6 * 3600
@@ -966,7 +967,11 @@ async function route(req, env, ctx) {
     check(/^[0-9a-f-]{36}(?:~[0-9a-f-]{36})?$/.test(parts[1]))
     const pkg = (await get('game:' + id)).data
     const entry = pkg?.index?.find((x) => x[0] === key)
-    check(entry && pkg.kind !== 'web', '游戏资源不存在', 404)
+    check(
+      entry && !excludedPath(key) && pkg.kind !== 'web',
+      '游戏资源不存在',
+      404,
+    )
     if (!pkg.published) {
       // Author previews use a separate unguessable path, never the administrator cookie.
       check(same(pkg.preview, preview), '内容尚未发布', 403)
@@ -1034,7 +1039,14 @@ async function route(req, env, ctx) {
     ctx.waitUntil(inc('r2:get'))
     const obj = await env.MEDIA.get(id, { range: { offset, length } })
     check(obj, '未找到资源', 404)
-    return new Response(req.method === 'HEAD' ? null : obj.body, { headers })
+    const result = new Response(req.method === 'HEAD' ? null : obj.body, {
+      headers,
+    })
+    return req.method === 'GET' &&
+      (pkg.kind || 'games') === 'games' &&
+      /^html?$/.test(ext)
+      ? gameDocument(result)
+      : result
   }
   if (path.startsWith('file/')) {
     const id = path.slice(5)
@@ -1337,6 +1349,11 @@ async function route(req, env, ctx) {
         part <= Math.ceil(info.bytes / 8388608),
     )
     if (!info.parts[part]) {
+      if (req.headers.has('content-length'))
+        check(
+          Number(req.headers.get('content-length')) === expected,
+          '分片大小不一致，请重试',
+        )
       const buf = await req.arrayBuffer()
       check(buf.byteLength === expected, '分片大小不一致，请重试')
       info.parts[part] = await obj.uploadPart(part, buf)
@@ -1726,17 +1743,20 @@ async function route(req, env, ctx) {
       '请上传有效的游戏包',
     )
     let pos = 0
+    const paths = new Set()
     for (const row of d.index) {
       check(
         Array.isArray(row) &&
           row.length === 3 &&
           typeof row[0] === 'string' &&
-          row[0].length < 450 &&
+          !excludedPath(row[0]) &&
           !/(^|\/)\.\.(\/|$)|^\/|\\/.test(row[0]) &&
           row[1] === pos &&
           Number.isSafeInteger(row[2]) &&
           row[2] >= 0,
       )
+      check(!paths.has(row[0]), '重复的文件路径')
+      paths.add(row[0])
       pos += row[2]
     }
     check(
@@ -1941,8 +1961,8 @@ async function route(req, env, ctx) {
 }
 function validSite(s) {
   return (
-    ['B1', 'B2', 'B3'].includes(s.desktop) &&
-    ['B1', 'B2', 'B3'].includes(s.mobile) &&
+    ['B1', 'B2', 'B3', 'M'].includes(s.desktop) &&
+    ['B1', 'B2', 'B3', 'M'].includes(s.mobile) &&
     ['items', 'shortcuts', 'tools', 'hidden', 'cards'].every((k) =>
       Array.isArray(s[k]),
     ) &&
