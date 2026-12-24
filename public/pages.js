@@ -1,3 +1,4 @@
+import { drive, receive } from './drive.js'
 import {
   $,
   $$,
@@ -54,17 +55,6 @@ export function wrap(title, html, back = 'home') {
     `<main class="container"><div class="section-title"><h1>${esc(title)}</h1>${link(back, icon('left') + (names[back] || '返回'), 'backbtn')}</div>${html}</main>` +
     foot()
 }
-export const fileRows = (files, manage = false) =>
-  files
-    .map(
-      (
-        f,
-      ) => `<div class="fileline"><div class="info"><strong>${esc(f.name)}</strong><small>${esc(f.folder || '根目录')} · ${size(f.bytes)} · ${f.downloads} 次下载${manage ? ' · ' + { code: '提取码', private: '私密', public: '公开', pending: '上传中' }[f.access] : ''}${f.expiry ? ' · ' + date(f.expiry) + ' 到期' : ''}</small></div>
-${!f.mime.startsWith('application/') ? btn('view:' + f.id, '预览', 'soft') : ''}
-${f.access !== 'private' ? btn('sharefile:' + f.id, '分享', 'soft') : ''}<a class="soft" href="${fileUrl(f.id)}?download=1">下载</a>
-${manage ? btn('editfile:' + f.id, '管理', 'soft') : ''}</div>`,
-    )
-    .join('') || empty('此处还没有文件')
 export function previewFile(f) {
   const url = fileUrl(f.id),
     tag = f.mime.startsWith('image')
@@ -74,11 +64,13 @@ export function previewFile(f) {
         : 'audio'
   modal(
     f.name,
-    `<${tag} controls class="filepreview" src="${url}"></${tag}>`,
+    `<${tag} controls class="filepreview" src="${url}"></${tag}><div class="spread"><small>${size(f.bytes)}</small><a download class="primary" data-dl="${f.id}" href="${url}?download=1">下载原件</a></div>`,
     'wide',
   )
 }
 export const toolDescriptions = {
+  count: '字数、字符与阅读时间',
+  calc: '加减乘除与百分比换算',
   compress: '本地缩放、转换格式、控制画质',
   qr: '把文字和网址生成可下载的二维码',
   convert: '二、八、十、十六进制整数互转',
@@ -157,39 +149,51 @@ export function card(a) {
     'previewitem',
   )
 }
+import { projects, details, setupClone } from './projects.js'
+import { assistantPage } from './assistant.js'
 export function menu() {
-  const keys = [
-    'about',
-    'works',
-    'games',
-    'tools',
-    'blog',
-    'photos',
-    'files',
-    'music',
-    'links',
-    'guest',
-    'event',
-    'activity',
-    'stats',
-    'desk',
-    'vault',
-    'admin',
+  const groups = [
+    [
+      '探索',
+      [
+        'assistant',
+        'projects',
+        'about',
+        'works',
+        'games',
+        'cinema',
+        'blog',
+        'photos',
+        'music',
+      ],
+    ],
+    ['日常', ['files', 'tools', 'links', 'activity', 'guest', 'event']],
+    ['空间', ['stats', 'desk', ...(S.admin ? ['vault'] : []), 'admin']],
   ]
   modal(
     '探索空间',
-    `<div class="stack"><div class="quick">${keys
-      .filter(on)
-      .map((k) => link(k, tile(k) + names[k]))
-      .join('')}</div>
- ${S.c.visitor ? `<div class="flow">首页模板 ${['B1', 'B2', 'B3', '默认'].map((m) => btn('switch:' + m, m, 'soft')).join('')}</div>` : ''}
- ${btn('theme', '切换明暗主题', 'soft')}</div>`,
+    `<div class="stack">${groups
+      .map(
+        ([title, keys]) =>
+          '<small>' +
+          title +
+          '</small><div class="quick">' +
+          keys
+            .filter(on)
+            .map((k) => link(k, tile(k) + names[k]))
+            .join('') +
+          '</div>',
+      )
+      .join(
+        '',
+      )}<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">${icon('activity')}服务运行状态 ↗</a>
+ ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', '默认'].map((m) => btn('switch:' + m, m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
   )
 }
 export function search(query = '') {
   modal(
     '全站搜索',
-    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章"><div id="hits" class="stack"></div></div>`,
+    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章">${btn('ask', '✦　问 AI', 'soft')}<div id="hits" class="stack"></div></div>`,
   )
   const entries = [
     ...[
@@ -199,6 +203,9 @@ export function search(query = '') {
       'blog',
       'files',
       'guest',
+      'cinema',
+      'projects',
+      'assistant',
       'music',
       'photos',
       'event',
@@ -214,7 +221,7 @@ export function search(query = '') {
         k: 'item/' + a.id,
         t: a.title,
         d: a.subtitle,
-        b: a.body,
+        b: [a.body, a.platform, a.kind, a.github?.repo, a.version].join(' '),
       })),
   ]
   const q = $('#query')
@@ -242,53 +249,8 @@ export function search(query = '') {
   }
   q.oninput()
 }
-export function desktop() {
-  app.className = 'deskspace'
-  app.innerHTML =
-    art('alpine') +
-    `<div class="desktopbar spread">${brand()}${link('home', icon('home') + '返回主页', 'soft')}</div><div class="deskicons">${S.c.shortcuts
-      .filter(on)
-      .map((k) => link(k, tile(k) + names[k]))
-      .join('')}</div><div class="deskclock"></div>
- <div class="windowpane"><div class="spread"><b>个人名片</b><div class="flow">${btn('min', '—', 'round', '最小化')}${btn('max', '□', 'round', '放大')}${btn('min', '×', 'round', '关闭')}</div></div>
- <div class="stack"><h2>${esc(S.c.name)}</h2>${esc(S.c.tagline)}<div class="flow">${link('works', '浏览作品 ↗', 'primary')}${link('about', '关于我', 'soft')}</div></div></div>
- <div class="dock flow">${btn('restore', icon('about'), '', '个人名片')}${btn('search', icon('search'))}${[
-   'works',
-   'games',
-   'tools',
-   'music',
-   'admin',
- ]
-   .filter(on)
-   .map((k) => link(k, tile(k)))
-   .join('')}${btn('more', icon('more'))}</div>`
-  const box = $('.windowpane'),
-    bar = $('.windowpane .spread'),
-    clock = $('.deskclock')
-  const tick = () => {
-    clock.innerHTML =
-      new Date().toTimeString().slice(0, 5) +
-      '<small>' +
-      date(Date.now()) +
-      '</small>'
-    if (clock.isConnected) setTimeout(tick, 10000)
-  }
-  tick()
-  bar.onpointerdown = (e) => {
-    if (e.target.closest('button') || box.classList.contains('max')) return
-    const rect = box.getBoundingClientRect(),
-      x = e.clientX - rect.left,
-      y = e.clientY - rect.top
-    bar.setPointerCapture(e.pointerId)
-    bar.onpointermove = (m) => {
-      box.style.left =
-        Math.max(0, Math.min(innerWidth - rect.width, m.clientX - x)) + 'px'
-      box.style.top =
-        Math.max(0, Math.min(innerHeight - 60, m.clientY - y)) + 'px'
-    }
-    bar.onlostpointercapture = () => (bar.onpointermove = null)
-  }
-}
+export { desktop } from './desktop.js'
+import { desktop } from './desktop.js'
 export async function showPage(k, id) {
   const c = S.c,
     a = find(id)
@@ -298,6 +260,29 @@ export async function showPage(k, id) {
   }
   if (k === 'desk') {
     desktop()
+    return
+  }
+  if (k === 'assistant') return assistantPage(wrap)
+  if (k === 'projects') return projects(wrap)
+  if (k === 'cinema') {
+    const films = list('cinema')
+    wrap(
+      names.cinema,
+      `<div class="cinemahero"><div><small>WEBGL　/　INTERACTIVE</small><h2>${esc(films[0]?.title || '星环漫游')}</h2><p>${esc(films[0]?.subtitle || '拖动视角，探索星空里的行星。')}</p>${link('screen/' + (films[0]?.id || 'orbit'), icon('play') + '开始放映', 'primary')} ${S.admin ? link('admin/cinema', '管理作品', 'soft') : ''}</div><i></i></div><div class="grid films">${films.map((a) => link('screen/' + a.id, '<div class="thumb">' + art(a) + '</div><div><strong>' + esc(a.title) + '</strong><p>' + esc(a.subtitle) + '</p></div>', 'previewitem')).join('')}${films.length ? link('screen/orbit', '星环漫游 · 内置演示', 'box') : ''}</div>`,
+    )
+    return
+  }
+  if (
+    k === 'screen' &&
+    on('cinema') &&
+    (id === 'orbit' || (a?.type === 'cinema' && a.package))
+  ) {
+    const src = id === 'orbit' ? '/orbit.html' : gamePath(a.package, a.entry)
+    wrap(
+      a?.title || '星环漫游',
+      `<div class="gamebox theater"><div class="spread game-tools">${btn('restart3d', '重新加载', 'soft')}${btn('fullscreen', '切换全屏', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(src)}" title="3D 放映"></iframe></div><p class="muted copy">${esc(a?.body || '拖动旋转 · 双击复位')}</p>`,
+      'cinema',
+    )
     return
   }
   if (k === 'tools') {
@@ -318,6 +303,17 @@ export async function showPage(k, id) {
     metric('tool:' + k)
     const v = localStorage['guest-' + k] || ''
     const forms = {
+      calc:
+        field('第一个数', 'x', 0, 'number', 'step=any required') +
+        select('运算', 'op', 'add', {
+          add: '加',
+          sub: '减',
+          mul: '乘',
+          div: '除',
+          pct: '占比 %',
+        }) +
+        field('第二个数', 'y', 0, 'number', 'step=any required'),
+      count: field('输入或粘贴文字', 'text', '', 'area', 'required'),
       compress:
         field('选择图片', 'picture', '', 'file', 'accept="image/*" required') +
         field(
@@ -363,7 +359,7 @@ export async function showPage(k, id) {
     }
     wrap(
       names[k],
-      `<div class="textbody stack">${stub(htmlForm(k, forms[k], { compress: '处理图片', qr: '生成二维码', convert: '转换', drop: '打开提取页', clip: '保存在本机', memo: '保存在本机' }[k]) + `<div class="output stack"></div>`)}
+      `<div class="textbody stack">${stub(htmlForm(k, forms[k], { count: '统计文字', calc: '计算', compress: '处理图片', qr: '生成二维码', convert: '转换', drop: '打开提取页', clip: '保存在本机', memo: '保存在本机' }[k]) + `<div class="output stack"></div>`)}
    ${['memo', 'clip', 'drop'].includes(k) ? stub(`<p>站长可以在私人工作台管理云剪贴板、待办或临时分享文件。</p>` + link(k === 'drop' ? 'admin/files' : 'vault', k === 'drop' ? '上传中转文件' : '打开私人工作台', 'soft')) : ''}</div>`,
       'tools',
     )
@@ -395,7 +391,60 @@ export async function showPage(k, id) {
             : empty('还没有发布内容')),
       ),
     )
-    if (k === 'photos')
+    if (k === 'games' && entries.length) {
+      const recent = entries.find((e) => e.id === localStorage.lastGame)
+      $('#catalog').insertAdjacentHTML(
+        'beforebegin',
+        `<div class="flow">${recent ? link('play/' + recent.id, '继续玩 · ' + esc(recent.title), 'primary') : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="link">外链</option></select></div>`,
+      )
+      $('#gameFind').oninput = $('#gameFilter').onchange = () => {
+        $('#catalog').innerHTML =
+          entries
+            .filter(
+              (a) =>
+                (a.title + ' ' + a.subtitle)
+                  .toLowerCase()
+                  .includes($('#gameFind').value.toLowerCase()) &&
+                (!$('#gameFilter').value ||
+                  $('#gameFilter').value ===
+                    (a.id === 'slick'
+                      ? 'portrait'
+                      : a.package
+                        ? a.orientation
+                        : 'link')),
+            )
+            .map(card)
+            .join('') || empty('暂无匹配游戏')
+      }
+    }
+    if (k === 'photos' && entries.length) {
+      $('#catalog').classList.add('wall')
+      $('#catalog').onclick = (e) => {
+        const a = e.target.closest('a')
+        if (!a) return
+        e.preventDefault()
+        e.stopPropagation()
+        let i = entries.findIndex((x) => x.id === a.hash.split('/')[1])
+        const display = () => {
+          const item = entries[i]
+          modal(
+            item.title,
+            `<div class="stack"><${item.video ? 'video controls' : 'img'} class="galleryimg" src="${esc(safe(item.url || item.cover))}">${item.video ? '</video>' : ''}<div class="spread"><button class="soft" id="older">上一张</button>${link('item/' + item.id, '查看详情', 'soft')}<button class="soft" id="newer">下一张</button></div></div>`,
+            'wide',
+          )
+          $('#older').onclick = () => {
+            i = (i + entries.length - 1) % entries.length
+            display()
+          }
+          $('#newer').onclick = () => {
+            i = (i + 1) % entries.length
+            display()
+          }
+        }
+        display()
+      }
+    }
+    if (k === 'photos' && entries.length)
       $$('[data-act^="filter:"]').forEach(
         (b, i) =>
           (b.onclick = () =>
@@ -405,6 +454,16 @@ export async function showPage(k, id) {
               .join(''))),
       )
   } else if (k === 'item' && a && on(a.type)) {
+    if (a.type === 'projects') {
+      wrap(a.title, details(a), 'projects')
+      setupClone(a)
+      metric('project:' + a.id)
+      return
+    }
+    if (a.type === 'cinema') {
+      location.replace('#screen/' + a.id)
+      return
+    }
     const isMovie = /\.(mp4|webm)(\?|$)/i.test(a.url) || a.video
     const media =
       a.type === 'photos' && safe(a.url)
@@ -437,6 +496,7 @@ export async function showPage(k, id) {
     on('games') &&
     (a.package || a.id === 'slick')
   ) {
+    localStorage.lastGame = a.id
     metric('game:' + a.id)
     const path = a.package ? gamePath(a.package, a.entry) : '/slick/'
     wrap(
@@ -478,46 +538,45 @@ export async function showPage(k, id) {
     challenges()
     await comments('guest')
   } else if (k === 'files') {
-    const f = (S.files = await api('files'))
+    const f = await api('files')
+    if (S.page !== k) return
+    S.files = f
     wrap(
       names.files,
-      rows(
-        stub(
-          group(
-            link('drop', '提取文件', 'soft') +
-              (S.admin ? link('admin/files', '上传文件', 'primary') : ''),
-          ) +
-            field('搜索名称或文件夹', 'filterFile') +
-            '<div id="filelist">' +
-            fileRows(f) +
-            '</div>',
-        ) +
-          (list('files').length
-            ? stub(
-                headline('外部资源') +
+      '<div id="disk"></div>' +
+        (list('files').length
+          ? stub(
+              headline('外部资源') +
+                group(
                   list('files')
-                    .map((x) => external(x.url, x.title))
+                    .map((x) =>
+                      x.url?.startsWith('/api/file/')
+                        ? '<a class="primary" download href="' +
+                          esc(safe(x.url)) +
+                          '">' +
+                          esc(x.title) +
+                          '</a>'
+                        : external(x.url, x.title),
+                    )
                     .join(''),
-              )
-            : ''),
-      ),
+                ),
+            )
+          : ''),
     )
-    $('[name=filterFile]').oninput = (e) =>
-      ($('#filelist').innerHTML = fileRows(
-        f.filter((x) =>
-          (x.name + x.folder)
-            .toLowerCase()
-            .includes(e.target.value.toLowerCase()),
-        ),
-      ))
+    $('#disk').replaceWith(drive({ files: f }))
   } else if (k === 'receive' && /^[a-f0-9-]{36}$/.test(id)) {
     wrap(
       '提取文件',
       stub(
         htmlForm(
           'receive',
-          field('提取码', 'pin', '', 'password', 'required') +
-            `<input type="hidden" name="id" value="${id}">`,
+          field(
+            '输入分享者提供的提取码',
+            'pin',
+            '',
+            'password',
+            'required autocomplete=off',
+          ) + `<input type="hidden" name="id" value="${id}">`,
           '下载文件',
         ),
       ),
@@ -645,6 +704,28 @@ export async function userSubmit(form, name, d) {
       if ($('.turn', form) && window.turnstile)
         window.turnstile.reset($('.turn', form))
     }
+  } else if (name === 'calc') {
+    const x = Number(d.x),
+      y = Number(d.y)
+    if (!y && ['div', 'pct'].includes(d.op)) throw Error('除数不能为零')
+    const n = {
+      add: x + y,
+      sub: x - y,
+      mul: x * y,
+      div: x / y,
+      pct: (x / y) * 100,
+    }[d.op]
+    out.textContent =
+      '结果　' + Number(n.toPrecision(13)) + (d.op === 'pct' ? '%' : '')
+  } else if (name === 'count') {
+    const n = Array.from(d.text.trim()).length
+    out.textContent =
+      n +
+      ' 个字符 · ' +
+      Array.from(d.text.replace(/\s/g, '')).length +
+      ' 个非空白字符 · 阅读约 ' +
+      Math.ceil(n / 400) +
+      ' 分钟'
   } else if (name === 'convert') {
     const base = Number(d.base),
       raw = d.integer.trim().toUpperCase()
@@ -682,20 +763,15 @@ export async function userSubmit(form, name, d) {
       `<a download="QR.png" href="${canvas.toDataURL()}" class="soft">保存二维码</a>`,
     )
   } else if (name === 'drop') {
-    const id = d.url.trim().split('/').at(-1)
+    const raw = d.url.trim(),
+      id = raw.split('?')[0].split('/').at(-1)
+    if (raw.includes('/api/file/') && /^[a-f0-9-]{36}$/.test(id)) {
+      return location.assign(fileUrl(id) + '?download=1')
+    }
     if (!/^[0-9a-f-]{36}$/.test(id)) throw Error('文件编号不正确')
     location.hash = 'receive/' + id
   } else if (name === 'receive') {
-    const r = await fetch(fileUrl(d.id), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Space': '1' },
-      body: JSON.stringify({ pin: d.pin }),
-    })
-    if (!r.ok) throw Error((await r.json()).error)
-    const filename = decodeURIComponent(
-      (r.headers.get('content-disposition') || '').split("''").at(-1),
-    )
-    blobDownload(await r.blob(), filename || 'download')
+    await receive(d.id, d.pin, form)
   } else if (['memo', 'clip'].includes(name)) {
     localStorage['guest-' + name] = d.text
     if (name === 'memo') localStorage['guest-due'] = d.due

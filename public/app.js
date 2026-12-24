@@ -1,3 +1,4 @@
+import { fileInfo } from './drive.js'
 import {
   $,
   $$,
@@ -119,7 +120,12 @@ async function render() {
   if (sheet.open) sheet.close()
   S.preview = null
   const [k, id] = (location.hash.slice(1) || 'home').split('/')
+  if (k === 'desk' && window.parent !== window) {
+    location.replace('#home')
+    return
+  }
   S.page = k
+  document.body.dataset.page = k
   window.scrollTo(0, 0)
   document.title =
     (k === 'home' ? '' : (names[k] || find(id)?.title || '页面') + ' · ') +
@@ -131,6 +137,7 @@ async function render() {
   } else {
     if (!S.admin && Object.hasOwn(names, k)) metric('page:' + k)
     await showPage(k, id)
+    if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
 }
 async function boot() {
@@ -139,7 +146,11 @@ async function boot() {
     try {
       first = !sessionStorage.visited
     } catch {}
-    const data = await api(first ? 'site?visit=1' : 'site')
+    const data = await api(
+      first && !embedded ? 'site?visit=1' : 'site',
+      undefined,
+      { signal: AbortSignal.timeout(9000) },
+    )
     if (first) sessionStorage.visited = '1'
     S.admin = data.admin
     S.key = data.key
@@ -192,6 +203,14 @@ function shareCard() {
 async function click(el) {
   const [action, id] = el.dataset.act.split(':')
   switch (action) {
+    case 'ask': {
+      const query = $('#query')?.value || ''
+      if (sheet.open) sheet.close()
+      return (await import('./assistant.js')).openAssistant(query)
+    }
+    case 'restart3d':
+      $('.theater iframe').src = $('.theater iframe').src
+      break
     case 'search':
       search()
       break
@@ -276,6 +295,8 @@ async function click(el) {
     case 'copyclip':
       await copy($('[name=text]').value)
       break
+    case 'info':
+      return fileInfo(S.files.find((f) => f.id === id))
     case 'view':
       previewFile(S.files.find((f) => f.id === id))
       break
@@ -452,4 +473,27 @@ function reminder() {
   }
 }
 setInterval(reminder, 30000)
-boot().then(reminder).catch(error)
+const launch = $('#launch'),
+  embedded = window.parent !== window,
+  short =
+    embedded ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    sessionStorage.esLaunched
+if (short) launch.classList.add('short')
+if (embedded) document.body.classList.add('embedded')
+sessionStorage.esLaunched = 1
+function reveal() {
+  if (!launch.isConnected) return
+  launch.classList.add('end')
+  setTimeout(() => launch.remove(), short ? 120 : 510)
+}
+setTimeout(reveal, 5500)
+boot()
+  .then(reminder)
+  .catch((e) => {
+    app.textContent = '加载未完成，请刷新重试'
+    error(e)
+  })
+  .finally(() =>
+    setTimeout(reveal, short ? 0 : Math.max(0, 850 - performance.now())),
+  )

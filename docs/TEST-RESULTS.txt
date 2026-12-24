@@ -66,6 +66,10 @@ PASS file access private
 PASS file access code
 PASS wrong pickup code
 PASS valid pickup code
+PASS file manager grid view
+PASS file manager folder filter
+PASS file manager type filter
+PASS file manager search
 PASS post publishing
 PASS profile change
 PASS single HTML package playable
@@ -88,4 +92,55 @@ PASS password change invalidates sessions
 PASS login with new password
 PASS logout
 PASS zero uncaught JS errors
-TOTAL 89
+TOTAL 93
+PASS upgrade suite owner login
+PASS nine independent publishing destinations
+PASS editor works
+PASS editor music
+PASS editor photos
+PASS two photos, two separate drafts
+PASS editor blog
+PASS blog has no mixed media field
+PASS AI draft inserted only on apply
+PASS editor links
+PASS editor resources
+PASS editor games
+PASS no draft metadata exposed
+PASS import selects stable release over beta
+PASS README is rendered as text
+PASS sync preserves manual fields
+PASS project held in draft
+PASS multi-platform release links
+PASS visitor cannot initiate repository imports
+PASS invalid repository input rejected
+PASS missing repository handled
+PASS streamed answer cites current project
+PASS local deterministic conversion
+PASS assistant generates downloadable QR locally
+PASS repository without README or releases
+PASS AI conversation cleared
+PASS AI simulation fallback
+PASS guest AI switch enforced
+PASS daily cap switches to search
+PASS status notice and extra monitor persisted
+PASS status edit denied to guests
+PASS 3D nested index prioritized
+PASS 3D preview is private
+PASS sandbox WebGL scripts, glTF and texture fetch
+PASS phone theater playback
+PASS built-in WebGL shader active
+PASS pickup native download bytes and filename
+PASS range bytes=3-6
+PASS range bytes=-3
+PASS range bytes=7-
+PASS range bytes=22-
+PASS empty folder persisted
+PASS move keeps permissions
+PASS organize preview applied
+PASS undo restores original metadata
+PASS changed code invalidates download ticket
+PASS phone desktop opens full width app
+PASS phone desktop returns to icons
+PASS desktop split windows
+PASS desktop independent close
+PASS upgrade suite no uncaught errors

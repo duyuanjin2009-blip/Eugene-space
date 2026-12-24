@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>星环漫游</title>
+  <style>
+    * {
+      margin: 0;
+    }
+    body {
+      background: #03071a;
+      color: #e2efff;
+      font: 14px system-ui;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    p {
+      position: absolute;
+      left: 5%;
+      bottom: 6%;
+      letter-spacing: 3px;
+      pointer-events: none;
+    }
+    b {
+      font-size: 25px;
+      display: block;
+    }
+  </style>
+  <canvas></canvas>
+  <p><b>星环漫游</b>拖动旋转 · 双击复位</p>
+  <script>
+    const c = document.querySelector('canvas'),
+      gl = c.getContext('webgl', { alpha: false, antialias: false })
+    if (!gl) {
+      document.querySelector('p').textContent =
+        '此设备未启用 WebGL，请检查浏览器硬件加速。'
+    } else {
+      const p = gl.createProgram()
+      function shader(kind, source) {
+        const s = gl.createShader(kind)
+        gl.shaderSource(s, source)
+        gl.compileShader(s)
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+          throw Error(gl.getShaderInfoLog(s))
+        gl.attachShader(p, s)
+      }
+      shader(
+        gl.VERTEX_SHADER,
+        'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}',
+      )
+      shader(
+        gl.FRAGMENT_SHADER,
+        `precision highp float;
+uniform vec2 res,drag;uniform float time;
+float hash(vec2 p){return fract(sin(dot(p,vec2(43.54,67.78)))*42124.78);}
+float clouds(vec2 p){vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*res)/min(res.x,res.y);
+ float a=drag.x*.6+.39;uv=mat2(cos(a),-sin(a),sin(a),cos(a))*uv;
+ vec3 ro=vec3(0.,0.,4.),rd=normalize(vec3(uv*3.6,-4.));
+ float b=dot(ro,rd),d=b*b-15.;float t=d>0.?-b-sqrt(d):999.;
+ vec2 stars=uv*135.;vec3 col=vec3(.009,.019,.065)+vec3(.035,.052,.19)*clouds(uv*4.+time*.008);
+ col+=step(.979,hash(floor(stars)))*smoothstep(.14,0.,length(fract(stars)-.5))*.8;
+ float tilt=clamp(.34+drag.y,-1.42,1.42);vec3 up=vec3(0.,cos(tilt),sin(tilt));vec3 light=normalize(vec3(-.75,.6,.3));
+ if(d>0.){
+ vec3 n=normalize(ro+rd*t);
+ float y=dot(n,up);vec2 loc=vec2(atan(n.x,dot(n,cross(vec3(1,0,0),up)))+time*.09+drag.x,y*5.);
+ float w=clouds(loc*3.)+.4*clouds(loc*9.);
+ float v=.4+.25*sin(y*33.+w*2.2)+.24*sin(y*110.+w*5.)+.15*clouds(loc*29.);
+ vec3 bands=mix(vec3(.075,.14,.38),vec3(.51,.91,1.),v);bands=mix(bands,vec3(.97,.69,.57),smoothstep(.45,.82,clouds(loc*1.8))*.62);
+ col=bands*(.07+1.12*max(0.,dot(n,light)))+vec3(.23,.55,1.)*pow(1.-max(0.,dot(-rd,n)),3.);
+ }else col+=vec3(.15,.33,.9)*exp(-abs(d)*6.)*.7;
+ float plane=-dot(ro,up)/dot(rd,up);
+ if(plane>0.&&plane<t){
+ vec3 q=ro+rd*plane;float r=length(q);
+ float stripe=smoothstep(1.19,1.24,r)*(1.-smoothstep(2.05,2.08,r))*(.58+.21*cos(r*87.)+.19*sin(r*282.));
+ stripe*=smoothstep(.02,.04,abs(r-1.71))*(.32+.68*step(.98,length(q+max(-dot(q,light),0.)*light)));
+ col=mix(col,mix(vec3(.48,.74,1.),vec3(1.,.82,.62),sin(r*10.)*.5+.5),stripe);
+ }
+ gl_FragColor=vec4(col,1.);
+}`,
+      )
+      gl.linkProgram(p)
+      gl.useProgram(p)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW,
+      )
+      const a = gl.getAttribLocation(p, 'a')
+      gl.enableVertexAttribArray(a)
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
+      const u = (k) => gl.getUniformLocation(p, k),
+        res = u('res'),
+        drag = u('drag'),
+        time = u('time')
+      let x = 0,
+        y = 0,
+        last
+      c.onpointerdown = (e) => {
+        c.setPointerCapture(e.pointerId)
+        last = e
+      }
+      c.onpointermove = (e) => {
+        if (last) {
+          x += (e.clientX - last.clientX) * 0.008
+          y = Math.max(
+            -1.72,
+            Math.min(1.06, y + (e.clientY - last.clientY) * 0.006),
+          )
+          last = e
+        }
+      }
+      c.onlostpointercapture = () => (last = null)
+      c.ondblclick = () => (x = y = 0)
+      function frame(t) {
+        const scale = Math.min(
+          devicePixelRatio,
+          1450 / Math.max(innerWidth, innerHeight),
+        )
+        if (
+          c.width !== Math.floor(innerWidth * scale) ||
+          c.height !== Math.floor(innerHeight * scale)
+        ) {
+          c.width = innerWidth * scale
+          c.height = innerHeight * scale
+          gl.viewport(0, 0, c.width, c.height)
+        }
+        gl.uniform2f(res, c.width, c.height)
+        gl.uniform2f(drag, x, y)
+        gl.uniform1f(time, t * 0.001)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    }
+  </script>
+</html>

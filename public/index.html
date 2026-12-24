@@ -14,16 +14,23 @@
     <link rel="icon" href="/symbol.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/home.css" />
     <link rel="stylesheet" href="/inside.css" />
+    <link rel="stylesheet" href="/space.css" />
     <link rel="modulepreload" href="/ui.js" />
     <link rel="modulepreload" href="/home.js" />
     <title>Eugene Space</title>
   </head>
   <body>
-    <div id="app">
-      <div class="loading">
-        <img src="/symbol.svg" width="60" alt="" /> Eugene Space
+    <div id="launch" role="status" aria-label="正在打开 Eugene Space">
+      <div>
+        <div class="orbitmark">
+          <i></i><i></i><img src="/symbol.svg" alt="" />
+        </div>
+        <b>Eugene Space</b>
+        <div class="flight"></div>
       </div>
     </div>
+    <noscript>请启用 JavaScript。</noscript>
+    <div id="app"></div>
     <dialog id="sheet"></dialog>
     <div id="toast" role="status"></div>
     <audio id="music" preload="none"></audio>

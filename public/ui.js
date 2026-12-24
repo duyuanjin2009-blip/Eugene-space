@@ -29,7 +29,14 @@ export const phone = matchMedia('(max-width: 760px)')
 export const S = { c: null, admin: false, rev: 0, key: '', track: 0, slide: 0 }
 export const names = {
   home: '首页',
+  projects: '项目库',
+  assistant: 'AI 助手',
+  ask: '询问 AI',
   works: '作品集',
+  cinema: '3D 放映厅',
+  screen: '放映中',
+  calc: '计算器',
+  count: '字数统计',
   games: '游戏厅',
   tools: '工具箱',
   blog: '博客',
@@ -61,6 +68,13 @@ export const names = {
   preview: '模板预览',
 }
 export const glyphs = {
+  vault: 'M5 10h14q2 0 2 2v8H3v-8q0-2 2-2Zm2 0V7a5 5 0 0 1 10 0v3m-5 4v3',
+  links:
+    'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+  video: 'M3 5h13v14H3ZM16 10l6-4v12l-6-4Z',
+  cinema: 'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  calc: 'M4 2h16v20H4zM8 6h8M8 11h1m6 0h1m-8 5h1m6 0h1',
+  count: 'M4 5h16M4 11h16M4 17h10',
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM10 21v-6h4v6',
   works:
     'M3 6a2 2 0 0 1 2-2h5l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z',
@@ -101,6 +115,8 @@ export const glyphs = {
     'M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7 0-.7 0-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 2 2.9 1.4 3.5 1.1.1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0c2.3-1.5 3.2-1.2 3.2-1.2.7 1.7.3 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.1c0 .3.2.7.8.6A11.6 11.6 0 0 0 12 .7',
 }
 export function icon(k) {
+  if (k === 'projects') k = 'github'
+  if (k === 'assistant') k = 'star'
   const solid = ['github', 'play', 'prev', 'next', 'pause', 'star'].includes(k)
   return `<svg class="ico i-${esc(k)}" viewBox="0 0 24 24" aria-hidden="true" fill="${solid ? 'currentColor' : 'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${k === 'github' ? 0 : k === 'more' ? 3.5 : 1.75}"><path d="${glyphs[k] || glyphs.arrow}"/></svg>`
 }
@@ -203,7 +219,11 @@ export const defaultSettings = {
     },
   ],
 }
-export const merge = (s) => ({ ...structuredClone(defaultSettings), ...s })
+export const merge = (s) => {
+  const c = { ...structuredClone(defaultSettings), ...s }
+  c.tools = [...new Set([...c.tools, 'calc', 'count'])]
+  return c
+}
 export const list = (k) => S.c.items.filter((v) => v.type === k)
 export const find = (id) => S.c.items.find((i) => i.id === id)
 export const on = (k) => !S.c.hidden.includes(k)

@@ -1,3 +1,7 @@
+import { projectEditor } from './projects.js'
+import { assistantSettings, writing } from './assistant.js'
+import { drive } from './drive.js'
+import { statusAdmin } from './monitor.js'
 import {
   $,
   $$,
@@ -32,33 +36,36 @@ import {
   defaultSettings,
   prettyName,
 } from './ui.js'
-import {
-  wrap,
-  rows,
-  stub,
-  group,
-  headline,
-  empty,
-  fileRows,
-  gamePath,
-} from './pages.js'
+import { wrap, rows, stub, group, headline, empty, gamePath } from './pages.js'
 import { art, home } from './home.js'
 import { scan, upload, compress } from './importer.js'
 const nav = {
   overview: '概览',
   appearance: '外观',
   profile: '资料',
-  content: '内容',
+  content: '发布中心',
+  works: '作品',
+  projects: '项目库',
+  blog: '博客',
+  photos: '相册',
+  music: '音乐',
+  links: '网址',
+  resources: '下载资源',
   games: '游戏',
+  cinema: '3D 放映厅',
   files: '文件',
   messages: '留言',
   event: '活动',
   vault: '私人工作台',
+  assistant: 'AI 设置',
+  status: '运行状态',
   security: '系统',
 }
 const types = {
+  projects: '项目库',
   works: '作品',
   games: '游戏',
+  cinema: '3D 放映厅',
   blog: '博客',
   music: '音乐',
   photos: '相册',
@@ -76,7 +83,11 @@ const tick = (name, checked, label) =>
 const idField = (id) => `<input type="hidden" name="id" value="${esc(id)}">`
 const count = (n, label) =>
   stub(`<small>${label}</small><b class="result">${n}</b>`)
-const access = { private: '仅管理员', code: '提取码分享', public: '公开资源库' }
+const access = {
+  private: '仅管理员',
+  code: '提取码分享',
+  public: '公开资源库',
+}
 const two = (a, b) => `<div class="split">${a}${b}</div>`
 const strongPass =
   'minlength=12 maxlength=128 required autocomplete="new-password"'
@@ -108,7 +119,11 @@ function authorise(setup) {
   )
 }
 async function persist(c) {
-  const r = await api('admin/save', { id: 'site', rev: dash.site.rev, data: c })
+  const r = await api('admin/save', {
+    id: 'site',
+    rev: dash.site.rev,
+    data: c,
+  })
   dash.site = { data: c, rev: r.rev }
   S.rev = r.rev
   S.c = merge(c)
@@ -162,7 +177,7 @@ function overview() {
             `<p>电脑端　${layouts[S.c.desktop]}<br>手机端　${layouts[S.c.mobile]}</p>` +
             group(
               link('admin/appearance', '切换模板', 'primary') +
-                link('admin/games', '上传游戏', 'soft'),
+                link('admin/content', '发布中心', 'soft'),
             ),
         ),
         storage(),
@@ -229,7 +244,9 @@ function appearance(c) {
               group(
                 [
                   ...defaultSettings.shortcuts,
-                  ...defaultSettings.tools,
+                  ...c.tools,
+                  'cinema',
+                  'projects',
                   'music',
                   'guest',
                   'links',
@@ -283,32 +300,75 @@ function profile(c) {
     ),
   )
 }
-function catalog(c, games) {
-  const items = c.items.filter((a) =>
-    games ? a.type === 'games' : a.type !== 'games',
+const currentType = () => (page === 'resources' ? 'files' : page)
+const prompts = {
+  works: '新建作品',
+  blog: '撰写文章',
+  photos: '上传照片或视频',
+  music: '添加音乐',
+  links: '添加网址',
+  files: '添加下载资源',
+  games: '管理与上传游戏',
+  cinema: '上传 3D 网页',
+  projects: '添加项目',
+}
+function publishCenter(c) {
+  return (
+    '<div class="pubgrid">' +
+    Object.entries(prompts)
+      .map(([k, label]) => {
+        const items = c.items.filter((i) => i.type === k),
+          drafts = items.filter((i) => i.draft).length
+        return link(
+          'admin/' + (k === 'files' ? 'resources' : k),
+          icon(k === 'projects' ? 'github' : k) +
+            '<strong>' +
+            label +
+            '</strong><small>' +
+            (items.length - drafts) +
+            ' 已发布　' +
+            drafts +
+            ' 草稿</small>',
+          'box',
+        )
+      })
+      .join('') +
+    '</div>'
   )
+}
+function catalog(c, games = false) {
+  const cinema = page === 'cinema',
+    type = currentType(),
+    items = c.items.filter((a) => a.type === type)
   return rows(
     stub(
       heading(
-        games ? '游戏库' : '作品、文章与媒体',
-        btn('edit:new', games ? '添加游戏链接' : '新建内容', 'soft') +
-          (games ? btn('import', '上传游戏', 'primary') : ''),
+        nav[page],
+        cinema
+          ? btn('import', '上传 3D 网页', 'primary')
+          : btn(
+              'edit:new',
+              games ? '添加游戏链接' : prompts[type],
+              games ? 'soft' : 'primary',
+            ) + (games ? btn('import', '上传游戏', 'primary') : ''),
       ) +
-        (games
-          ? '<p class="muted">可上传 HTML 或 ZIP。识别入口、名称、简介、版本、操作说明、方向和封面后，先保存成草稿再试玩。</p>'
-          : '') +
+        (cinema
+          ? '<p class="muted">上传静态 ZIP，自动查找 index.html。模型、纹理和脚本请随包提供，使用相对路径。保存草稿后可预览。</p>'
+          : games
+            ? '<p class="muted">可上传 HTML 或 ZIP。识别入口、名称、简介、版本、操作说明、方向和封面后，先保存成草稿再试玩。</p>'
+            : '') +
         field('快速筛选', 'filterItem') +
         (items
           .map(
             (
               a,
             ) => `<div class="fileline" data-item="${esc(a.title)}"><div class="info"><b>${esc(a.title)}</b><small>${types[a.type]} · ${a.draft ? '草稿' : '已发布'}　${esc(a.version)}</small></div>
- ${a.type === 'games' && (a.package || a.id === 'slick') ? btn('trial:' + a.id, '试玩', 'soft') : !a.draft ? link('item/' + a.id, '查看', 'soft') : ''}
+ ${['games', 'cinema'].includes(a.type) && (a.package || a.id === 'slick') ? btn('trial:' + a.id, cinema ? '预览' : '试玩', 'soft') : !a.draft ? link('item/' + a.id, '查看', 'soft') : ''}
  ${btn('edit:' + a.id, '编辑', 'soft') + btn('publish:' + a.id, a.draft ? '发布' : '下架', a.draft ? 'primary' : 'soft') + btn('remove:' + a.id, '删除', 'danger')}</div>`,
           )
           .join('') || empty('还没有内容')),
     ) +
-      (games
+      (games && !cinema
         ? stub(
             headline('最近提交的游戏成绩') +
               (dash.scores
@@ -322,83 +382,140 @@ function catalog(c, games) {
   )
 }
 function edit(a) {
+  const k = a.type,
+    has = (...keys) => keys.includes(k)
+  const url = (label) => field(label, 'url', a.url)
+  const uploadField = (label, accept) =>
+    field(
+      label,
+      'mediaFile',
+      '',
+      'file',
+      (accept ? 'accept="' + accept + '"' : '') +
+        (!a.id && k === 'photos' ? ' multiple' : ''),
+    )
+  const body = (label) =>
+    field(
+      label,
+      'body',
+      a.body,
+      'area',
+      k === 'blog' ? 'style="min-height:32vh"' : '',
+    )
+  const title = field(
+    {
+      blog: '文章标题',
+      music: '曲名',
+      photos: '标题（多选时按文件名命名）',
+      links: '网站名称',
+    }[k] || '名称',
+    'title',
+    a.title,
+    'text',
+    'required maxlength=90',
+  )
+  const sub = field(
+    { blog: '摘要', music: '歌手 / 专辑', photos: '相册名称', links: '分组' }[
+      k
+    ] || '分类或简介',
+    'subtitle',
+    a.subtitle,
+  )
+  const version = field('版本', 'version', a.version)
+  const cover =
+    field('封面地址', 'cover', a.cover) +
+    field('选择封面', 'coverFile', '', 'file', 'accept="image/*"')
+  const download = field('下载地址', 'download', a.download)
+  const blocks = {
+    works:
+      title +
+      two(sub, version) +
+      body('作品介绍') +
+      url('演示地址') +
+      download +
+      cover,
+    blog: title + sub + body('正文') + cover,
+    music:
+      uploadField('选择音频', 'audio/*') +
+      url('或填写音频地址') +
+      title +
+      sub +
+      body('歌词（支持 LRC 时间标记）') +
+      cover,
+    photos:
+      uploadField(
+        a.id ? '替换照片或视频' : '选择照片或视频，可多选',
+        'image/*,video/*',
+      ) +
+      url('或填写单个媒体地址') +
+      title +
+      sub +
+      body('拍摄说明'),
+    links: title + url('网站地址') + sub + body('网站简介'),
+    files:
+      uploadField('选择公开下载文件', '') +
+      url('或填写下载地址') +
+      title +
+      two(sub, version) +
+      body('下载说明'),
+    games:
+      title +
+      two(sub, version) +
+      body('玩法与操作') +
+      (!a.package && a.id !== 'slick' ? url('游戏网址') : '') +
+      cover +
+      download,
+    cinema: title + two(sub, version) + body('观影说明') + cover,
+  }
   modal(
-    a.id ? '编辑内容' : '新建内容',
+    (a.id ? '编辑' : '新建') + types[k],
     htmlForm(
       'content',
       idField(a.id || '') +
-        (a.id
-          ? headline(types[a.type])
-          : select(
-              '内容类型',
-              'type',
-              a.type,
-              page === 'games'
-                ? { games: '游戏' }
-                : Object.fromEntries(
-                    Object.entries(types).filter(([k]) => k !== 'games'),
-                  ),
-            )) +
-        field(
-          '名称 / 标题',
-          'title',
-          a.title,
-          'text',
-          'required maxlength=90',
-        ) +
-        two(
-          field('副标题 / 分类', 'subtitle', a.subtitle),
-          field('版本', 'version', a.version),
-        ) +
-        field(
-          '正文 / 玩法 / 歌词（可用 LRC 时间标记）',
-          'body',
-          a.body,
-          'area',
-        ) +
-        field('封面地址（可粘贴公开文件的分享链接）', 'cover', a.cover) +
-        field(
-          '上传新封面（单独公开）',
-          'coverFile',
-          '',
-          'file',
-          'accept="image/*"',
-        ) +
-        (!a.package && a.id !== 'slick'
-          ? field('链接或媒体地址', 'url', a.url) +
-            field(
-              '上传图片、音频或视频（单独公开）',
-              'mediaFile',
-              '',
-              'file',
-              'accept="image/*,video/*,audio/*"',
-            )
+        '<input type=hidden name=type value="' +
+        k +
+        '">' +
+        blocks[k] +
+        (has('works', 'games')
+          ? tick('featured', !a.unfeatured, '在 B3 精选轮播展示')
           : '') +
-        field('下载地址', 'download', a.download) +
-        tick('featured', !a.unfeatured, '在 B3 精选轮播展示（仅作品和游戏）') +
-        tick('draft', !!a.draft, '保存为草稿，暂不公开') +
+        (k !== 'links'
+          ? '<small>上传的文件和封面会单独公开。私密文件请使用网盘。</small>'
+          : '') +
+        tick('draft', !!a.draft, '保存为草稿，暂不展示条目') +
         '<div class="muted progress"></div>',
-      '保存内容',
+      '保存' + types[k],
     ),
     'wide',
   )
-  const media = $('[name=mediaFile]')
+  writing($('#sheet form'))
+  const media = $('#sheet [name=mediaFile]')
   if (media)
     media.onchange = () => {
       const f = media.files[0]
       if (!f) return
-      const label = $('#sheet [name=title]'),
-        sub = $('#sheet [name=subtitle]'),
-        version = $('#sheet [name=version]')
-      if (!label.value)
-        label.value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ')
-      if (!sub.value) sub.value = (f.type || '文件') + ' · ' + size(f.size)
+      const fields = media.form.elements
+      if (!fields.title.value || fields.title.value === media.dataset.auto)
+        fields.title.value = media.dataset.auto = baseName(f)
       const match = f.name.match(/v\d+(?:\.\d+)+/i)
-      if (match && !version.value) version.value = match[0]
-      const selectType = $('#sheet [name=type]')
-      if (selectType)
-        selectType.value = f.type.startsWith('audio/') ? 'music' : 'photos'
+      if (match && fields.version && !fields.version.value)
+        fields.version.value = match[0]
+      if (k === 'files' && !fields.subtitle.value)
+        fields.subtitle.value = (f.type || '文件') + ' · ' + size(f.size)
+      $('.progress', media.form).textContent =
+        media.files.length +
+        ' 项 · ' +
+        size([...media.files].reduce((s, i) => s + i.size, 0))
     }
+}
+function baseName(f) {
+  return (
+    f.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[-_]/g, ' ')
+      .trim()
+      .slice(0, 90) || f.name.slice(0, 90)
+  )
 }
 function messages() {
   return rows(
@@ -523,60 +640,21 @@ function security() {
   )
 }
 function files() {
-  return rows(
-    two(
-      storage(),
-      stub(
-        htmlForm(
-          'upload',
-          field(
-            '选择文件（单个最多 95 MB）',
-            'files',
-            '',
-            'file',
-            'multiple required',
-          ) +
-            two(
-              field('文件夹', 'folder', '中转'),
-              select('访问权限', 'access', 'private', access),
-            ) +
-            two(
-              field(
-                '提取码',
-                'pin',
-                '',
-                'text',
-                'placeholder="6–32 位字母或数字"',
-              ),
-              select('有效期', 'days', '0', {
-                0: '长期保留',
-                1: '1 天',
-                7: '7 天',
-                30: '30 天',
-              }),
-            ) +
-            tick('compress', false, '上传前将照片压缩为 WebP（最长边 2560）') +
-            '<div class="progress muted"></div>',
-          '开始上传',
-        ),
-      ),
-    ) +
-      stub(
-        headline('文件管理') +
-          field('按文件名或文件夹查找', 'fileQuery') +
-          `<div id="filelist">${fileRows(dash.files, true)}</div>`,
-      ),
-  )
+  return '<div id="disk"></div>'
 }
 export async function admin(k = 'overview') {
+  const here = location.hash
   const auth = await api('auth')
+  if (here !== location.hash) return
   S.admin = auth.admin
   if (!S.admin) {
     authorise(auth.setup)
     return
   }
   page = Object.hasOwn(nav, k) ? k : 'overview'
-  dash = await api('admin/dashboard')
+  const next = await api('admin/dashboard')
+  if (here !== location.hash) return
+  dash = next
   S.files = dash.files
   const c = cfg()
   S.c = merge(c)
@@ -585,13 +663,24 @@ export async function admin(k = 'overview') {
     overview,
     appearance: () => appearance(c),
     profile: () => profile(c),
-    content: () => catalog(c, false),
+    assistant: () =>
+      '<section id="aiSettings" class="box stack">正在加载…</section>',
+    projects: () => catalog(c),
+    content: () => publishCenter(c),
+    ...Object.fromEntries(
+      ['works', 'blog', 'photos', 'links', 'music', 'resources'].map((k) => [
+        k,
+        () => catalog(c),
+      ]),
+    ),
     games: () => catalog(c, true),
+    cinema: () => catalog(c, true),
     messages,
     event: () => events(c.event),
     vault,
     security,
     files,
+    status: () => '<section class="box" id="monitor">正在加载…</section>',
   }
   wrap(
     nav[page],
@@ -599,8 +688,11 @@ export async function admin(k = 'overview') {
       .map(([x, t]) => link('admin/' + x, t, x === page ? 'active' : ''))
       .join('')}</nav>${render[page]()}`,
   )
+  $('.container').classList.add('console')
   const active = $('.adminnav .active')
-  if (active) active.parentNode.scrollLeft = active.offsetLeft - 70
+  if (active)
+    active.parentNode.scrollLeft =
+      window.innerWidth < 1000 ? active.offsetLeft - 70 : 0
   if ($('[name=filterItem]'))
     $('[name=filterItem]').oninput = (e) =>
       $$('[data-item]').forEach(
@@ -611,16 +703,20 @@ export async function admin(k = 'overview') {
             ? ''
             : 'none'),
       )
-  if ($('[name=fileQuery]'))
-    $('[name=fileQuery]').oninput = (e) =>
-      ($('#filelist').innerHTML = fileRows(
-        dash.files.filter((f) =>
-          (f.name + f.folder)
-            .toLowerCase()
-            .includes(e.target.value.toLowerCase()),
-        ),
-        true,
-      ))
+  if (innerWidth < 1000) {
+    const navEl = $('.adminnav')
+    const jump = document.createElement('select')
+    jump.setAttribute('aria-label', '切换后台栏目')
+    for (const [k, n] of Object.entries(nav))
+      jump.add(new Option(n, k, false, k === page))
+    jump.onchange = () => (location.hash = 'admin/' + jump.value)
+    $('.section-title h1').after(jump)
+  }
+  if (page === 'files') $('#disk').replaceWith(drive(dash, true))
+  if (page === 'status') await statusAdmin()
+  if (page === 'assistant') await assistantSettings()
+  if (active && innerWidth >= 1000)
+    active.parentElement.scrollTop = Math.max(0, active.offsetTop - 190)
   for (const parent of $$('.sortable')) {
     let item
     parent.ondragstart = (e) => {
@@ -653,18 +749,42 @@ function inspect(entry) {
       ? '发现外部依赖。隔离环境会拦截外部脚本及网络请求，请随包提供依赖。'
       : '',
     cfg().items.some((x) => x.title.toLowerCase() === a.title.toLowerCase())
-      ? '已存在同名游戏，本次将新增草稿，不覆盖原作。'
+      ? '已存在同名作品，本次将新增草稿，不覆盖原作。'
       : '',
   ].filter(Boolean)
   $('#details').innerHTML = rows(
     `<small>${entryPack.count} 个文件 · ${size(entryPack.blob.size)} · ${esc({ portrait: '竖屏', landscape: '横屏' }[a.orientation] || '自适应')}</small>` +
+      (page === 'cinema'
+        ? '<small>模型 ' +
+          entryPack.index.filter(([path]) =>
+            /\.(gltf|glb|obj|fbx|stl|ply)$/i.test(path),
+          ).length +
+          '　图片与纹理 ' +
+          entryPack.index.filter(([path]) =>
+            /\.(png|jpg|jpeg|ktx2|hdr|webp)$/i.test(path),
+          ).length +
+          '　脚本 ' +
+          entryPack.index.filter(([path]) => /\.m?js$/i.test(path)).length +
+          '</small>'
+        : '') +
       warnings.map((t) => `<p class="warning copy">${esc(t)}</p>`).join('') +
-      field('游戏名称', 'title', a.title, 'text', 'required maxlength=90') +
+      field(
+        page === 'cinema' ? '作品名称' : '游戏名称',
+        'title',
+        a.title,
+        'text',
+        'required maxlength=90',
+      ) +
       two(
         field('简介', 'subtitle', a.subtitle),
         field('版本', 'version', a.version),
       ) +
-      field('玩法说明', 'body', a.body, 'area') +
+      field(
+        page === 'cinema' ? '观看说明' : '玩法说明',
+        'body',
+        a.body,
+        'area',
+      ) +
       (scanUrl
         ? `<img class="filepreview" src="${scanUrl}" alt="识别出的封面">`
         : '<small>未检测到封面，可另选图片。</small>') +
@@ -672,12 +792,13 @@ function inspect(entry) {
       '<div class="progress muted"></div>' +
       save('上传并保存为草稿'),
   )
+  writing($('#sheet form'))
 }
 function importDialog() {
   entryPack = null
   modal(
-    '智能导入游戏',
-    `<form data-form="package" class="stack">${field('HTML 或 ZIP · 自动查找游戏入口', 'packageFile', '', 'file', 'required accept=".html,.htm,.zip"')}<div id="entries"></div><div id="details"></div></form>`,
+    page === 'cinema' ? '导入 3D 网页' : '智能导入游戏',
+    `<form data-form="package" class="stack">${field(page === 'cinema' ? '选择 ZIP 或单个 HTML' : 'HTML 或 ZIP · 自动查找游戏入口', 'packageFile', '', 'file', 'required accept=".html,.htm,.zip"')}<div id="entries"></div><div id="details"></div></form>`,
     'wide',
   )
   $('[name=packageFile]').onchange = async (e) => {
@@ -756,7 +877,13 @@ export async function adminClick(action, id, el) {
       importDialog()
       return
     case 'edit':
-      edit(a || { type: page === 'games' ? 'games' : 'works', draft: true })
+      if (page === 'projects')
+        return projectEditor(a || {}, dash.files, async (item) => {
+          c.items = [item, ...c.items.filter((i) => i.id !== item.id)]
+          await persist(c)
+          await refresh()
+        })
+      edit(a || { type: currentType(), draft: true })
       return
     case 'publish':
       a.draft = !a.draft
@@ -776,7 +903,7 @@ export async function adminClick(action, id, el) {
           )
         : '/slick/'
       modal(
-        '试玩 · ' + a.title,
+        (a.type === 'cinema' ? '预览 · ' : '试玩 · ') + a.title,
         `<iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" src="${esc(src)}"></iframe>`,
         'wide',
       )
@@ -792,7 +919,7 @@ export async function adminClick(action, id, el) {
             field('名称', 'name', f.name, 'text', req) +
             field('文件夹', 'folder', f.folder) +
             select('权限', 'access', f.access, access) +
-            field('新提取码（提取码模式需重填）', 'pin') +
+            field('新提取码（已有提取码可留空保留）', 'pin') +
             btn('deleteFile:' + id, '永久删除', 'danger'),
         ),
       )
@@ -802,8 +929,12 @@ export async function adminClick(action, id, el) {
       if (
         c.items.some(
           (i) =>
-            [i.url, i.cover, i.download].some((s) => s?.includes(id)) ||
-            i.package === id,
+            [
+              i.url,
+              i.cover,
+              i.download,
+              ...(i.attachments || []).map((f) => f.url),
+            ].some((s) => s?.includes(id)) || i.package === id,
         )
       )
         throw Error('文件仍有关联内容，请先解除关联')
@@ -936,13 +1067,13 @@ export async function adminSubmit(form, key, d) {
       const file = d.poster?.size ? d.poster : pack.auto.cover
       const cover = file ? await poster(file) : ''
       const id = await send(pack.blob, {
-        name: d.title + '.esgame',
-        folder: '游戏包',
+        name: d.title + (page === 'cinema' ? '.es3d' : '.esgame'),
+        folder: page === 'cinema' ? '放映厅' : '游戏包',
         access: 'private',
       })
       await api('admin/package', { id, entry: d.entry, index: pack.index })
       c.items.unshift({
-        type: 'games',
+        type: page === 'cinema' ? 'cinema' : 'games',
         id: crypto.randomUUID(),
         title: d.title,
         subtitle: d.subtitle,
@@ -959,6 +1090,41 @@ export async function adminSubmit(form, key, d) {
       break
     }
     case 'content': {
+      const batch = Array.from(form.elements.mediaFile?.files || [])
+      if (
+        batch.some(
+          (f) =>
+            (d.type === 'photos' && !/^(image|video)\//.test(f.type)) ||
+            (d.type === 'music' && !f.type.startsWith('audio/')),
+        )
+      )
+        throw Error('请检查所选文件的类型')
+      if (!d.id && d.type === 'photos' && batch.length > 1) {
+        const items = []
+        for (const f of batch) {
+          const url = fileUrl(
+              await send(f, {
+                folder: d.subtitle.trim() || '相册',
+                access: 'public',
+              }),
+            ),
+            video = f.type.startsWith('video/')
+          items.push({
+            id: crypto.randomUUID(),
+            type: 'photos',
+            title: baseName(f),
+            subtitle: d.subtitle.trim(),
+            body: d.body.trim(),
+            updated: Date.now(),
+            draft: !!d.draft,
+            url,
+            video,
+            cover: video ? '' : url,
+          })
+        }
+        c.items.unshift(...items)
+        break
+      }
       let a = c.items.find((i) => i.id === d.id)
       if (!a) {
         a = { type: d.type, id: crypto.randomUUID() }
@@ -983,7 +1149,12 @@ export async function adminSubmit(form, key, d) {
         )
         a.video = d.mediaFile.type.startsWith('video/')
       }
-      if (a.type === 'photos' && !a.video && !a.cover) a.cover = a.url
+      if (a.type === 'photos') {
+        if (!d.mediaFile?.size && a.url && !a.url.startsWith('/api/file/'))
+          a.video = /\.(mp4|webm)(\?|$)/i.test(a.url)
+        a.cover = a.video ? '' : a.url
+      }
+      if (a.type === 'files' && d.mediaFile?.size) a.url += '?download=1'
       if (
         ['photos', 'links', 'files', 'games', 'music'].includes(a.type) &&
         !a.url &&
@@ -995,13 +1166,6 @@ export async function adminSubmit(form, key, d) {
       a.updated = Date.now()
       break
     }
-    case 'upload':
-      for (let f of form.elements.files.files) {
-        if (d.compress && /^image\/(jpeg|png|webp)$/.test(f.type))
-          f = await compress(f, 2560, 86, 'webp')
-        await send(f, d)
-      }
-      return refresh('上传完成')
     case 'editfile':
       await api('admin/file', d)
       return refresh()

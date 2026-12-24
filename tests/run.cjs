@@ -34,7 +34,9 @@ server.on('exit', (code) => {
 })
 server.stdout.once('data', () => {
   try {
-    for (const script of ['matrix', 'integration']) {
+    for (const script of process.env.UPGRADE_ONLY
+      ? ['upgrade']
+      : ['matrix', 'integration', 'upgrade']) {
       const run = spawnSync(process.execPath, ['tests/' + script + '.cjs'], {
         stdio: 'inherit',
       })

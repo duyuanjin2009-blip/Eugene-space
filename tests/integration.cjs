@@ -322,12 +322,14 @@ const { chromium } = require('playwright'),
     await v.reload()
     await v.frameLocator('.gameframe').getByText('zip-success').waitFor()
     ok('published ZIP playable')
-    await go(p, 'admin/files', '[name=files]')
+    await go(p, 'admin/files', '.disk')
     for (let level of ['public', 'private', 'code']) {
+      await click(p, '[data-drive=upload]')
       await p.setInputFiles('[name=files]', 'public/media/board.webp')
       await choose(p, 'access', level)
       if (level === 'code') await fill(p, 'pin', 'abc123')
-      await submit(p, 'upload')
+      await submit(p, 'driveLocal')
+      await p.waitForSelector('dialog[open]', { state: 'hidden' })
       await wait(300)
       let row = (await request(p, 'admin/dashboard'))[1].files.find(
         (f) => f.name === 'board.webp' && f.access === level,
@@ -349,9 +351,34 @@ const { chromium } = require('playwright'),
         )
       }
     }
-    await go(p, 'admin/content')
+    await click(p, '[data-drive="view:grid"]')
+    await wait(80)
+    ok(
+      'file manager grid view',
+      (await p.getAttribute('#filelist', 'data-view')) === 'grid',
+    )
+    await click(p, '[data-drive="root"]')
+    await p.getByRole('button', { name: '中转', exact: true }).click()
+    await wait(80)
+    ok(
+      'file manager folder filter',
+      (await p.locator('#filelist .fileline').count()) === 3,
+    )
+    await click(p, '[data-drive="cat:image"]')
+    await wait(80)
+    ok(
+      'file manager type filter',
+      (await p.locator('#filelist .fileline').count()) === 4,
+    )
+    await fill(p, 'fileQuery', 'board.webp')
+    ok(
+      'file manager search',
+      (await p.locator('#filelist .fileline').count()) === 3,
+    )
+    await click(p, '[data-drive="cat:all"]')
+    await go(p, 'admin/blog')
     await act(p, 'edit:new')
-    await choose(p, 'type', 'blog')
+
     await fill(p, 'title', 'new post')
     await p.uncheck('[name=draft]')
     await submit(p, 'content')
@@ -388,7 +415,7 @@ const { chromium } = require('playwright'),
         await request(v, 'play/' + uploaded.package + '/' + uploaded.entry)
       )[0] === 403,
     )
-    await go(p, 'admin/content')
+    await go(p, 'admin/music')
     await act(p, 'edit:new')
     await p.setInputFiles('[name=mediaFile]', 'public/media/sunset.mp3')
     ok(
@@ -461,6 +488,7 @@ const { chromium } = require('playwright'),
     ok('QR share poster', fs.statSync(await poster.path()).size > 5000)
     await act(v, 'close')
     await go(p, 'desk', '.deskspace')
+    await act(p, 'restore')
     await act(p, 'max')
     await act(p, 'min')
     await act(p, 'restore')

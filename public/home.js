@@ -104,7 +104,7 @@ export function header(inner = false) {
       ),
     )
     .join('')}${btn('more', '更多' + icon('down'))}</nav>
- <div class="right">${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}</div></header>`
+ <div class="right">${btn('ask', icon('star'), 'aiStar')}${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}</div></header>`
 }
 export const themeButton = () =>
   btn(
@@ -115,8 +115,11 @@ export const themeButton = () =>
   )
 export function foot() {
   return `<nav class="bottom">${['home', 'works', 'tools', 'more']
+    .filter(on)
     .map((k, i) => {
-      const html = icon(k) + ['首页', '作品', '工具', '更多'][i]
+      const html =
+        icon(k) +
+        { home: '首页', works: '作品', tools: '工具', more: '更多' }[k]
       return k === 'more'
         ? btn('more', html)
         : link(k, html, S.page === k ? 'current' : '')
@@ -170,6 +173,7 @@ export function play(delta = 0, exact = false) {
   }
   audio.play().catch(() => toast('音频暂时无法播放'))
   $$('.player').forEach((e) => (e.outerHTML = player()))
+  mini()
 }
 function progress() {
   $$('.seek input').forEach((e) => {
@@ -186,7 +190,26 @@ function progress() {
     e.textContent = active.length ? active.at(-1).replace(/^\[.*?\]/, '') : ''
   })
 }
+function mini() {
+  const a = tracks()[S.track]
+  let bar = $('#miniplayer')
+  if (!a || audio.paused || !on('music')) {
+    bar?.remove()
+    return
+  }
+  if (!bar) {
+    bar = document.createElement('div')
+    bar.id = 'miniplayer'
+    document.body.append(bar)
+  }
+  bar.innerHTML =
+    link('music', art(a) + esc(a.title)) +
+    btn('prev', icon('prev'), '', '上一首') +
+    btn('play', icon('pause'), '', '暂停') +
+    btn('next', icon('next'), '', '下一首')
+}
 export function audioSync() {
+  mini()
   $$('.musicplay').forEach((b) => {
     b.innerHTML = icon(audio.paused ? 'play' : 'pause')
     b.ariaLabel = audio.paused ? '播放' : '暂停'
@@ -201,11 +224,31 @@ document.addEventListener('input', (e) => {
   if (e.target.matches('.seek input') && audio.duration)
     audio.currentTime = (audio.duration * e.target.value) / 1000
 })
+function rowItems(compact = false) {
+  const used = new Set(S.c.cards)
+  const available = S.c.items
+    .filter(
+      (a) =>
+        on(a.type) &&
+        !used.has(a.id) &&
+        ['works', 'cinema', 'games', 'blog', 'photos'].includes(a.type),
+    )
+    .sort((a, b) => Number(!!a.unfeatured) - Number(!!b.unfeatured))
+  return S.c.cards
+    .map((k) =>
+      k === 'player'
+        ? compact
+          ? ''
+          : player()
+        : smallCard(k) || smallCard(available.shift()?.id),
+    )
+    .join('')
+}
 function b1() {
   return (
     header() +
     `<section class="hero">${art('alpine')}${identity('B1')}</section>${shortcuts(S.c.shortcuts)}
- <div class="rowcards">${S.c.cards.map((k) => (k === 'player' ? player() : smallCard(k))).join('')}</div>`
+ <div class="rowcards">${rowItems()}</div>`
   )
 }
 export function clock() {
@@ -240,6 +283,7 @@ function b2() {
     'home',
     'works',
     'games',
+    'cinema',
     'tools',
     'blog',
     'photos',
@@ -249,17 +293,25 @@ function b2() {
     .map((k) => link(k, icon(k) + names[k], k === 'home' ? 'active' : ''))
     .join(
       '',
-    )}</div><div>${on('desk') ? link('desk', icon('desk') + '桌面模式') : ''}${btn('more', icon('admin') + '设置')}</div></aside>
- <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${themeButton()}${link('activity', icon('activity'))}</div>
+    )}</div><div>${on('desk') ? link('desk', icon('desk') + '桌面模式') : ''}${btn('more', icon('more') + '更多')}</div></aside>
+ <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${btn('ask', icon('star'), 'aiStar')}${themeButton()}${link('activity', icon('activity'))}</div>
  <div class="row2"><section class="card hero">${art('alpine')}${identity('B2')}</section>${link('clock', clock(), 'card timebox')}</div>
- <section class="card frequent"><div><b>常用工具</b>${link('tools', '全部工具 ' + icon('arrow'))}</div>${shortcuts(S.c.tools)}</section>
- <div class="rowcards">${S.c.cards.map((k) => (k === 'player' ? (phone.matches ? '' : player()) : smallCard(k))).join('')}</div></div>`
+ <section class="card frequent"><div><b>常用工具</b>${link('tools', '全部工具 ' + icon('arrow'))}</div>${shortcuts(S.c.tools.slice(0, 6))}</section>
+ <div class="rowcards">${rowItems(phone.matches)}</div></div>`
 }
 export function slideshow() {
   const slides = S.c.items.filter(
-    (i) => ['works', 'games'].includes(i.type) && on(i.type) && !i.unfeatured,
+    (i) =>
+      ['works', 'games', 'cinema'].includes(i.type) &&
+      on(i.type) &&
+      !i.unfeatured,
   )
-  if (!slides.length) return `<div class="card feature">${art('alpine')}</div>`
+  if (!slides.length)
+    return link(
+      'about',
+      art('alpine') + '<div class="description"><h2>关于我</h2></div>',
+      'card feature',
+    )
   const a = slides[S.slide % slides.length],
     num = (n) => String(n).padStart(2, '0')
   return `<section class="card feature ${a.art === 'board' ? 'hasboard' : ''}">${art(a)}
@@ -274,12 +326,14 @@ function b3() {
     header() +
     `<div class="gallery"><section class="card hero">${art('alpine')}${identity('B3')}</section>${slideshow()}
  ${shortcuts(S.c.shortcuts.filter((k) => !phone.matches || !['works', 'tools'].includes(k)))}
- ${smallCard('slick')}${smallCard('inkeys')}</div>`
+ ${smallCard('slick') || smallCard(list('games')[0]?.id)}${smallCard('inkeys') || smallCard(list('works')[0]?.id || list('blog')[0]?.id)}</div>`
   )
 }
 export function home(mode) {
   app.className = 'home ' + mode
   app.innerHTML = { B1: b1, B2: b2, B3: b3 }[mode]() + foot()
+  const row = $('.rowcards')
+  if (row) row.style.setProperty('--cards', row.children.length)
   if (mode === 'B2') weather()
   audioSync()
 }

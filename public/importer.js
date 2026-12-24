@@ -41,14 +41,16 @@ export async function scan(file) {
     .filter((k) => /\.html?$/i.test(k))
     .sort((a, b) => a.split('/').length - b.split('/').length)
   const entry =
-    entries.find((k) => /(^|\/)index\.html?$/i.test(k)) || entries[0]
+    entries.find((k) => /(^|\/)index\.html$/i.test(k)) ||
+    entries.find((k) => /(^|\/)index\.htm$/i.test(k)) ||
+    entries[0]
   if (!entry) throw Error('压缩包里没有找到 index.html 或其他 HTML 入口')
   const jsonFile = keys.find((k) =>
     /(^|\/)(game|manifest|package)\.json$/i.test(k),
   )
   let info = {}
   try {
-    if (jsonFile) info = JSON.parse(decode(map.get(jsonFile)))
+    if (jsonFile) info = JSON.parse(decode(map.get(jsonFile))) || {}
   } catch {}
   const index = [],
     parts = []
@@ -95,6 +97,27 @@ export async function scan(file) {
         const path = resolveFile(key, m[1])
         if (path && !map.has(path)) missing.push(path)
         if (/^https?:|^\/\//.test(m[1])) external.push(m[1])
+      }
+    }
+    for (const name of keys.filter((path) => /\.gltf$/i.test(path))) {
+      try {
+        const model = JSON.parse(decode(map.get(name)))
+        for (const resource of [
+          ...(model.buffers || []),
+          ...(model.images || []),
+        ]) {
+          const src = resource.uri
+          if (!src || src.startsWith('data:')) continue
+          if (/^https?:|^\/\//i.test(src)) {
+            external.push(src)
+            continue
+          }
+          const target = resolveFile(name, src)
+          if (target && !map.has(target)) missing.push(target)
+          if (src.startsWith('/')) missing.push('请改成相对路径 ' + src)
+        }
+      } catch {
+        missing.push(name + ' 不是有效的 glTF 文件')
       }
     }
     const title =
