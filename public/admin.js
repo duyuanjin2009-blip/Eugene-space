@@ -217,6 +217,10 @@ function appearance(c) {
           ),
           stub(
             headline('外观和节日') +
+              select('视觉风格（主皮肤）', 'skin', c.skin || 'magazine', {
+                magazine: '独立杂志（新主题 · 默认）',
+                classic: '经典雪山（原版）',
+              }) +
               select('默认主题', 'theme', c.theme, {
                 dark: '深色',
                 day: '浅色',
@@ -1025,14 +1029,33 @@ export async function admin(k = 'overview') {
     parent.ondragend = () => (item = null)
   }
 }
+let coverUrls = []
+function clearCoverUrls() {
+  for (const u of coverUrls) URL.revokeObjectURL(u)
+  coverUrls = []
+}
 function inspect(entry) {
   const a = entryPack.inspect(entry)
   entryPack.auto = a
   if (scanUrl) URL.revokeObjectURL(scanUrl)
+  clearCoverUrls()
   scanUrl = a.cover ? URL.createObjectURL(a.cover) : ''
+  const st = entryPack.fileStats || {}
+  const statsParts = [
+    st.html ? `HTML ${st.html}` : '',
+    st.js ? `脚本 ${st.js}` : '',
+    st.css ? `样式 ${st.css}` : '',
+    st.img ? `图片 ${st.img}` : '',
+    st.audio ? `音频 ${st.audio}` : '',
+    st.model ? `模型 ${st.model}` : '',
+  ].filter(Boolean)
   const warnings = [
     a.missing.length
       ? '缺少本地文件或路径有误：' + a.missing.slice(0, 8).join('、')
+      : '',
+    a.caseMismatch?.length
+      ? '检测到路径大小写不一致（上线后可能加载失败）：' +
+        a.caseMismatch.slice(0, 5).join('、')
       : '',
     a.external.length
       ? '发现外部依赖。隔离环境会拦截外部脚本及网络请求，请随包提供依赖。'
@@ -1041,21 +1064,19 @@ function inspect(entry) {
       ? '已存在同名作品，本次将新增草稿，不覆盖原作。'
       : '',
   ].filter(Boolean)
+  const coverPicker =
+    a.covers?.length > 1
+      ? `<div class="flow" style="gap:8px;flex-wrap:wrap" id="coverChoices">${a.covers
+          .map((c, idx) => {
+            const u = URL.createObjectURL(c.file)
+            coverUrls.push(u)
+            return `<button type="button" class="soft" data-cover-idx="${idx}" title="${esc(c.key)}" style="padding:3px;border-radius:10px;${idx === 0 ? 'outline:2px solid var(--accent,#10c981)' : ''}"><img src="${u}" alt="" style="width:68px;height:44px;object-fit:cover;border-radius:7px;display:block"></button>`
+          })
+          .join('')}</div>`
+      : ''
   $('#details').innerHTML = rows(
-    `<small>${entryPack.count} 个文件 · ${size(entryPack.blob.size)} · ${esc({ portrait: '竖屏', landscape: '横屏' }[a.orientation] || '自适应')}</small>` +
-      (page === 'cinema'
-        ? '<small>模型 ' +
-          entryPack.index.filter(([path]) =>
-            /\.(gltf|glb|obj|fbx|stl|ply)$/i.test(path),
-          ).length +
-          '　图片与纹理 ' +
-          entryPack.index.filter(([path]) =>
-            /\.(png|jpg|jpeg|ktx2|hdr|webp)$/i.test(path),
-          ).length +
-          '　脚本 ' +
-          entryPack.index.filter(([path]) => /\.m?js$/i.test(path)).length +
-          '</small>'
-        : '') +
+    `<small>${entryPack.count} 个文件 · ${size(entryPack.blob.size)} · ${esc({ portrait: '竖屏', landscape: '横屏' }[a.orientation] || '自适应')}${entryPack.skippedCount ? ` · 已自动过滤 ${entryPack.skippedCount} 个冗余文件` : ''}</small>` +
+      (statsParts.length ? `<small>${statsParts.join(' · ')}</small>` : '') +
       warnings.map((t) => `<p class="warning copy">${esc(t)}</p>`).join('') +
       field(
         page === 'cinema' ? '作品名称' : '游戏名称',
@@ -1075,8 +1096,9 @@ function inspect(entry) {
         'area',
       ) +
       (scanUrl
-        ? `<img class="filepreview" src="${scanUrl}" alt="识别出的封面">`
+        ? `<img id="scanPreview" class="filepreview" src="${scanUrl}" alt="识别出的封面">`
         : '<small>未检测到封面，可另选图片。</small>') +
+      coverPicker +
       field(
         '替换封面（随作品发布）',
         'poster',
@@ -1087,11 +1109,27 @@ function inspect(entry) {
       '<div class="progress muted"></div>' +
       save('上传并保存为草稿'),
   )
+  const picker = $('#coverChoices')
+  if (picker) {
+    picker.onclick = (ev) => {
+      const btnEl = ev.target.closest('[data-cover-idx]')
+      if (!btnEl) return
+      const idx = Number(btnEl.dataset.coverIdx)
+      const picked = a.covers[idx]
+      if (!picked) return
+      entryPack.auto.cover = picked.file
+      const prev = $('#scanPreview')
+      if (prev) prev.src = coverUrls[idx]
+      for (const el of $$('[data-cover-idx]', picker))
+        el.style.outline = el === btnEl ? '2px solid var(--accent,#10c981)' : ''
+    }
+  }
   const form = $('#sheet form')
   writing(form)
 }
 function importDialog() {
   entryPack = null
+  clearCoverUrls()
   modal(
     page === 'cinema' ? '导入 3D 网页' : '智能导入游戏',
     `<form data-form="package" class="stack">${field(page === 'cinema' ? '选择 ZIP 或单个 HTML' : 'HTML 或 ZIP · 自动查找游戏入口', 'packageFile', '', 'file', 'required accept=".html,.htm,.zip"')}<div id="entries"></div><div id="details"></div></form>`,
@@ -1103,7 +1141,9 @@ function importDialog() {
     details.textContent = '正在识别文件…'
     $('#entries').innerHTML = ''
     try {
-      const pack = await scan(file)
+      const pack = await scan(file, (msg) => {
+        if (details.isConnected) details.textContent = msg
+      })
       if (e.target.files[0] !== file || !details.isConnected) return
       entryPack = pack
       $('#entries').innerHTML = select(
@@ -1170,6 +1210,7 @@ export async function adminClick(action, id, el) {
         'desktop',
         'mobile',
         'visitor',
+        'skin',
         'theme',
         'holiday',
         'motion',
@@ -1392,6 +1433,7 @@ export async function adminSubmit(form, key, d) {
       for (const k of [
         'desktop',
         'mobile',
+        'skin',
         'theme',
         'accent',
         'glass',
@@ -1423,6 +1465,7 @@ export async function adminSubmit(form, key, d) {
         .map((el) => el.name.slice(5))
       delete localStorage.esHome
       delete localStorage.esTheme
+      delete localStorage.esSkin
       break
     case 'profile':
       for (const k of [

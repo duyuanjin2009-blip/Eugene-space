@@ -170,4 +170,14 @@ void main(){
       requestAnimationFrame(frame)
     }
   </script>
+  <a id="es-corner-logo" href="/" title="返回 Eugene Space" style="position:fixed;left:16px;bottom:16px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 9px;border-radius:999px;background:rgba(13,16,15,0.78);border:1.5px solid rgba(44,229,155,0.45);color:#f2f4f0;text-decoration:none;font-family:system-ui,-apple-system,sans-serif;font-size:13px;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+    <img src="/symbol.svg" alt="" style="width:20px;height:20px;border-radius:5px;display:block;" />
+    <span>Eugene Space</span>
+  </a>
+  <script>
+    if (window.self !== window.top) {
+      var el = document.getElementById('es-corner-logo');
+      if (el) el.style.display = 'none';
+    }
+  </script>
 </html>

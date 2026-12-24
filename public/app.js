@@ -49,15 +49,33 @@ const night = matchMedia('(prefers-color-scheme: dark)')
 function apply() {
   const c = S.c
   const theme = localStorage.esTheme || c.theme
-  document.body.classList.toggle(
-    'day',
-    theme === 'day' || (theme === 'auto' && !night.matches),
-  )
+  const isDay = theme === 'day' || (theme === 'auto' && !night.matches)
+  document.body.classList.toggle('day', isDay)
+  const rawSkin = c.skin || 'magazine'
+  const skin = ['magazine', 'classic'].includes(rawSkin) ? rawSkin : 'magazine'
+  document.body.dataset.skin = skin
   document.body.classList.toggle('motion', !!c.motion)
-  document.documentElement.style.setProperty(
-    '--accent',
-    /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#389bff',
-  )
+  const tc = document.querySelector('meta[name="theme-color"]')
+  if (tc)
+    tc.content =
+      skin === 'magazine'
+        ? isDay
+          ? '#f5f4ef'
+          : '#0d100f'
+        : isDay
+          ? '#edf3fa'
+          : '#070b13'
+  const customAccent =
+    /^#[0-9a-f]{6}$/i.test(c.accent) &&
+    !['#389bff', '#3699ff'].includes(c.accent.toLowerCase())
+  if (skin === 'classic' || customAccent) {
+    document.documentElement.style.setProperty(
+      '--accent',
+      /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#389bff',
+    )
+  } else {
+    document.documentElement.style.removeProperty('--accent')
+  }
   document.documentElement.style.setProperty(
     '--glass',
     Math.max(0.25, Math.min(1, Number(c.glass) / 100)),
@@ -240,11 +258,15 @@ async function click(el) {
         : 'day'
       apply()
       sheet.close()
-      $$('[data-act="theme"]').forEach(
-        (b) =>
-          (b.innerHTML = icon(localStorage.esTheme === 'day' ? 'sun' : 'moon')),
-      )
+      if (S.page === 'home' && document.body.dataset.skin === 'magazine')
+        home(chosen())
+      else
+        $$('[data-act="theme"]').forEach(
+          (b) =>
+            (b.innerHTML = icon(localStorage.esTheme === 'day' ? 'sun' : 'moon')),
+        )
       break
+
     case 'contact':
       if (S.c.mail)
         modal(

@@ -1,28 +1,81 @@
 // Local-only scan. HTML from an upload is never run in the administrator document.
-const decode = (b) => new TextDecoder().decode(b)
+const utf8Fatal = new TextDecoder('utf-8', { fatal: true })
+const utf8Loose = new TextDecoder('utf-8')
+let gbkDecoder
+const decode = (b) => {
+  if (!b) return ''
+  try {
+    return utf8Fatal.decode(b)
+  } catch {
+    try {
+      gbkDecoder ||= new TextDecoder('gb18030')
+      return gbkDecoder.decode(b)
+    } catch {
+      return utf8Loose.decode(b)
+    }
+  }
+}
 const extension = (n) => n.split('.').pop().toLowerCase()
+const isJunk = (name) =>
+  /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX|\.git|node_modules)(\/|$)/i.test(
+    name,
+  ) ||
+  /\.(map|psd|bak|log|tmp)$/i.test(name) ||
+  /\/$/.test(name)
+const stripQuery = (ref) => String(ref || '').split('#')[0].split('?')[0]
+const boilerplateTitle = (t) =>
+  /^(document|untitled|index|game|html5|vite app|react app|webpack app|new page)$/i.test(
+    String(t || '').trim(),
+  )
 export function resolveFile(page, ref) {
-  if (!ref || /^(?:[a-z]+:|\/\/|#)/i.test(ref)) return ''
+  const clean = stripQuery(ref).trim()
+  if (!clean || /^(?:[a-z]+:|\/\/|#)/i.test(clean)) return ''
   try {
     return decodeURIComponent(
-      new URL(ref, 'https://upload.invalid/' + page).pathname.slice(1),
+      new URL(clean, 'https://upload.invalid/' + page).pathname.slice(1),
     )
   } catch {
     return ''
   }
 }
-export async function scan(file) {
+const entryScore = (k) => {
+  const depth = k.split('/').length
+  const base = k.split('/').pop().toLowerCase()
+  let score = depth * 10
+  if (base === 'index.html') score -= 6
+  else if (base === 'index.htm') score -= 4
+  else if (/^(main|game|app|play)\.html?$/i.test(base)) score -= 2
+  if (/(^|\/)(demo|demos|doc|docs|example|examples|test|tests|sample)\//i.test(k))
+    score += 40
+  return score
+}
+const extractReadme = (text) => {
+  if (!text) return ''
+  const lines = text
+    .replace(/```[\s\S]*?```/g, '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^#+\s*/, '').replace(/\*\*|__|`/g, '').trim())
+    .filter((l) => l && !/^[-=]{3,}$/.test(l) && !/^\[!\[/.test(l))
+  return lines.slice(0, 6).join('\n').slice(0, 500)
+}
+export async function scan(file, onProgress) {
   if (!file || !/\.(html?|zip)$/i.test(file.name))
     throw Error('请选择 HTML 或 ZIP')
   if (file.size > 95000000) throw Error('文件超过 95 MB')
-  let map = {},
+  onProgress?.('正在读取文件…')
+  let map = new Map(),
     sum = 0,
-    n = 0
+    n = 0,
+    skippedCount = 0
   if (extension(file.name) === 'zip') {
+    onProgress?.('正在解压并过滤冗余文件…')
     const { unzipSync } = await import('./zip.js')
     const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
       filter: (f) => {
-        if (/(^|\/)(__MACOSX|\.|node_modules)|\/$/i.test(f.name)) return false
+        if (isJunk(f.name)) {
+          if (!f.name.endsWith('/')) skippedCount++
+          return false
+        }
         if (
           /\\|(^|\/)\.\.\/|^\/|[\u0000-\u001f]/.test(f.name) ||
           f.name.length > 400
@@ -36,22 +89,36 @@ export async function scan(file) {
     })
     map = new Map(Object.entries(files))
   } else map = new Map([[file.name, new Uint8Array(await file.arrayBuffer())]])
+  onProgress?.('正在分析入口与资源…')
   const keys = [...map.keys()]
+  const lowerMap = new Map(keys.map((k) => [k.toLowerCase(), k]))
+  const hasFile = (path) => map.has(path) || lowerMap.has(path.toLowerCase())
+  const matchKey = (path) =>
+    map.has(path) ? path : lowerMap.get(String(path || '').toLowerCase()) || ''
   const entries = keys
     .filter((k) => /\.html?$/i.test(k))
-    .sort((a, b) => a.split('/').length - b.split('/').length)
-  const entry =
-    entries.find((k) => /(^|\/)index\.html$/i.test(k)) ||
-    entries.find((k) => /(^|\/)index\.htm$/i.test(k)) ||
-    entries[0]
+    .sort((a, b) => entryScore(a) - entryScore(b) || a.localeCompare(b))
+  const entry = entries[0]
   if (!entry) throw Error('压缩包里没有找到 index.html 或其他 HTML 入口')
-  const jsonFile = keys.find((k) =>
-    /(^|\/)(game|manifest|package)\.json$/i.test(k),
-  )
+  const jsonFile = keys
+    .filter((k) => /(^|\/)(game|manifest|package)\.json$/i.test(k))
+    .sort((a, b) => a.split('/').length - b.split('/').length)[0]
   let info = {}
   try {
     if (jsonFile) info = JSON.parse(decode(map.get(jsonFile))) || {}
   } catch {}
+  const readmeFile = keys
+    .filter((k) => /(^|\/)readme(\.md|\.txt)?$/i.test(k))
+    .sort((a, b) => a.split('/').length - b.split('/').length)[0]
+  const readmeText = readmeFile ? extractReadme(decode(map.get(readmeFile))) : ''
+  const fileStats = {
+    html: keys.filter((p) => /\.html?$/i.test(p)).length,
+    js: keys.filter((p) => /\.m?js$/i.test(p)).length,
+    css: keys.filter((p) => /\.css$/i.test(p)).length,
+    img: keys.filter((p) => /\.(png|jpe?g|webp|avif|gif|ktx2|hdr)$/i.test(p)).length,
+    audio: keys.filter((p) => /\.(mp3|ogg|wav|m4a|flac|webm)$/i.test(p)).length,
+    model: keys.filter((p) => /\.(gltf|glb|obj|fbx|stl|ply)$/i.test(p)).length,
+  }
   const index = [],
     parts = []
   let offset = 0
@@ -61,42 +128,89 @@ export async function scan(file) {
     offset += v.length
   }
   function inspect(page) {
-    const doc = new DOMParser().parseFromString(
-      decode(map.get(page)),
-      'text/html',
-    )
+    const html = decode(map.get(page))
+    const doc = new DOMParser().parseFromString(html, 'text/html')
     const meta = (k) =>
-      doc.querySelector(`meta[name="${k}"],meta[property="${k}"]`)?.content
-    const img =
-      resolveFile(page, meta('og:image') || meta('twitter:image')) ||
-      resolveFile(
-        jsonFile || page,
-        info.cover || info.poster || info.icons?.[0]?.src,
-      )
-    const cover =
-      keys.find((x) => x === img) ||
-      keys.find((x) =>
-        /(^|[\/_-])(poster|cover|thumbnail|banner)\.(jpg|jpeg|webp|png|avif)$/i.test(
-          x,
-        ),
-      )
+      doc.querySelector(`meta[name="${k}"],meta[property="${k}"]`)?.content?.trim() || ''
+    const iconHref =
+      doc.querySelector('link[rel~="icon"],link[rel="apple-touch-icon"]')?.getAttribute('href') || ''
+    const coverRank = (k) => {
+      if (!/\.(jpe?g|webp|png|avif)$/i.test(k)) return -1
+      const sz = map.get(k)?.length || 0
+      if (sz < 2500) return -1
+      let r = 0
+      if (/(^|[\/_-])(poster|cover|thumbnail|thumb|banner|splash|keyart)\./i.test(k)) r += 100
+      else if (/(^|[\/_-])(screenshot|screen|preview|hero|title)\d*\./i.test(k)) r += 60
+      else if (/(^|[\/_-])(icon|logo)\./i.test(k)) r += 25
+      if (/(^|\/)cover\./i.test(k)) r += 30
+      if (/(^|\/)(patch|vendor|third[_-]?party|sdk)\//i.test(k)) r -= 80
+      if (k.split('/').length <= 2) r += 15
+      r += Math.min(20, Math.round(sz / 30000))
+      return r
+    }
+    const preferred = [
+      resolveFile(page, meta('og:image') || meta('twitter:image')),
+      resolveFile(jsonFile || page, info.cover || info.poster || info.icons?.[0]?.src),
+      resolveFile(page, iconHref),
+    ]
+      .map(matchKey)
+      .filter(Boolean)
+    const ranked = keys
+      .map((k) => [k, coverRank(k)])
+      .filter(([, r]) => r >= 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k]) => k)
+    const coverKeys = [...new Set([...preferred, ...ranked])].slice(0, 6)
+    const cover = coverKeys[0] || ''
     const missing = [],
-      external = []
+      external = [],
+      caseMismatch = []
+    const checkLocal = (base, raw) => {
+      if (!raw) return
+      const trimmed = raw.trim()
+      if (!trimmed || /^(data:|blob:|mailto:|tel:|#)/i.test(trimmed)) return
+      if (/^https?:|^\/\//i.test(trimmed)) {
+        external.push(trimmed)
+        return
+      }
+      if (trimmed.startsWith('/')) {
+        missing.push('请改成相对路径 ' + stripQuery(trimmed))
+        return
+      }
+      const key = resolveFile(base, trimmed)
+      if (!key) return
+      if (!map.has(key)) {
+        const hit = lowerMap.get(key.toLowerCase())
+        if (hit) caseMismatch.push(`${key} → ${hit}`)
+        else missing.push(key)
+      }
+    }
     for (const e of doc.querySelectorAll(
       'script[src],link[rel=stylesheet][href],img[src],audio[src],video[src],source[src]',
     )) {
-      const src = e.getAttribute('src') || e.getAttribute('href'),
-        key = resolveFile(page, src)
-      if (/^https?:|^\/\//.test(src)) external.push(src)
-      if (key && !map.has(key)) missing.push(key)
-      if (src?.startsWith('/')) missing.push('请改成相对路径 ' + src)
+      checkLocal(page, e.getAttribute('src') || e.getAttribute('href'))
     }
+    const linkedCss = new Set(
+      [...doc.querySelectorAll('link[rel=stylesheet][href]')]
+        .map((e) => matchKey(resolveFile(page, e.getAttribute('href'))))
+        .filter(Boolean),
+    )
     for (const key of keys.filter((k) => k.toLowerCase().endsWith('.css'))) {
-      const css = decode(map.get(key))
+      if (
+        /(^|\/)(patch|vendor|third[_-]?party|sdk)\//i.test(key) &&
+        !linkedCss.has(key)
+      )
+        continue
+      const css = decode(map.get(key)).replace(/\/\*[\s\S]*?\*\//g, '')
       for (const m of css.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) {
-        const path = resolveFile(key, m[1])
-        if (path && !map.has(path)) missing.push(path)
-        if (/^https?:|^\/\//.test(m[1])) external.push(m[1])
+        checkLocal(key, m[1])
+      }
+    }
+    for (const key of keys.filter((k) => /\.m?js$/i.test(k))) {
+      const js = decode(map.get(key))
+      if (js.length > 400000) continue
+      for (const m of js.matchAll(/\b(?:import|export)\s+(?:[^'"]*?from\s*)?['"](\.\.?\/[^'"]+)['"]/g)) {
+        checkLocal(key, m[1])
       }
     }
     for (const name of keys.filter((path) => /\.gltf$/i.test(path))) {
@@ -106,22 +220,15 @@ export async function scan(file) {
           ...(model.buffers || []),
           ...(model.images || []),
         ]) {
-          const src = resource.uri
-          if (!src || src.startsWith('data:')) continue
-          if (/^https?:|^\/\//i.test(src)) {
-            external.push(src)
-            continue
-          }
-          const target = resolveFile(name, src)
-          if (target && !map.has(target)) missing.push(target)
-          if (src.startsWith('/')) missing.push('请改成相对路径 ' + src)
+          checkLocal(name, resource.uri)
         }
       } catch {
         missing.push(name + ' 不是有效的 glTF 文件')
       }
     }
+    const rawDocTitle = doc.title.trim()
     const title =
-      doc.title.trim() ||
+      (!boilerplateTitle(rawDocTitle) ? rawDocTitle : '') ||
       meta('og:title') ||
       info.title ||
       info.name ||
@@ -143,12 +250,17 @@ export async function scan(file) {
       doc
         .querySelector('[data-instructions],.instructions,#instructions')
         ?.textContent?.trim() ||
+      readmeText ||
       subtitle
     const version =
       info.version ||
       meta('version') ||
       file.name.match(/v\d+(\.\d+)+/i)?.[0] ||
       ''
+    const toFile = (k) =>
+      new File([map.get(k)], k.split('/').pop(), {
+        type: 'image/' + extension(k).replace(/^jpg$/, 'jpeg'),
+      })
     return {
       title: String(title),
       subtitle: String(subtitle),
@@ -156,12 +268,10 @@ export async function scan(file) {
       body: String(body),
       orientation: orient,
       missing: [...new Set(missing)],
-      external,
-      cover: cover
-        ? new File([map.get(cover)], cover.split('/').pop(), {
-            type: 'image/' + extension(cover).replace(/^jpg$/, 'jpeg'),
-          })
-        : null,
+      caseMismatch: [...new Set(caseMismatch)],
+      external: [...new Set(external)],
+      cover: cover ? toFile(cover) : null,
+      covers: coverKeys.map((k) => ({ key: k, file: toFile(k) })),
     }
   }
   return {
@@ -172,6 +282,8 @@ export async function scan(file) {
     inspect,
     blob: new Blob(parts),
     count: map.size,
+    skippedCount,
+    fileStats,
   }
 }
 export async function compress(file, max, quality, format) {
@@ -232,7 +344,15 @@ async function transfer(
         ),
       ).join('.')
     let id = localStorage[key],
-      parts = id ? await api('admin/resume?id=' + id) : null
+      parts = null
+    if (id) {
+      try {
+        parts = await api('admin/resume?id=' + id)
+      } catch {
+        delete localStorage[key]
+        id = ''
+      }
+    }
     if (!parts) {
       id = (
         await api('admin/multipart?' + qs, undefined, {
@@ -248,10 +368,11 @@ async function transfer(
       if (!parts.includes(String(n)))
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
+            const chunk = await file.slice(start, end).arrayBuffer()
             await api('admin/part?id=' + id + '&part=' + n, undefined, {
               method: 'POST',
               headers: { 'X-Space': '1' },
-              body: file.slice(start, end),
+              body: chunk,
             })
             break
           } catch (e) {

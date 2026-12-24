@@ -1330,15 +1330,16 @@ async function route(req, env, ctx) {
       ])
       return json({ id })
     }
+    const expected = Math.min(8388608, info.bytes - (part - 1) * 8388608)
     check(
       Number.isInteger(part) &&
         part > 0 &&
-        part <= Math.ceil(info.bytes / 8388608) &&
-        Number(req.headers.get('content-length')) ===
-          Math.min(8388608, info.bytes - (part - 1) * 8388608),
+        part <= Math.ceil(info.bytes / 8388608),
     )
     if (!info.parts[part]) {
-      info.parts[part] = await obj.uploadPart(part, req.body)
+      const buf = await req.arrayBuffer()
+      check(buf.byteLength === expected, '分片大小不一致，请重试')
+      info.parts[part] = await obj.uploadPart(part, buf)
       await run(
         'UPDATE config SET data=? WHERE id=?',
         JSON.stringify(info),

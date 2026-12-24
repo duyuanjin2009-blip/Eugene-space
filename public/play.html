@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>游戏 · Eugene Space</title>
+    <link rel="icon" href="/symbol.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0d100f" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d100f;
+        color: #f2f4f0;
+        font-family:
+          'Noto Sans SC',
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      #game-frame {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #0d100f;
+      }
+      .site-corner-logo {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 9999;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px 7px 9px;
+        border-radius: 999px;
+        background: rgba(13, 16, 15, 0.78);
+        border: 1.5px solid rgba(44, 229, 155, 0.45);
+        color: #f2f4f0;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        transition:
+          transform 0.16s ease,
+          border-color 0.16s ease,
+          background 0.16s ease;
+      }
+      .site-corner-logo:hover {
+        transform: translateY(-2px);
+        border-color: #2ce59b;
+        background: rgba(13, 16, 15, 0.92);
+      }
+      .site-corner-logo img {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        display: block;
+        flex-shrink: 0;
+      }
+      .state-box {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+      }
+      .state-box[hidden] {
+        display: none;
+      }
+      .state-box p {
+        margin: 0;
+        color: rgba(242, 244, 240, 0.78);
+        font-size: 15px;
+      }
+      .state-box a {
+        color: #0d100f;
+        background: #2ce59b;
+        text-decoration: none;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 999px;
+      }
+      @media (max-width: 640px) {
+        .site-corner-logo {
+          left: max(12px, env(safe-area-inset-left));
+          bottom: max(12px, env(safe-area-inset-bottom));
+          padding: 6px 12px 6px 7px;
+          font-size: 12px;
+        }
+        .site-corner-logo img {
+          width: 20px;
+          height: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      id="game-frame"
+      sandbox="allow-scripts allow-pointer-lock"
+      allow="fullscreen; autoplay"
+      title="游戏"
+    ></iframe>
+    <div class="state-box" id="state-box" hidden>
+      <p id="state-msg">正在加载游戏…</p>
+      <a href="/#games">返回游戏厅</a>
+    </div>
+    <a class="site-corner-logo" id="site-logo" href="/" title="返回主站">
+      <img src="/symbol.svg" alt="" />
+      <span id="site-brand">Eugene Space</span>
+    </a>
+    <script type="module">
+      const params = new URLSearchParams(location.search)
+      const id = params.get('id') || ''
+      const rawSrc = params.get('src') || ''
+      const frame = document.getElementById('game-frame')
+      const stateBox = document.getElementById('state-box')
+      const stateMsg = document.getElementById('state-msg')
+      const brandEl = document.getElementById('site-brand')
+
+      const showErr = (msg) => {
+        frame.hidden = true
+        stateMsg.textContent = msg
+        stateBox.hidden = false
+      }
+      const gamePath = (pkg, entry) =>
+        '/api/play/' +
+        encodeURIComponent(pkg) +
+        '/' +
+        String(entry || 'index.html')
+          .split('/')
+          .map(encodeURIComponent)
+          .join('/')
+
+      try {
+        const res = await fetch('/api/site?lite')
+        const payload = res.ok ? await res.json() : {}
+        const site = payload.data || payload || {}
+        const brand = site.brand || 'Eugene Space'
+        brandEl.textContent = brand
+
+        if (id) {
+          const item = (site.items || []).find(
+            (x) => x.id === id && ['games', 'cinema'].includes(x.type),
+          )
+          if (!item) {
+            if (id === 'slick') {
+              document.title = 'SLICK STEPS · ' + brand
+              frame.src = '/slick/'
+            } else {
+              showErr('未找到该游戏或尚未发布')
+            }
+          } else {
+            document.title = item.title + ' · ' + brand
+            try {
+              localStorage.lastGame = item.id
+            } catch {}
+            fetch('/api/metric', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Space': '1' },
+              body: JSON.stringify({ key: 'game:' + item.id }),
+            }).catch(() => {})
+            if (item.package) {
+              frame.src = gamePath(item.package, item.entry)
+            } else if (item.id === 'slick') {
+              frame.src = '/slick/'
+            } else if (item.id === 'orbit') {
+              frame.src = '/orbit.html'
+            } else if (item.url && /^https?:\/\//i.test(item.url)) {
+              location.replace(item.url)
+            } else {
+              showErr('该游戏暂未配置可玩地址')
+            }
+          }
+        } else if (rawSrc && (/^\/[^/]/.test(rawSrc) || /^https?:\/\//i.test(rawSrc))) {
+          document.title = (params.get('title') || '游戏') + ' · ' + brand
+          frame.src = rawSrc
+        } else {
+          showErr('缺少游戏参数')
+        }
+      } catch {
+        if (id === 'slick') {
+          frame.src = '/slick/'
+        } else {
+          showErr('游戏加载失败，请稍后重试')
+        }
+      }
+    </script>
+  </body>
+</html>

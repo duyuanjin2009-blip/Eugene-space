@@ -354,9 +354,7 @@ export async function showPage(k, id) {
       const u =
         key === 'orbit'
           ? location.origin + '/orbit.html'
-          : location.hostname === 'localhost'
-            ? location.origin + gamePath(film.package, film.entry)
-            : 'https://3d.duyuanjin2009.site/' + film.package + '/'
+          : location.origin + '/play.html?id=' + encodeURIComponent(key)
       el.href = u
       const share = document.createElement('button')
       share.dataset.act = 'shareurl'
@@ -381,9 +379,7 @@ export async function showPage(k, id) {
     const src =
       id === 'orbit'
         ? '/orbit.html'
-        : location.hostname === 'localhost'
-          ? gamePath(a.package, a.entry)
-          : 'https://3d.duyuanjin2009.site/' + a.package + '/'
+        : '/play.html?id=' + encodeURIComponent(id)
     location.replace(src)
     return
   }
@@ -497,7 +493,7 @@ export async function showPage(k, id) {
       const recent = entries.find((e) => e.id === localStorage.lastGame)
       $('#catalog').insertAdjacentHTML(
         'beforebegin',
-        `<div class="flow">${recent ? link('play/' + recent.id, '继续玩 · ' + esc(recent.title), 'primary') : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="link">外链</option></select></div>`,
+        `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">继续玩 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="link">外链</option></select></div>`,
       )
       $('#gameFind').oninput = $('#gameFilter').onchange = () => {
         $('#catalog').innerHTML =
@@ -584,7 +580,7 @@ export async function showPage(k, id) {
     let action =
       a.type === 'games'
         ? a.package || a.id === 'slick'
-          ? link('play/' + a.id, '开始游戏', 'primary')
+          ? `<a class="primary" href="/play.html?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">新窗口开始游戏</a>`
           : external(a.url, '进入游戏')
         : a.type === 'music'
           ? link('music', '音乐空间', 'primary')
@@ -613,9 +609,10 @@ export async function showPage(k, id) {
       a.package && location.hostname !== 'localhost'
         ? 'https://games.duyuanjin2009.site/' + a.package + '/'
         : path
+    const winUrl = '/play.html?id=' + encodeURIComponent(a.id)
     wrap(
       a.title,
-      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
+      `<div class="panel stack" style="align-items:flex-start"><p class="muted copy">${esc(a.body || '点击下方按钮在新窗口全屏启动游戏，左下角保留网站 Logo 可随时返回。')}</p><div class="flow"><a class="primary" href="${esc(winUrl)}" target="_blank" rel="noopener">新窗口全屏启动</a>${link('games', '返回游戏厅', 'soft')}</div></div>`,
       'games',
     )
   } else if (k === 'music') {

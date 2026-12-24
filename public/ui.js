@@ -147,6 +147,7 @@ export const defaultSettings = {
   holiday: 'auto',
   motion: true,
   theme: 'dark',
+  skin: 'magazine',
   shortcuts: ['works', 'games', 'tools', 'blog', 'photos', 'files'],
   tools: ['compress', 'qr', 'convert', 'drop', 'clip', 'memo'],
   cards: ['board', 'slick', 'player'],
