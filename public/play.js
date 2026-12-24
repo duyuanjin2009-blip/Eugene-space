@@ -101,7 +101,7 @@ async function start() {
   frame.addEventListener(
     'load',
     () => {
-      box.hidden = true
+      if ($('#retry').hidden) box.hidden = true
     },
     { once: true },
   )

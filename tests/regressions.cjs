@@ -9,7 +9,7 @@ function check(ok, label) {
 ;(async () => {
   const b = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
-    args: ['--no-sandbox', '--disable-gpu'],
+    args: ['--no-sandbox', '--disable-gpu', '--disable-webgl'],
   })
   try {
     const p = await b.newPage()
@@ -266,6 +266,24 @@ function check(ok, label) {
       (await frame.locator('body').textContent()) === 'probe=1' &&
         !(await p.context().cookies()).some((c) => c.name === 'probe'),
       'sandbox cookie probe stays in memory',
+    )
+    const noGL = await gameDocument(
+      new Response(
+        '<!doctype html><body><canvas></canvas><script>document.querySelector("canvas").getContext("webgl")</script></body>',
+      ),
+    )
+    data.items[0].id = 'graphics'
+    data.items[0].entry = 'dist/graphics.html'
+    await p.route('**/api/play/local/dist/graphics.html', async (r) =>
+      r.fulfill({ body: await noGL.text(), contentType: 'text/html' }),
+    )
+    await p.goto(base + '/play.html?id=graphics')
+    await p.locator('#state-msg').filter({ hasText: 'WebGL' }).waitFor()
+    check(
+      (await p.locator('#retry').isVisible()) &&
+        (await p.evaluate(() => localStorage.lastGame === 'probe')) &&
+        !metrics.includes('game:graphics'),
+      'WebGL unavailable shows retry without recording a play',
     )
     check(!errors.length, 'no uncaught browser errors ' + errors.join(' '))
   } finally {

@@ -606,9 +606,7 @@ export async function showPage(k, id) {
       `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
       'games',
     )
-    monitorGame($('.gameframe'), a, () =>
-      toast('游戏启动超时，请在新窗口中重试'),
-    )
+    monitorGame($('.gameframe'), a, (msg) => toast(msg))
   } else if (k === 'music') {
     wrap(
       names.music,
@@ -825,6 +823,13 @@ export function monitorGame(
   }
   function receiveStatus(event) {
     if (event.source !== frame.contentWindow || event.origin !== 'null') return
+    if (event.data?.spaceGame === 'webgl-unavailable') {
+      cleanup()
+      onTimeout(
+        '浏览器未能启用 WebGL。请开启硬件加速后重试，或用支持 WebGL 的系统浏览器打开。',
+      )
+      return
+    }
     if (event.data?.spaceGame === 'loaded') ready()
     if (event.data?.spaceGame === 'runtime-error')
       onTimeout('游戏运行环境不兼容，请重试或联系站长')

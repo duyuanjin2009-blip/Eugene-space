@@ -236,4 +236,5 @@ PASS standalone score form submission
 PASS standalone game counted once
 PASS legacy play route
 PASS sandbox cookie probe stays in memory
+PASS WebGL unavailable shows retry without recording a play
 PASS no uncaught browser errors

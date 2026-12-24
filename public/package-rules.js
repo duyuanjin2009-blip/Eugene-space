@@ -17,13 +17,31 @@ function sandboxGame() {
     if (window.parent !== window)
       window.parent.postMessage({ spaceGame: state }, '*')
   }
+  // An engine can hide its progress bar even when there is no GPU context.
+  // Ignore detached feature probes and WebGL 2 failures with a WebGL 1 fallback.
+  let failedCanvas
+  window.addEventListener(
+    'webglcontextcreationerror',
+    (event) => {
+      if (event.target instanceof HTMLCanvasElement) failedCanvas = event.target
+    },
+    true,
+  )
+  const loaded = () => {
+    if (failedCanvas?.isConnected && failedCanvas.getClientRects().length) {
+      const probe = document.createElement('canvas')
+      const gl = probe.getContext('webgl') || probe.getContext('webgl2')
+      if (!gl) return notify('webgl-unavailable')
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+    notify('loaded')
+  }
   // Do not expose filenames, private preview tokens or exception strings to the parent.
   window.addEventListener(
     'load',
     () => {
       const progress = document.querySelector('progress')
-      if (!progress || !progress.getClientRects().length)
-        return notify('loaded')
+      if (!progress || !progress.getClientRects().length) return loaded()
       const until = Date.now() + 60000
       const check = setInterval(() => {
         if (
@@ -32,7 +50,7 @@ function sandboxGame() {
           progress.position >= 1
         ) {
           clearInterval(check)
-          notify('loaded')
+          loaded()
         } else if (Date.now() > until) clearInterval(check)
       }, 500)
     },
