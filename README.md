@@ -1,6 +1,6 @@
 # Eugene Space · 个人空间
 
-一个由站主管理的个人主页。访客可以浏览作品、读文章、听音乐、玩游戏和使用工具。站主在同一套后台维护内容，为电脑和手机分别选择首页布局。
+一个由站主管理的个人主页。访客可以浏览作品、读文章、听音乐、玩游戏和使用工具。站主在同一套后台维护内容，为电脑和手机分别选择首页布局。启动时以 SVG 笔画呈现 Eugene Du. 字标，可跳过并适配减少动态效果的系统设置。
 
 [正式网站](https://duyuanjin2009.site/) · [管理后台](https://duyuanjin2009.site/#admin) · [外观设置](https://duyuanjin2009.site/#admin/appearance) · [游戏管理](https://duyuanjin2009.site/#admin/games) · [备用入口](https://eugene-space.duyuanjin2009.workers.dev/)
 

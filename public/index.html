@@ -24,13 +24,30 @@
   </head>
   <body data-skin="magazine">
     <div id="launch" role="status" aria-label="正在打开 Eugene Space">
-      <div>
-        <div class="orbitmark">
-          <i></i><i></i><img src="/symbol.svg" alt="" />
-        </div>
-        <b>Eugene Space</b>
-        <div class="flight"></div>
-      </div>
+      <svg class="launch-logo" viewBox="0 0 1080 456" role="img" aria-label="Eugene Du.">
+        <defs>
+          <linearGradient id="logo-gradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#b4f4ff" />
+            <stop offset=".46" stop-color="#76d7ff" />
+            <stop offset="1" stop-color="#639eff" />
+          </linearGradient>
+          <filter id="logo-glow" x="-180%" y="-180%" width="460%" height="460%">
+            <feGaussianBlur stdDeviation="10" />
+          </filter>
+        </defs>
+        <g class="logo-drawing" transform="translate(83.544 159.388) scale(1.092)" fill="none" stroke="url(#logo-gradient)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <path class="brand-path path-e" pathLength="1" style="--delay:0s;--draw:.68s" d="M63 0H16Q0 0 0 16V84Q0 100 16 100H64M1 49H52" />
+          <path class="brand-path path-u" pathLength="1" style="--delay:.29s;--draw:.64s" d="M0 29V69C0 89 11 101 31 101S66 86 66 66V29M66 66V100" transform="translate(94 0)" />
+          <path class="brand-path path-g" pathLength="1" style="--delay:.53s;--draw:.67s" d="M71 64C71 43.6 56 27 36 27S0 43.6 0 64S15.5 100 36 100S71 84 71 64M71 29V99C71 123 58 137 34 137C21 137 11 133 5 128" transform="translate(189 0)" />
+          <path class="brand-path path-e" pathLength="1" style="--delay:.84s;--draw:.61s" d="M3 63H62Q70 63 69 56C67 39 54 27 35 27S0 43 0 64S15 101 37 101C49 101 58 97 65 91" transform="translate(288 0)" />
+          <path class="brand-path path-n" pathLength="1" style="--delay:1.1s;--draw:.61s" d="M0 29V100M0 62C0 41 15 27 35 27S66 39 66 59V100" transform="translate(386 0)" />
+          <path class="brand-path path-e" pathLength="1" style="--delay:1.35s;--draw:.61s" d="M3 63H62Q70 63 69 56C67 39 54 27 35 27S0 43 0 64S15 101 37 101C49 101 58 97 65 91" transform="translate(480 0)" />
+          <path class="brand-path path-d" pathLength="1" style="--delay:1.68s;--draw:.68s" d="M0 86V14Q0 0 14 0H33C66 0 85 20 85 50S66 100 33 100H14Q0 100 0 86" transform="translate(619 0)" />
+          <path class="brand-path path-u" pathLength="1" style="--delay:1.99s;--draw:.64s" d="M0 29V69C0 89 11 101 31 101S66 86 66 66V29M66 66V100" transform="translate(733 0)" />
+        </g>
+        <circle class="logo-dot-glow" cx="997.6" cy="264.3" r="12" fill="#63f0e1" filter="url(#logo-glow)" />
+        <circle class="logo-dot" cx="997.6" cy="264.3" r="12" fill="#63f0e1" />
+      </svg>
     </div>
     <noscript>请启用 JavaScript。</noscript>
     <div id="app"></div>

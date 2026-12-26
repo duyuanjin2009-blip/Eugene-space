@@ -556,5 +556,5 @@ boot()
     error(e)
   })
   .finally(() =>
-    setTimeout(reveal, short ? 0 : Math.max(0, 850 - performance.now())),
+    setTimeout(reveal, short ? 0 : Math.max(0, 3550 - performance.now())),
   )
