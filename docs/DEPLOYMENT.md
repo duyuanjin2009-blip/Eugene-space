@@ -68,7 +68,7 @@ Turnstile 建立 Managed widget，将正式和备用域名都加入允许主机�
 ## 日常手动更新
 
 1. 执行 `npm ci`、`npm run build`、`node build-manifest.mjs` 和 `npm test`。提交源码及 `manifest.js` 到 GitHub main，核对提交 SHA。生成的 `authlib.js` 仅随主站部署，禁止放入 public。
-2. 先部署资源服务 `eugene-space-showcase`（入口 `showcase.js`），再部署主站 `eugene-space`（入口 `worker.js`，静态目录 `public/`）。两个 Worker 都导入 `./public/package-rules.js`，使用打包工具时将依赖一并打包。通过模块 API 上传时两边都需附带名为 `public/package-rules.js` 的 ES 模块。主站还需带上 `security.js`、`authlib.js`、`system.js` 和 `manifest.js`。主站静态目录保留 package-rules.js给浏览器使用，并应用 `public/_headers` 中的响应头。
+2. 先部署资源服务 `eugene-space-showcase`（入口 `showcase.js`），再部署主站 `eugene-space`（入口 `worker.js`，静态目录 `public/`）。两个 Worker 都导入 `./public/package-rules.js`，使用打包工具时将依赖一并打包。通过模块 API 上传时两边都需附带名为 `public/package-rules.js` 的 ES 模块。主站还需带上 `hub.js`、`security.js`、`authlib.js`、`system.js` 和 `manifest.js`。主站静态目录保留 package-rules.js给浏览器使用，并应用 `public/_headers` 中的响应头。
 3. 核对原有 `DB`、`MEDIA`、`TS_KEY`、`STATUS` 四个绑定和 `TS_SECRET`、`SETUP_HASH`、`PEPPER` 三个 secrets 仍在。确认 Assets 路由仍覆盖 API 与后台路径。
 4. 保留当前 Custom Domain、备用域名和 Cron，不切换到 GitHub 自动部署。
 5. 等待 Cloudflare 部署显示 Active。检查首页、`/api/site`、`/api/auth`、图片、游戏资源、播放器及后台登录。
@@ -122,3 +122,8 @@ Turnstile 建立 Managed widget，将正式和备用域名都加入允许主机�
 - 创建模块 Worker `eugene-space-showcase`，入口 `showcase.js`，只绑定主库 DB 和桶 MEDIA。分别绑定 `pages.duyuanjin2009.site`、`3d.duyuanjin2009.site` 和 `games.duyuanjin2009.site`。主域名不要绑定到此 Worker。迁移站点时统一替换主机校验、域名拼接和分享 URL。
 - 发布前检查子域名冲突。先发布独立运行 Worker，再上传主站全量静态资源和模块，最后更新状态 Worker。原有安装无需清空或重建表。新版本使用 config 记录网页、历史版本、AI 密文、项目详情和分片任务。
 - 更新后首次保存站点会分离大块项目元数据。跨版本回滚前请同时备份 D1 和 R2，旧版本不认识新增素材权限和分离后的数据。管理页导出的 JSON 包含私密数据及网页预览凭据，严禁提交到版本库。
+
+
+### 3.0 数据与回滚
+
+发布前运行 npm run build 生成 public/vendor 和 authlib.js，再运行 node build-manifest.mjs。使用 npm test 运行原有套件和单独的 3.0 测试库。线上保留原有数据库、对象桶、Secrets、路由与触发器。新记录使用现有 config 表，回退到 2.0.4 时保留这些记录，旧版不会显示新增的功能。切勿用测试数据库替换生产数据。上一个正式 Worker 版本为 63beb649-b7f7-4415-a4e8-d1c07701094e。

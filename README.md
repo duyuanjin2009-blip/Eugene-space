@@ -1,12 +1,21 @@
 # Eugene Space · 个人空间
 
-一个由站主管理的个人主页。访客可以浏览作品、读文章、听音乐、玩游戏和使用工具。站主在同一套后台维护内容，为电脑和手机分别选择首页布局。启动时以 SVG 笔画呈现 Eugene Du. 字标，可跳过并适配减少动态效果的系统设置。
+一个由站主管理的个人主页。访客可以浏览作品、读文章、听音乐、玩游戏和使用工具。站主在同一套后台维护内容，为电脑和手机分别选择首页布局。启动时以 Canvas 逐帧绘制，静态模式使用 SVG 呈现 Eugene Du. 字标，可跳过并适配减少动态效果的系统设置。
 
 [正式网站](https://duyuanjin2009.site/) · [管理后台](https://duyuanjin2009.site/#admin) · [外观设置](https://duyuanjin2009.site/#admin/appearance) · [游戏管理](https://duyuanjin2009.site/#admin/games) · [备用入口](https://eugene-space.duyuanjin2009.workers.dev/)
 
 **发布规则**　源码保存在仓库 `duyuanjin2009-blip/Eugene-space` 的 `main` 分支。本站使用 Cloudflare Workers 手动部署，GitHub 提交不会自动更新线上代码。修改站点资料、切换模板、上下架游戏和发布文章只需在后台保存。
 
 ![B1 电脑端实测截图，雪山星空下方排列快捷入口、作品、游戏和播放器](docs/B1-desktop.jpg)
+
+## 3.0.0 使用入口
+
+- [创作台](https://duyuanjin2009.site/#studio)提供多文件编辑、设备预览、版本快照和 ZIP 导出。桌面使用三栏或双栏，手机通过对话、编辑、预览切换。临时对话默认不保存。自动保存只在当前浏览器有效，需要跨设备时请登录后保存到云端。
+- [分享与收件](https://duyuanjin2009.site/#shares)支持文件或目录快照、提取码、有效期和次数上限。每次预览也消耗一次额度。仅预览无法防止截屏或另存。收件默认私有。可建立投票、表单、报名抽取、排行榜和短链。
+- [搜索与偏好](https://duyuanjin2009.site/#preferences)支持简体、繁体和英文，未翻译的内容沿用原文。按 Ctrl+K 或点击放大镜搜索。可调整字标速度、播放频率和重播。
+- [管理中心](https://duyuanjin2009.site/#control)可配置导航、维护提示和定时存储检查。另有[内容管理](https://duyuanjin2009.site/#library)、[翻译管理](https://duyuanjin2009.site/#languages)、[存储分析](https://duyuanjin2009.site/#storage)、[网站诊断](https://duyuanjin2009.site/#diagnose)和[更新日志](https://duyuanjin2009.site/#updates)。
+
+在[助手设置](https://duyuanjin2009.site/#admin/assistant)填写自己的模型服务。未设置时仍能本地编辑和站内搜索。Agent 依次调用模型规划、创作和审阅，每一步都会消耗请求额度。预览检查覆盖前端可观察到的异常，最终发布必须由管理员审核，网页默认为私密。可选服务分别配置 STUDIO_SEARCH、STUDIO_IMAGE、STUDIO_RUNNER、STUDIO_MCP 的 _URL 和 _KEY 两个 Worker 环境变量，其中密钥使用 Secret。未配置时不显示对应操作。远程测试需另接测试服务，MCP 仅调用 search 工具。
 
 ## 新版入口
 

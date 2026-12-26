@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Personal portfolio with four responsive layouts for Cloudflare Workers",
   "scripts": {
-    "test": "node tests/run.cjs && node tests/run.cjs --release",
+    "test": "node tests/run.cjs && node tests/run.cjs --release && node tests/run.cjs --v3",
     "build": "esbuild auth-entry.js --bundle --format=esm --platform=browser --outfile=authlib.js && node bundle.mjs",
     "pretest": "npm run build"
   },
