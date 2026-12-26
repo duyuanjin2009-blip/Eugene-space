@@ -18,7 +18,7 @@ export async function systemInfo({
   )
   const data = {
     sha,
-    version: '3.0.0',
+    version: '3.0.1',
     released: env.RELEASE_DATE,
     cap,
     used: (await one('SELECT COALESCE(sum(bytes),0) n FROM files')).n,

@@ -69,7 +69,7 @@ export async function route(k,id,wrap){
    submit(root,async d=>{await api('v3/report',{...d,token:d['cf-turnstile-response']});root.textContent='谢谢，问题已提交。'})
  }else{
    const items=(k==='timeline'?S.c.items.filter(x=>on(x.type)):list(k)).map(translated).sort((a,b)=>(b.updated||0)-(a.updated||0))
-   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
+   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
     (items.length?`<div class="vgrid">${items.map(x=>link('item/'+x.id,`<small>${esc([names[x.type],x.version,x.updated&&date(x.updated)].filter(Boolean).join(' · '))}</small>${safe(x.cover)?'<img class="vcov" src="'+esc(safe(x.cover))+'" alt="">':''}<h2>${esc(x.title)}</h2><p>${esc(x.subtitle||x.body?.slice(0,100))}</p>${progress(x)}`,'box stack vbox')).join('')}</div>`:k==='updates'?'':'<p class="empty">暂无内容</p>')
  }
 }

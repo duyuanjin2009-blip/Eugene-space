@@ -6,7 +6,7 @@ function storage(key){
  try{const s=window[key];s.setItem('esProbe','1');s.removeItem('esProbe');return s}catch{return {}}
 }
 const localStorage=storage('localStorage'),sessionStorage=storage('sessionStorage')
-let reported=false
+let reported=false,raf,backup
 function record(result){
  if(reported)return
  reported=true
@@ -22,6 +22,9 @@ const speed=Number(localStorage.introSpeed)||1
 function exit(){
  if(!launch.isConnected||done)return
  done=true
+ cancelAnimationFrame(raf)
+ clearTimeout(backup)
+ document.removeEventListener('visibilitychange',visibility)
  launch.classList.add('end')
  setTimeout(()=>launch.remove(),quick?100:520)
 }
@@ -33,7 +36,7 @@ addEventListener('pagehide',e=>{if(!e.persisted&&!done)record('interrupted')},{o
 let draw
 try{
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)throw Error()
-   const w=1080,h=456,d=2,canvas=(n)=>{let cv=document.createElement('canvas');cv.width=w*n;cv.height=h*n;return cv.getContext('2d')},c=canvas(d)
+   const w=1080,h=456,d=Math.min(2,Math.max(1,Math.ceil(Math.min(900,innerWidth)*devicePixelRatio/1080))),canvas=(n)=>{let cv=document.createElement('canvas');cv.width=w*n;cv.height=h*n;return cv.getContext('2d')},c=canvas(d)
    const u='M0 29 V69 C0 89 11 101 31 101 C51 101 66 86 66 66 V29 M66 66 V100'
    const e='M3 63 H62 Q70 63 69 56 C67 39 54 27 35 27 C14 27 0 43 0 64 C0 85 15 101 37 101 C49 101 58 97 65 91'
    const shapes=[
@@ -110,23 +113,40 @@ function fallback(){
  launch.querySelector('svg').style.display=''
  launch.classList.add('still')
 }
-document.addEventListener('visibilitychange',()=>{prev=null})
-function tick(n){
- if(done)return
- if(!document.hidden){
-   if(prev!=null)visible+=Math.min(65,n-prev)
-   prev=n
-   const elapsed=visible*Math.max(.5,Math.min(speed,2))
-   if(!staticOnly&&finished==null)try{draw(elapsed/1000)}catch{fallback()}
-   if(finished==null&&(staticOnly||elapsed>=3220))finished=visible
-   if(finished!=null&&visible-finished>=(staticOnly?450:800)){
-     try{sessionStorage.esLaunched='3';localStorage.lastIntro=today}catch{}
-     record(staticOnly?'static':'complete')
-     window.readyIntro=exit
-     if(loaded)return exit();if(visible>9600){if(navigator.doNotTrack!=='1')fetch('/api/metrics',{method:'POST',headers:{'X-Space':'1','Content-Type':'application/json'},body:JSON.stringify({item:'intro:timeout'})}).catch(()=>{});return exit()}
-   }
- }
- requestAnimationFrame(tick)
+// A throttled browser can deliver fewer than one animation frame per second.
+// Race the frame with a timer, keeping only one outstanding pair. Count
+// foreground time only. The final hold starts AFTER drawing the entire logo.
+function visibility(){
+ cancelAnimationFrame(raf)
+ clearTimeout(backup)
+ prev=null
+ if(!document.hidden)tick()
 }
-requestAnimationFrame(tick)
+function tick(){
+ cancelAnimationFrame(raf)
+ clearTimeout(backup)
+ if(done||document.hidden)return
+ const now=performance.now()
+ if(prev!=null)visible+=Math.max(0,now-prev)
+ prev=now
+ const elapsed=visible*Math.max(.5,Math.min(speed,2))
+ if(finished==null){
+  if(!staticOnly)try{draw(Math.min(3.22,elapsed/1000))}catch{fallback()}
+  if(staticOnly||elapsed>=3220){
+   finished=visible
+   prev=performance.now()
+  }
+ }
+ if(finished!=null&&visible-finished>=(staticOnly?450:800)){
+  if(loaded||visible>=9600){
+   try{sessionStorage.esLaunched='3';localStorage.lastIntro=today}catch{}
+   record(!loaded?'timeout':staticOnly?'static':'complete')
+   return exit()
+  }
+ }
+ if(finished==null)raf=requestAnimationFrame(tick)
+ backup=setTimeout(tick,finished==null?80:40)
+}
+document.addEventListener('visibilitychange',visibility)
+visibility()
 })()

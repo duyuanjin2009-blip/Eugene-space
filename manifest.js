@@ -1,8 +1,8 @@
 export const manifest={
   "auth-entry.js": "6c95d25f6cf6833c19dfdeac6d5c08acda9b9596",
   "hub.js": "07aa64fcf7f2d024b4254e72f3a71bfa9783cc64",
-  "package-lock.json": "f60482049d28d58027cbcea6ceae82be0c7967ea",
-  "package.json": "7f59493c886e5ea06860a67c580e6253625c7bba",
+  "package-lock.json": "24e14977baa0ddf7b3ea128648204e651b640d7d",
+  "package.json": "f00b4ccd3573242f7d471d5fabf743ad4ba3c3d3",
   "public/LICENSE-QR.txt": "37f04a99a766c5fbd6b68981df5f9265baef7c13",
   "public/LICENSE-zip.txt": "e84f0d6caca033c62946025c0237a499459af698",
   "public/_headers": "fd749e7e1cc24ef8a1037615e38c69ddecc3ef4c",
@@ -18,7 +18,7 @@ export const manifest={
   "public/importer.js": "e8fd2feeb4814c792cc0e96f378c461bf24f18ec",
   "public/index.html": "3decd498d328d90c2265745852402e641f6c2ec3",
   "public/inside.css": "e8105c6a0fc9e9dade2f18b98990263a9c87e86f",
-  "public/intro.js": "a7efb5e1b950ac550bd55a614e411e778051b9fe",
+  "public/intro.js": "b7cf32970d36a9c8bc2692d0c878f869b99f0b93",
   "public/languages.js": "c1781907c5dd93f6260549e1f0692c4eb72cea9c",
   "public/magazine.css": "727f9bc8aec7aa3b784383a443c679b4b233098f",
   "public/media/alpine.webp": "0687458251ef4716f0e17fb7bd452b5c0b970892",
@@ -36,7 +36,7 @@ export const manifest={
   "public/play.html": "2c4f398b68199099aa5c1253189236d0cd8fccab",
   "public/play.js": "e947e05cff54268dd9bd3a2347945d31146da13e",
   "public/popups.js": "fc5fc389f25da9d5bee9c387e57b09290628b846",
-  "public/portal.js": "9acb3441363be2f621846db2b58033dc5c235bcb",
+  "public/portal.js": "45c9f6cd422096a2cd8145826698d9e2a58e1455",
   "public/preview3.js": "3eac8df796884af56bcb982008965cf165ef08a4",
   "public/projects.js": "67078068335ddd62883a6ff6a573bc51863f14ed",
   "public/qr.js": "d4237354ebe69533b95e7f42692a42845421f861",
@@ -63,6 +63,6 @@ export const manifest={
   "security.js": "96fccdcc952cc47a9c794c9bb6d5fa59930f0c55",
   "showcase.js": "ed1639c193481f7fd0682728ff41b02d043e7997",
   "status.js": "43c9fe99cd9f1bc114818d715811c42efeb06ea0",
-  "system.js": "383ff3f1303aa5440f8c77bde5d5479ced8d6642",
+  "system.js": "ea909ef004c7553cfea86017f1b362418fcaa6bf",
   "worker.js": "3580a0ae9ef7c89c3192261370ba11d3daa21eea"
 }
