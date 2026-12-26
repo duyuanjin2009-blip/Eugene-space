@@ -23,7 +23,8 @@
 ```bash
 git clone https://github.com/duyuanjin2009-blip/Eugene-space.git
 cd Eugene-space
-npm install
+npm ci
+npm run build
 ```
 
 在 Cloudflare D1 创建目标数据库。在新库的 SQL Console 执行仓库根目录的 `schema.sql`。它建立站点配置、会话、计数、文件索引、留言、活动和成绩等表。已有生产数据库不要删表重建。
@@ -66,14 +67,22 @@ Turnstile 建立 Managed widget，将正式和备用域名都加入允许主机�
 
 ## 日常手动更新
 
-1. 更新 GitHub main，核对准备发布的提交 SHA。
-2. 先部署资源服务 `eugene-space-showcase`（入口 `showcase.js`），再部署主站 `eugene-space`（入口 `worker.js`，静态目录 `public/`）。两个 Worker 都导入 `./public/package-rules.js`，使用打包工具时将依赖一并打包。通过模块 API 上传时两边都需附带名为 `public/package-rules.js` 的 ES 模块。主站静态目录保留该文件给浏览器使用，并应用 `public/_headers` 中的响应头。
+1. 执行 `npm ci`、`npm run build`、`node build-manifest.mjs` 和 `npm test`。提交源码及 `manifest.js` 到 GitHub main，核对提交 SHA。生成的 `authlib.js` 仅随主站部署，禁止放入 public。
+2. 先部署资源服务 `eugene-space-showcase`（入口 `showcase.js`），再部署主站 `eugene-space`（入口 `worker.js`，静态目录 `public/`）。两个 Worker 都导入 `./public/package-rules.js`，使用打包工具时将依赖一并打包。通过模块 API 上传时两边都需附带名为 `public/package-rules.js` 的 ES 模块。主站还需带上 `security.js`、`authlib.js`、`system.js` 和 `manifest.js`。主站静态目录保留 package-rules.js给浏览器使用，并应用 `public/_headers` 中的响应头。
 3. 核对原有 `DB`、`MEDIA`、`TS_KEY`、`STATUS` 四个绑定和 `TS_SECRET`、`SETUP_HASH`、`PEPPER` 三个 secrets 仍在。确认 Assets 路由仍覆盖 API 与后台路径。
 4. 保留当前 Custom Domain、备用域名和 Cron，不切换到 GitHub 自动部署。
 5. 等待 Cloudflare 部署显示 Active。检查首页、`/api/site`、`/api/auth`、图片、游戏资源、播放器及后台登录。
 6. 在后台用小文件做一次上传和下载检查。登记 GitHub 提交 SHA 与 Cloudflare deployment ID。
 
 生产环境必须沿用原 D1 和 R2。若连接空数据库，网站会重新显示首次设置，但原站内容不会自动出现。secret 不会从 GitHub 恢复。
+
+### 2.0.2 绑定与回滚
+
+本次升级复用原有表结构。保留 PEPPER，否则验证器密钥、API 密钥和恢复码可能无法使用。安全中心要求正式域名。更换域名前先验证恢复码和可用备用登录方式，在 security.js 调整域名后重新注册密钥。
+
+- 主站明文变量 RELEASE_SHA、RELEASE_DATE 分别记录实际提交和 ISO 时间。RELEASE_HISTORY 为说明字符串的 JSON 数组。USAGE_SNAPSHOT 为包含 end、A、B、workers 的 JSON 对象，分别记录采样时间、当月标准存储两类操作和 UTC 当日 Worker 请求数。
+- 实时检查可选配置 CF_ACCOUNT_ID 和只读分析 secret CF_READ_TOKEN。缺失时仍可查看本地统计和部署时账户快照。请勿把账户令牌放在前端或仓库里。
+- 若要回退到不支持新认证策略的旧版本，请先限制后台访问。旧版只识别密码，不能继续强制第二因素。记录两个 Worker 的版本，优先向前修复。回退不应覆盖 D1 或 R2。
 
 ## 备份和恢复
 

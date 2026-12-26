@@ -155,7 +155,7 @@ export function projectEditor(a, files, done) {
   )
   modal(
     a.id ? '编辑项目' : '新建项目',
-    `<form id="projectEdit" class="project stack"><section class="box stack">${field('公开 GitHub 仓库（选填）', 'repo', g?.repo, 'text', 'placeholder="owner/repo 或 GitHub 网址"')}<button class="soft" type="button" id="pull">${icon('github')} ${g ? '检查更新' : '拉取项目'}</button><small>仅拉取公开资料。主站代码和部署不会改变。</small><div id="repoPreview"></div></section>
+    `<form id="projectEdit" class="project stack"><section class="box stack">${field('公开 GitHub 仓库（选填）', 'repo', g?.repo, 'text', 'placeholder="owner/repo 或 GitHub 网址"')}<div class="flow"><button class="soft" type="button" id="pull">${icon('github')} ${g ? '检查更新' : '拉取项目'}</button><label class="tick"><input type="checkbox" name="force"> 强制刷新（跳过 10 分钟缓存）</label></div><small>仅拉取公开资料。主站代码和部署不会改变。</small><div id="repoPreview"></div></section>
  ${field('项目名称', 'title', a.title, 'text', 'required maxlength=90')}<div class="split">${select('类型', 'kind', a.kind || '其他', opts(kinds))}${field('系统、架构或适用板型', 'platform', a.platform, 'text', 'placeholder="例如 Windows x64"')}</div>
  ${field('版本（可手填或选择发行版）', 'version', a.version, 'text', 'list="versions"')}<datalist id="versions"></datalist>${field('一句话简介', 'subtitle', a.subtitle)}${field('安装、使用说明和注意事项', 'body', a.body, 'area')}${field('在线演示地址（可选）', 'url', a.url)}
  <div class="stack"><strong>附加下载</strong><small>仅使用已公开文件或 HTTPS 链接。每种系统或型号可单独命名。</small><div id="attachments" class="stack"></div>${select('从网盘选择', 'local', '', { '': '请选择公开文件', ...Object.fromEntries(local.map((f) => [f.id, f.name + ' · ' + size(f.bytes)])) })}<button type="button" class="soft" id="attach">添加其他下载地址</button></div>
@@ -208,7 +208,10 @@ export function projectEditor(a, files, done) {
     v.repo.readOnly = true
     msg.textContent = '正在读取仓库…'
     try {
-      const next = await api('admin/github', { repo: v.repo.value })
+      const next = await api('admin/github', {
+        repo: v.repo.value,
+        force: !!v.force.checked,
+      })
       if (!form.isConnected) return
       if (
         g &&
@@ -219,6 +222,23 @@ export function projectEditor(a, files, done) {
         return
       }
       const old = g
+      const note =
+        (next.cached ? '来自缓存' : '实时拉取') +
+        ' · ' +
+        new Date(next.checked).toLocaleString() +
+        ' ' +
+        (next.warnings || []).join('、')
+      for (const k of ['readme', 'releases', 'rootFiles']) {
+        if (
+          old?.repo === next.repo &&
+          (next.warnings || []).some((w) =>
+            w.includes(
+              { readme: 'README', releases: '发行记录', rootFiles: '目录' }[k],
+            ),
+          )
+        )
+          next[k] = old[k]
+      }
       g = next
       v.repo.value = g.repo
       if (!v.title.value) v.title.value = g.repo.split('/')[1]
@@ -234,6 +254,7 @@ export function projectEditor(a, files, done) {
           (v.version.value || '未设置') +
           '。请核对后保存。'
         : '已读取，请核对分类、版本和附件。'
+      msg.textContent += ' ' + note
     } catch (err) {
       msg.textContent = err.message
     } finally {
@@ -290,5 +311,101 @@ export function projectEditor(a, files, done) {
     } finally {
       b.disabled = false
     }
+  }
+}
+
+export async function githubSettings() {
+  const root = $('#githubSettings')
+  if (!root) return
+  const paint = (s) => {
+    const statusText = s.invalid
+      ? '已保存的 Token 无法解密（可能更换了 PEPPER），请重新保存或清除。'
+      : s.source === 'admin'
+        ? `已保存后台 Token（${s.hint || '已加密'}）${s.updated ? ' · ' + new Date(s.updated).toLocaleString() : ''}。不回显明文，不随 JSON 备份导出。`
+        : s.source === 'env'
+          ? '当前使用 Cloudflare 环境变量 GITHUB_TOKEN。若在下方保存新 Token，将优先使用后台配置。'
+          : '未配置 Token，当前使用共享出口（60 次/小时，易触发 GitHub 限流）。'
+    root.innerHTML = `<div class="spread"><h2>${icon('github')} GitHub 访问令牌</h2><small>${s.invalid ? '需重置' : s.configured ? '已配置 · 可查询实时额度' : '未认证'}</small></div>
+      <p class="muted">${esc(statusText)}</p>
+      <form id="githubTokenForm" class="stack">
+        ${field('只读 GitHub Token（Fine-grained PAT）', 'token', '', 'password', 'autocomplete="new-password" maxlength="300" placeholder="粘贴新的令牌以保存或替换"')}
+        <div class="flow">
+          <button class="primary" type="submit">保存 Token</button>
+          <button class="soft" type="button" id="ghCheck">检查额度</button>
+          ${s.source === 'admin' || s.invalid ? '<button class="danger" type="button" id="ghClear">清除 Token</button>' : ''}
+        </div>
+        <p role="status"></p>
+      </form>
+      <details>
+        <summary>如何申请仅只读公开仓库的 Token</summary>
+        <p class="muted">在 GitHub 打开 Settings → Developer settings → Fine-grained tokens → Generate new token，Repository access 选择 Public repositories (read-only)，不要勾选任何写入权限。仅用于提升拉取配额，站点仍只允许拉取公开仓库。</p>
+      </details>`
+    const form = $('#githubTokenForm', root)
+    const msg = $('[role=status]', form)
+    const setBusy = (on) => $$('button', form).forEach((b) => (b.disabled = on))
+    form.onsubmit = async (e) => {
+      e.preventDefault()
+      const token = form.elements.token.value.trim()
+      if (!token) {
+        msg.textContent = '请输入 GitHub Token'
+        return
+      }
+      setBusy(true)
+      msg.textContent = '正在验证令牌，通过后加密保存…'
+      try {
+        const next = await api('admin/github-config', { token })
+        if (!root.isConnected) return
+        paint(next)
+        toast('GitHub Token 已加密保存')
+      } catch (err) {
+        msg.textContent = err.message
+        setBusy(false)
+      }
+    }
+    $('#ghCheck', root).onclick = async () => {
+      setBusy(true)
+      msg.textContent = '正在检查 GitHub API 配额…'
+      try {
+        const q = await api('admin/github-config', { test: true })
+        if (!root.isConnected) return
+        const resetAt = q.reset
+          ? '，重置时间 ' + new Date(q.reset).toLocaleTimeString()
+          : ''
+        const src =
+          q.source === 'admin'
+            ? '后台 Token'
+            : q.source === 'env'
+              ? '环境变量'
+              : '未认证共享出口'
+        msg.textContent = `当前来源：${src} · 剩余 ${q.remaining ?? '?'} / ${q.limit ?? '?'} 次${resetAt}`
+      } catch (err) {
+        msg.textContent = err.message
+      } finally {
+        setBusy(false)
+      }
+    }
+    const clearBtn = $('#ghClear', root)
+    if (clearBtn)
+      clearBtn.onclick = async () => {
+        if (!confirm('确定清除后台保存的 GitHub Token？')) return
+        setBusy(true)
+        msg.textContent = '正在清除…'
+        try {
+          const next = await api('admin/github-config', { clear: true })
+          if (!root.isConnected) return
+          paint(next)
+          toast('已清除后台 GitHub Token')
+        } catch (err) {
+          msg.textContent = err.message
+          setBusy(false)
+        }
+      }
+  }
+  try {
+    const s = await api('admin/github-config')
+    if (!root.isConnected) return
+    paint(s)
+  } catch (err) {
+    root.innerHTML = `<p class="warning">无法加载 GitHub 设置：${esc(err.message)}</p>`
   }
 }

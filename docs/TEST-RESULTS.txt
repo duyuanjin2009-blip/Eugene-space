@@ -1,4 +1,4 @@
-Eugene Space 2.0.1 | Chromium · Node.js | local test fixtures
+Eugene Space 2.0.2 | Chromium · Node.js | local test fixtures
 
 LAYOUT PASS 88 /88
 PASS visitor cannot access dashboard
@@ -95,7 +95,6 @@ PASS password change invalidates sessions
 PASS login with new password
 PASS logout
 PASS zero uncaught JS errors
-TOTAL 94
 PASS upgrade suite owner login
 PASS thirteen independent publishing destinations
 PASS editor works
@@ -238,3 +237,36 @@ PASS legacy play route
 PASS sandbox cookie probe stays in memory
 PASS WebGL unavailable shows retry without recording a play
 PASS no uncaught browser errors
+PASS fresh admin
+PASS security requires login
+PASS save validated GitHub token
+PASS keep GitHub token after failed validation
+PASS read GitHub quota
+PASS system width 390
+PASS system width 760
+PASS system width 1440
+PASS popups width 390
+PASS popups width 760
+PASS popups width 1440
+PASS security width 390
+PASS security width 760
+PASS security width 1440
+PASS projects width 390
+PASS projects width 760
+PASS projects width 1440
+PASS visitor rich text popup
+PASS visitor once dismissal
+PASS verified passkey
+PASS verified USB key with password
+PASS TOTP enrollment
+PASS reject OTP replay
+PASS recovery issuance
+PASS strict policy
+PASS blocked legacy password
+PASS recovery login
+PASS recovery cannot repeat
+PASS reject incomplete step up
+PASS passkey sign-in and remaining recovery count
+PASS USB key sign-in with password
+PASS password and TOTP sign-in
+PASS 102 MB upload and private index

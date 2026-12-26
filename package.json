@@ -1,17 +1,24 @@
 {
   "name": "eugene-space",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "type": "module",
   "description": "Personal portfolio with four responsive layouts for Cloudflare Workers",
   "scripts": {
-    "test": "node tests/run.cjs"
+    "test": "node tests/run.cjs && node tests/run.cjs --release",
+    "build": "esbuild auth-entry.js --bundle --format=esm --platform=browser --outfile=authlib.js",
+    "pretest": "npm run build"
   },
   "devDependencies": {
-    "playwright": "1.56.1",
-    "fflate": "0.8.2"
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "playwright": "1.56.1"
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "13.3.3",
+    "otpauth": "9.6.0"
   }
 }

@@ -66,42 +66,60 @@ const extractReadme = (text) => {
 export async function scan(file, onProgress) {
   if (!file || !/\.(html?|zip)$/i.test(file.name))
     throw Error('请选择 HTML 或 ZIP')
-  if (file.size > 95000000) throw Error('文件超过 95 MB')
-  onProgress?.('正在读取文件…')
-  let map = new Map(),
-    sum = 0,
-    n = 0,
-    skippedCount = 0
-  const skipped = []
-  if (extension(file.name) === 'zip') {
-    onProgress?.('正在解压并过滤冗余文件…')
-    const { unzipSync } = await import('./zip.js')
-    const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-      filter: (f) => {
-        if (
-          /\\|(^|\/)\.\.\/|^\/|[\u0000-\u001f]/.test(f.name) ||
-          f.name.length > 400
-        )
-          throw Error('压缩包路径不安全')
-        if (excludedPath(f.name)) {
-          if (!f.name.endsWith('/')) {
-            skippedCount++
-            if (skipped.length < 12) skipped.push(f.name)
-          }
-          return false
-        }
-        sum += f.originalSize
-        if (++n > 1200 || sum > 95000000)
-          throw Error('解压后最多 95 MB、1200 个文件')
-        return true
-      },
-    })
-    map = new Map(Object.entries(files))
-  } else {
-    if (excludedPath(file.name)) throw Error('入口文件名不可使用隐藏或保留路径')
-    map = new Map([[file.name, new Uint8Array(await file.arrayBuffer())]])
-  }
+  if (file.size > 300000000) throw Error('压缩包最多 300 MB')
+  if (extension(file.name) !== 'zip')
+    return scanMap(new Map([[file.name, file]]), file, onProgress)
+  const result = await new Promise((resolve, reject) => {
+    const w = new Worker('/unpack.js', { type: 'module' })
+    w.onerror = () => {
+      w.terminate()
+      reject(Error('解压失败，请使用新版浏览器和标准 ZIP'))
+    }
+    w.onmessage = ({ data }) => {
+      if (data.status) return onProgress?.(data.status)
+      w.terminate()
+      if (data.error) reject(Error(data.error))
+      else resolve(data)
+    }
+    w.postMessage(file)
+  })
+  return scanMap(result.map, file, onProgress, result)
+}
+export async function scanMap(
+  input,
+  file = { name: 'site.zip' },
+  onProgress,
+  { skippedCount = 0, skipped = [] } = {},
+) {
   onProgress?.('正在分析入口与资源…')
+  const map = new Map()
+  let bytes = 0,
+    decoded = 0
+  for (let [k, v] of input) {
+    if (excludedPath(k)) {
+      skippedCount++
+      if (skipped.length < 12) skipped.push(k)
+      continue
+    }
+    const n = v.size ?? v.length
+    if (n > 200000000) throw Error('单个资源超过 200 MB：' + k)
+    bytes += n
+    if (map.size >= 5000 || bytes > 500000000)
+      throw Error('解压后最多 500 MB、5000 个文件')
+    if (
+      v instanceof Blob &&
+      /\.(html?|m?js|css|txt|json|gltf|md|svg|webmanifest|glsl|xml|csv)$/i.test(
+        k,
+      ) &&
+      n <= (/\.html?$/i.test(k) ? 12000000 : 2000000) &&
+      decoded + n <= 32000000
+    ) {
+      v = new Uint8Array(await v.arrayBuffer())
+      decoded += n
+    }
+    map.set(k, v)
+  }
+  const textOf = (k) => (map.get(k) instanceof Blob ? '' : decode(map.get(k)))
   const keys = [...map.keys()]
   const lowerMap = new Map(keys.map((k) => [k.toLowerCase(), k]))
   const matchKey = (path) =>
@@ -116,14 +134,12 @@ export async function scan(file, onProgress) {
     .sort((a, b) => a.split('/').length - b.split('/').length)[0]
   let info = {}
   try {
-    if (jsonFile) info = JSON.parse(decode(map.get(jsonFile))) || {}
+    if (jsonFile) info = JSON.parse(textOf(jsonFile)) || {}
   } catch {}
   const readmeFile = keys
     .filter((k) => /(^|\/)readme(\.md|\.txt)?$/i.test(k))
     .sort((a, b) => a.split('/').length - b.split('/').length)[0]
-  const readmeText = readmeFile
-    ? extractReadme(decode(map.get(readmeFile)))
-    : ''
+  const readmeText = readmeFile ? extractReadme(textOf(readmeFile)) : ''
   const fileStats = {
     html: keys.filter((p) => /\.html?$/i.test(p)).length,
     js: keys.filter((p) => /\.m?js$/i.test(p)).length,
@@ -137,12 +153,14 @@ export async function scan(file, onProgress) {
     parts = []
   let offset = 0
   for (const [k, v] of map) {
-    index.push([k, offset, v.length])
+    index.push([k, offset, v.size ?? v.length])
     parts.push(v)
-    offset += v.length
+    offset += v.size ?? v.length
   }
+  if (new Blob([JSON.stringify(index)]).size > 1650000)
+    throw Error('资源路径总长度超限，请缩短目录名')
   function inspect(page) {
-    const html = decode(map.get(page))
+    const html = textOf(page)
     const doc = new DOMParser().parseFromString(html, 'text/html')
     const meta = (k) =>
       doc
@@ -154,7 +172,7 @@ export async function scan(file, onProgress) {
         ?.getAttribute('href') || ''
     const coverRank = (k) => {
       if (!/\.(jpe?g|webp|png|avif)$/i.test(k)) return -1
-      const sz = map.get(k)?.length || 0
+      const sz = map.get(k)?.size || map.get(k)?.length || 0
       if (sz < 2500) return -1
       let r = 0
       if (
@@ -234,13 +252,13 @@ export async function scan(file, onProgress) {
         !linkedCss.has(key)
       )
         continue
-      const css = decode(map.get(key)).replace(/\/\*[\s\S]*?\*\//g, '')
+      const css = textOf(key).replace(/\/\*[\s\S]*?\*\//g, '')
       for (const m of css.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)) {
         checkLocal(key, m[1])
       }
     }
     for (const key of keys.filter((k) => /\.m?js$/i.test(k))) {
-      const js = decode(map.get(key))
+      const js = textOf(key)
       if (js.length > 400000) continue
       for (const m of js.matchAll(
         /\b(?:import|export)\s+(?:[^'"]*?from\s*)?['"](\.\.?\/[^'"]+)['"]/g,
@@ -249,8 +267,9 @@ export async function scan(file, onProgress) {
       }
     }
     for (const name of keys.filter((path) => /\.gltf$/i.test(path))) {
+      if (map.get(name) instanceof Blob) continue
       try {
-        const model = JSON.parse(decode(map.get(name)))
+        const model = JSON.parse(textOf(name))
         for (const resource of [
           ...(model.buffers || []),
           ...(model.images || []),
@@ -326,7 +345,9 @@ export async function scan(file, onProgress) {
     entry,
     index,
     inspect,
-    blob: new Blob(parts),
+    blob: new File(parts, 'bundle.bin', {
+      lastModified: file.lastModified || 1,
+    }),
     count: map.size,
     skippedCount,
     skipped,
@@ -356,6 +377,7 @@ export async function compress(file, max, quality, format) {
   )
 }
 async function transfer(
+  job,
   file,
   {
     folder = '',
@@ -379,14 +401,23 @@ async function transfer(
       days,
       bytes: file.size,
     })
-    const stamp = [qs.toString(), file.lastModified, pin].join('|')
+    const stamp = [qs.toString(), file.lastModified, pin]
+    if (file.name === 'bundle.bin') {
+      for (let start = 0; start < file.size; start += 8388608) {
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          await file.slice(start, start + 8388608).arrayBuffer(),
+        )
+        stamp.push(Array.from(new Uint8Array(digest)).join('.'))
+      }
+    }
     const key =
       'parts:' +
       Array.from(
         new Uint8Array(
           await crypto.subtle.digest(
             'SHA-256',
-            new TextEncoder().encode(stamp),
+            new TextEncoder().encode(stamp.join('|')),
           ),
         ),
       ).join('.')
@@ -414,7 +445,37 @@ async function transfer(
       if (file.lastModified) localStorage[key] = id
       parts = []
     }
+    const controls = document.createElement('div')
+    controls.className = 'transferControls box stack'
+    controls.innerHTML =
+      '<strong></strong><progress max="100"></progress><small></small><div class="flow"><button type="button" class="soft">暂停</button><button type="button" class="danger">取消</button></div>'
+    const host = document.querySelector('dialog[open]') || document.body
+    host.append(controls)
+    job.panel = controls
+    controls.querySelector('strong').textContent = name
+    const [pause, cancel] = controls.querySelectorAll('button')
+    pause.onclick = () => {
+      job.paused = !job.paused
+      pause.textContent = job.paused ? '继续' : '暂停'
+      job.status = job.paused ? '已暂停' : '上传中'
+    }
+    cancel.onclick = () => {
+      job.cancelled = true
+      cancel.disabled = true
+    }
+    const gate = async () => {
+      while (job.paused && !job.cancelled)
+        await new Promise((r) => setTimeout(r, 200))
+      if (job.cancelled) {
+        delete localStorage[key]
+        await api('admin/abort', { id }).catch(() => {})
+        throw Error('已取消上传')
+      }
+    }
+    let sent = 0,
+      started = performance.now()
     for (let start = 0, n = 1; start < file.size; start += 8388608, n++) {
+      await gate()
       const end = Math.min(file.size, start + 8388608)
       if (!parts.includes(String(n)))
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -425,14 +486,28 @@ async function transfer(
               headers: { 'X-Space': '1' },
               body: chunk,
             })
+            sent += end - start
             break
           } catch (e) {
             if (attempt === 2) throw e
             await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
           }
         }
+      const speed = sent / Math.max(0.1, (performance.now() - started) / 1000)
+      controls.querySelector('progress').value = (end * 100) / file.size
+      controls.querySelector('small').textContent =
+        Math.floor((end * 100) / file.size) +
+        '% · ' +
+        (speed
+          ? (speed / 1e6).toFixed(1) +
+            ' MB/s · 预计剩余 ' +
+            Math.ceil((file.size - end) / speed) +
+            ' 秒'
+          : '正在恢复进度')
       update(Math.floor((end * 99) / file.size))
     }
+    await gate()
+    pause.disabled = cancel.disabled = true
     await api('admin/part?id=' + id + '&finish=1', {})
     delete localStorage[key]
     update(100)
@@ -467,7 +542,7 @@ export async function upload(file, opts = {}, update = () => {}) {
   const signal = () => window.dispatchEvent(new Event('transferchange'))
   signal()
   try {
-    const id = await transfer(file, opts, (n) => {
+    const id = await transfer(job, file, opts, (n) => {
       job.pct = n
       update(n)
       signal()
@@ -477,9 +552,32 @@ export async function upload(file, opts = {}, update = () => {}) {
     return id
   } catch (e) {
     job.status = '失败 · ' + e.message
-    job.retry = () => upload(file, opts)
+    if (!job.cancelled && file.name !== 'bundle.bin')
+      job.retry = () => upload(file, opts)
     throw e
   } finally {
+    job.panel?.remove()
+    delete job.panel
     signal()
   }
+}
+
+export async function publishPackage(pack, opts, entry, update) {
+  const { api } = await import('./ui.js')
+  const { used, cap } = await api('admin/space')
+  if (used + pack.blob.size > cap)
+    throw Error(
+      '超过站内 9 GB 限额，剩余 ' + ((cap - used) / 1e6).toFixed(1) + ' MB',
+    )
+  const id = await upload(pack.blob, opts, update)
+  try {
+    await api('admin/package', { id, entry, index: pack.index })
+  } catch (err) {
+    const saved = await api('admin/preview?id=' + id).catch(() => null)
+    if (!saved?.token) {
+      await api('admin/discard', { id }).catch(() => {})
+      throw err
+    }
+  }
+  return id
 }

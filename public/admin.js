@@ -1,4 +1,11 @@
-import { projectEditor } from './projects.js'
+import { publishPackage } from './importer.js'
+import {
+  loginOptions,
+  signIn,
+  securityCenter,
+  proofFields,
+} from './identity.js'
+import { projectEditor, githubSettings } from './projects.js'
 import { assistantSettings, writing } from './assistant.js'
 import { drive } from './drive.js'
 import { statusAdmin } from './monitor.js'
@@ -72,7 +79,9 @@ const nav = {
   vault: '私人工作台',
   assistant: 'AI 设置',
   status: '运行状态',
-  security: '系统',
+  security: '安全中心',
+  system: '版本与用量',
+  popups: '弹窗公告',
 }
 const types = {
   projects: '项目库',
@@ -160,8 +169,8 @@ const privateData = () =>
 function storage() {
   return stub(
     heading('R2 文件空间', link('admin/files', '管理', 'soft')) +
-      `<b class="${dash.used > 8e9 ? 'warning' : ''}">${size(dash.used)} / 9.5 GB</b><div class="bar"><i style="width:${(100 * dash.used) / dash.cap}%"></i></div>
- <p class="muted">${dash.used >= 8e9 ? '已达 8 GB 预警值，请整理文件。' : ''}本月站内读取 ${dash.ops?.find((x) => x.item === 'r2:get')?.n || 0} 次，写入 ${dash.ops?.find((x) => x.item === 'r2:put')?.n || 0} 次。按站内文件合计，到 9.5 GB 停止上传。账单用量和操作次数以 Cloudflare 为准。</p>`,
+      `<b class="${dash.used > 8e9 ? 'warning' : ''}">${size(dash.used)} / 9 GB</b><div class="bar"><i style="width:${(100 * dash.used) / dash.cap}%"></i></div>
+ <p class="muted">${dash.used >= 8e9 ? '已达 8 GB 预警值，请整理文件。' : dash.used >= 7e9 ? '已达 7 GB，请关注剩余容量。' : ''}本月站内读取 ${dash.ops?.find((x) => x.item === 'r2:get')?.n || 0} 次，写入 ${dash.ops?.find((x) => x.item === 'r2:put')?.n || 0} 次。按站内文件合计，到 9 GB 停止上传。账单用量和操作次数以 Cloudflare 为准。</p>`,
   )
 }
 function overview() {
@@ -478,7 +487,9 @@ function catalog(c, games = false) {
                 )
                 .join('') || empty('暂无成绩')),
           )
-        : ''),
+        : page === 'projects'
+          ? '<section id="githubSettings" class="box stack">正在加载 GitHub 设置…</section>'
+          : ''),
   )
 }
 function edit(a) {
@@ -810,7 +821,7 @@ function security() {
     ),
     stub(
       headline('最近 15 次配置与内容快照') +
-        '<div class="stack" id="snapshots"></div>' +
+        '<div class="stack" style="max-height:200px;overflow:auto" id="snapshots"></div>' +
         headline('数据备份') +
         '<p class="muted">导出站点内容、工作台和记录。媒体仅含清单，请单独下载。恢复只替换站点配置、内容和工作台，保留当前留言、统计与文件。</p>' +
         btn('backup', '导出私密备份', 'soft') +
@@ -839,6 +850,7 @@ export async function admin(k = 'overview') {
   S.admin = auth.admin
   if (!S.admin) {
     authorise(auth.setup)
+    if (!auth.setup) loginOptions(auth)
     return
   }
   page = Object.hasOwn(nav, k) ? k : 'overview'
@@ -868,7 +880,12 @@ export async function admin(k = 'overview') {
     messages,
     event: () => events(c.event),
     vault,
-    security,
+    security: () =>
+      '<div class="stack"><div class="stack" id="securityBox"></div>' +
+      security() +
+      '</div>',
+    system: () => '<div id="systemInfo" class="stack"></div>',
+    popups: () => '<div id="popupAdmin" class="stack"></div>',
     files,
     status: () => '<section class="box" id="monitor">正在加载…</section>',
   }
@@ -983,7 +1000,10 @@ export async function admin(k = 'overview') {
   const quick = S.quick
   delete S.quick
   if (page === 'web') await webAdmin(quick === 'web')
+  if (page === 'system') await (await import('./system.js')).systemPanel()
+  if (page === 'popups') await (await import('./popups.js')).popupAdmin()
   if (page === 'security') {
+    securityCenter().catch((e) => toast(e.message))
     const logs = await api('admin/history')
     if ($('#snapshots')) {
       $('#snapshots').innerHTML =
@@ -1025,6 +1045,7 @@ export async function admin(k = 'overview') {
   }
   if (page === 'status') await statusAdmin()
   if (page === 'assistant') await assistantSettings()
+  if (page === 'projects') await githubSettings()
   if (active && innerWidth >= 1000)
     active.parentElement.scrollTop = Math.max(0, active.offsetTop - 190)
   for (const parent of $$('.sortable')) {
@@ -1101,7 +1122,7 @@ function inspect(entry) {
           .join('')}</div>`
       : ''
   $('#details').innerHTML = rows(
-    `<small>${entryPack.count} 个文件 · ${size(entryPack.blob.size)} · ${esc({ portrait: '竖屏', landscape: '横屏' }[a.orientation] || '自适应')}${entryPack.skippedCount ? ` · 已自动过滤 ${entryPack.skippedCount} 个冗余文件` : ''}</small>` +
+    `<small>${entryPack.count} 个文件 · 解压后 ${size(entryPack.blob.size)} · 最大资源 ${size(Math.max(...entryPack.index.map((x) => x[2])))} · ${esc({ portrait: '竖屏', landscape: '横屏' }[a.orientation] || '自适应')}${entryPack.skippedCount ? ` · 已自动过滤 ${entryPack.skippedCount} 个冗余文件` : ''}</small>` +
       (statsParts.length ? `<small>${statsParts.join(' · ')}</small>` : '') +
       warnings.map((t) => `<p class="warning copy">${esc(t)}</p>`).join('') +
       field(
@@ -1158,7 +1179,7 @@ function importDialog() {
   clearCoverUrls()
   modal(
     page === 'cinema' ? '导入 3D 网页' : '智能导入游戏',
-    `<form data-form="package" class="stack">${field(page === 'cinema' ? '选择 ZIP 或单个 HTML' : 'HTML 或 ZIP · 自动查找游戏入口', 'packageFile', '', 'file', 'required accept=".html,.htm,.zip"')}<div id="entries"></div><div id="details"></div></form>`,
+    `<form data-form="package" class="stack">${field(page === 'cinema' ? '选择 ZIP 或单个 HTML' : 'HTML 或 ZIP · 自动查找游戏入口', 'packageFile', '', 'file', 'required accept=".html,.htm,.zip"')}<small>ZIP 最多 300 MB，解压后最多 500 MB、5000 个文件，单个资源最多 200 MB。请在上传期间保留此页面。</small><div id="entries"></div><div id="details"></div></form>`,
     'wide',
   )
   $('[name=packageFile]').onchange = async (e) => {
@@ -1442,7 +1463,7 @@ export async function adminClick(action, id, el) {
 export async function adminSubmit(form, key, d) {
   if (key === 'login') {
     if (d.code && d.password !== d.repeat) throw Error('两次输入的密码不一致')
-    await api('login', d)
+    await signIn(d)
     await admin(S.page === 'vault' ? 'vault' : location.hash.split('/')[1])
     return toast('登录成功')
   }
@@ -1527,12 +1548,16 @@ export async function adminSubmit(form, key, d) {
         throw Error('请重新选择游戏')
       const file = d.poster?.size ? d.poster : pack.auto.cover
       const cover = file ? await poster(file) : ''
-      const id = await send(pack.blob, {
-        name: d.title + (page === 'cinema' ? '.es3d' : '.esgame'),
-        folder: page === 'cinema' ? '放映厅' : '游戏包',
-        access: 'private',
-      })
-      await api('admin/package', { id, entry: d.entry, index: pack.index })
+      const id = await publishPackage(
+        pack,
+        {
+          name: d.title + (page === 'cinema' ? '.es3d' : '.esgame'),
+          folder: page === 'cinema' ? '放映厅' : '游戏包',
+          access: 'private',
+        },
+        d.entry,
+        (n) => progress('正在上传 ' + n + '%'),
+      )
       c.items.unshift({
         type: page === 'cinema' ? 'cinema' : 'games',
         id: crypto.randomUUID(),
@@ -1655,7 +1680,7 @@ export async function adminSubmit(form, key, d) {
       return refresh()
     case 'password':
       if (d.next !== d.repeat) throw Error('两次输入的密码不一致')
-      await api('admin/password', d)
+      await api('admin/password', { ...d, ...proofFields() })
       location.reload()
       return
     case 'restore': {

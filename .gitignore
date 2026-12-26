@@ -8,3 +8,4 @@ test-results/
 *.pem
 *.sqlite
 *Admin.txt
+authlib.js

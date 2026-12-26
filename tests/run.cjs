@@ -34,16 +34,18 @@ server.on('exit', (code) => {
 })
 server.stdout.once('data', () => {
   try {
-    for (const script of process.env.UPGRADE_ONLY
-      ? ['upgrade']
-      : [
-          'matrix',
-          'integration',
-          'upgrade',
-          'studio',
-          'reliability',
-          'regressions',
-        ]) {
+    for (const script of process.argv.includes('--release')
+      ? ['release']
+      : process.env.UPGRADE_ONLY
+        ? ['upgrade']
+        : [
+            'matrix',
+            'integration',
+            'upgrade',
+            'studio',
+            'reliability',
+            'regressions',
+          ]) {
       const run = spawnSync(process.execPath, ['tests/' + script + '.cjs'], {
         stdio: 'inherit',
       })

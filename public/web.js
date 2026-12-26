@@ -1,3 +1,4 @@
+import { scanMap, publishPackage } from './importer.js'
 import {
   $,
   esc,
@@ -188,7 +189,7 @@ export async function webAdmin(create = false) {
     '</h2><div class="flow">' +
     link('web', '网页空间', 'soft') +
     b('new', '＋ 发布网页', 'primary') +
-    '</div></div><small>上传 HTML、ZIP、文件夹或直接编写。网页在独立域名打开。</small>' +
+    '</div></div><small>上传 HTML、ZIP、文件夹或直接编写。网页在独立域名打开。ZIP 最多 300 MB，解压后最多 500 MB、5000 个文件，单个资源最多 200 MB。</small>' +
     items
       .map(
         (x, i) =>
@@ -341,11 +342,14 @@ async function editor(x = {}) {
       .join('')
     el.path.value = name
     code.readOnly =
+      map.get(name) instanceof Blob ||
       !/\.(html?|m?js|css|txt|json|svg|xml|md|glsl|csv|webmanifest)$/i.test(
         name,
       )
     code.value = code.readOnly
-      ? '二进制资源 · ' + map.get(name).length + ' bytes'
+      ? '二进制资源 · ' +
+        (map.get(name).size ?? map.get(name).length) +
+        ' bytes'
       : new TextDecoder().decode(map.get(name))
     $('#webEntry').innerHTML = select(
       '启动文件',
@@ -380,7 +384,7 @@ async function editor(x = {}) {
   el.mode.onchange = access
   access()
   const inspect = async () => {
-    const pack = await scan(zip(map)),
+    const pack = await scanMap(map),
       meta = pack.inspect(entry || pack.entry)
     if (!pack.entries.includes(entry))
       throw Error('该入口文件已被过滤，请重新选择')
@@ -409,34 +413,18 @@ async function editor(x = {}) {
     try {
       const files = [...e.target.files]
       if (!files.length) return
-      if (files.reduce((a, v) => a + v.size, 0) > 95000000)
-        throw Error('上传包最多 95 MB')
-      const skipped = []
-      const pkg =
+      const pack =
         e.target === el.folder
-          ? zip(
+          ? await scanMap(
               new Map(
-                await Promise.all(
-                  files
-                    .filter((v) => {
-                      const path = v.webkitRelativePath
-                        .split('/')
-                        .slice(1)
-                        .join('/')
-                      if (!excludedPath(path)) return true
-                      if (skipped.length < 12) skipped.push(path)
-                      return false
-                    })
-                    .map(async (v) => [
-                      v.webkitRelativePath.split('/').slice(1).join('/'),
-                      new Uint8Array(await v.arrayBuffer()),
-                    ]),
-                ),
+                files.map((v) => [
+                  v.webkitRelativePath.split('/').slice(1).join('/'),
+                  v,
+                ]),
               ),
             )
-          : files[0]
-      const pack = await scan(pkg)
-      excluded = [...skipped, ...pack.skipped]
+          : await scan(files[0], (t) => (status.textContent = t))
+      excluded = pack.skipped
       map = pack.map
       entry = pack.entry
       dirty = true
@@ -460,16 +448,16 @@ async function editor(x = {}) {
       return
     let pkg = x.pkg
     if (dirty || test) {
-      pkg = await upload(
-        pack.blob,
+      pkg = await publishPackage(
+        pack,
         {
           folder: '网页包',
           name: (el.slug.value || 'preview') + '.esweb',
           days: test ? 1 : 0,
         },
+        entry,
         (n) => (status.textContent = '上传中 ' + n + '%'),
       )
-      await api('admin/package', { id: pkg, index: pack.index, entry })
     }
     if (test) {
       const { token } = await api('admin/preview?id=' + pkg)

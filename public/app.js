@@ -189,6 +189,7 @@ async function boot() {
       { signal: AbortSignal.timeout(9000) },
     )
     if (first) sessionStorage.visited = '1'
+    S.popups = data.popups
     S.ai = data.ai
     S.vision = data.vision
     S.admin = data.admin
@@ -202,6 +203,7 @@ async function boot() {
   document.body.classList.toggle('aiOffline', !S.ai)
   apply()
   await render()
+  if (S.popups?.length) (await import('./popups.js')).announcements(S.popups)
 }
 async function share(href = location.href, title = S.c.name) {
   modal(

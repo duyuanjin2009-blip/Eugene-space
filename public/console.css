@@ -1,0 +1,189 @@
+.secgrid,
+.usagegrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+:is(#securityBox, #popupAdmin, #systemInfo, .secgrid, .usagegrid)
+  :is(.box, small, p, div, span, form, label) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(#securityBox, #popupAdmin, #systemInfo) {
+  margin-block: 16px;
+  min-width: 0;
+}
+:is(#securityBox, #popupAdmin, #systemInfo) progress,
+.transferControls progress {
+  width: 100%;
+  accent-color: #159e82;
+}
+#securityBox h2,
+#popupAdmin h2,
+#systemInfo h2 {
+  font-size: 1.18rem;
+  margin: 0;
+}
+dialog.secretSheet:not([open]) {
+  display: none;
+}
+dialog.secretSheet {
+  margin: auto;
+  color: var(--text);
+  width: min(92vw, 440px);
+  max-height: 85dvh;
+  overflow: auto;
+}
+.secretSheet pre {
+  font-size: 16px;
+  user-select: all;
+}
+.transferControls {
+  position: fixed;
+  z-index: 900;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: 16px;
+  width: min(340px, 92vw);
+  background: #172337 !important;
+  color: white;
+  box-shadow: 0 6px 32px #0005;
+  overflow-wrap: anywhere;
+}
+.transferControls button {
+  color: white;
+}
+[hidden] {
+  display: none !important;
+}
+#securityBox .tick {
+  min-height: 40px;
+}
+#securityBox details {
+  max-height: 360px;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  :is(#securityBox, #popupAdmin, #systemInfo) :is(input, select, textarea) {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .transferControls {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: 4vw;
+  }
+}
+.newsLayer {
+  position: fixed;
+  inset: 0;
+  background: #07132988;
+  display: grid;
+  place-items: center;
+  z-index: 800;
+  padding: 16px;
+  backdrop-filter: blur(6px);
+}
+.newsCard {
+  background: #172133;
+  color: #f4f6fd;
+  border: 1px solid #8495b955;
+  border-radius: 22px;
+  max-height: 82dvh;
+  width: min(100%, 480px);
+  overflow: auto;
+  box-shadow: 0 18px 60px #0002;
+  overflow-wrap: anywhere;
+}
+body.day .newsCard {
+  background: #fff;
+  color: #151e2b;
+}
+.newsCard img {
+  width: 100%;
+  max-height: 42dvh;
+  object-fit: contain;
+  display: block;
+}
+.popCopy {
+  padding: 22px;
+}
+.popCopy h2 {
+  margin: 8px 0 16px;
+  letter-spacing: -0.02em;
+  font-size: 1.35rem;
+}
+.popCopy small {
+  color: #46bbaa;
+  font-weight: bold;
+}
+.popText {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.popHead {
+  font-size: 1.15em;
+}
+.popActions {
+  padding: 0 20px 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.popActions select {
+  width: auto;
+  max-width: 100%;
+  margin-right: auto;
+  font-size: 13px;
+}
+.newsLayer:is(.banner, .float) {
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.newsLayer .newsCard {
+  pointer-events: auto;
+}
+.newsLayer.banner {
+  align-items: start;
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.banner .newsCard,
+.newsCard.banner {
+  width: min(100%, 1020px);
+  max-height: 40dvh;
+}
+.newsLayer.float {
+  place-items: end end;
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+.float .newsCard,
+.newsCard.float {
+  width: min(100%, 390px);
+  max-height: 58dvh;
+}
+.noticeSample {
+  position: sticky;
+  top: 80px;
+}
+#mock.narrow {
+  max-width: 300px;
+  margin: auto;
+}
+@media (max-width: 760px) {
+  .noticeSample {
+    position: static;
+  }
+  .newsLayer.float {
+    padding: 0;
+  }
+  .float .newsCard {
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .popActions select {
+    font-size: 16px;
+    width: 100%;
+  }
+}

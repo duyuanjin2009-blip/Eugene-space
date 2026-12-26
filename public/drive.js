@@ -151,7 +151,7 @@ export function drive(data, manage = false) {
   const cats = Object.keys(groups).filter(
     (k) => manage || !['shared', 'trash'].includes(k),
   )
-  root.innerHTML = `<aside><div class="dbrand">${icon('cloud')}${manage ? '我的云盘' : '公开资源'}</div>${cats.map((k) => b('cat:' + k, icon(groups[k][0]) + (!manage && k === 'all' ? '文件目录' : groups[k][1]), groups[k][1])).join('')}${manage ? `${b('transfers', icon('upload') + '传输中心', '传输中心')}<div class="capacity"><b>${size(data.used)}</b> / 9.5 GB<div class="bar"><i style="width:${(100 * data.used) / data.cap}%"></i></div>${data.used >= 8e9 ? '空间即将用满' : '已用 ' + ((100 * data.used) / data.cap).toFixed(1) + '%'}</div>` : ''}</aside>
+  root.innerHTML = `<aside><div class="dbrand">${icon('cloud')}${manage ? '我的云盘' : '公开资源'}</div>${cats.map((k) => b('cat:' + k, icon(groups[k][0]) + (!manage && k === 'all' ? '文件目录' : groups[k][1]), groups[k][1])).join('')}${manage ? `${b('transfers', icon('upload') + '传输中心', '传输中心')}<div class="capacity"><b>${size(data.used)}</b> / 9 GB<div class="bar"><i style="width:${(100 * data.used) / data.cap}%"></i></div>${data.used >= 8e9 ? '空间即将用满' : data.used >= 7e9 ? '已达 7 GB 提醒线' : '已用 ' + ((100 * data.used) / data.cap).toFixed(1) + '%'}</div>` : ''}</aside>
  <div class="diskmain"><div class="dtop">${manage ? b('upload', icon('upload') + '上传', '上传文件', 'primary') + b('new', icon('folderPlus') + '新建文件夹', '新建文件夹', 'soft') : link('drop', icon('files') + '提取文件', 'primary') + (S.admin ? link('admin/files', '我的云盘', 'soft') : '')}${b('log', icon('time') + '下载记录', '下载记录', 'logbtn')}<label>${icon('search')}<input type="search" placeholder="搜索文件或文件夹" name="fileQuery" value="${esc(st.query)}"></label></div>
  ${manage && undo.length ? b('undo', '撤销上次整理', '撤销上次整理', 'soft') : ''}<div class="dpath"><div id="trail"></div><select aria-label="排序"><option value="new">最新上传</option><option value="name">名称排序</option><option value="big">体积从大到小</option><option value="popular">下载最多</option></select>${['list', 'grid'].map((v, i) => b('view:' + v, icon(v), i ? '网格' : '列表')).join('')}</div>
  <div id="dirs"></div><div id="batch"></div><div id="filelist"></div><div class="dpager flow"></div></div>${manage ? b('upload', icon('upload'), '快速上传', 'floatUpload') : ''}`
@@ -405,7 +405,7 @@ export function drive(data, manage = false) {
   function startUpload(dropped) {
     const f = form(
       '上传文件',
-      `<label class="dropzone">${icon('upload')}选择文件 · 支持多选<input type="file" name="files" multiple required></label><small>最大 2 GB · 超过 16 MiB 自动分片，1 小时内重选同一文件与相同设置可续传</small>` +
+      `<label class="dropzone">${icon('upload')}选择文件 · 支持多选<input type="file" name="files" multiple required></label><small>最大 2 GB · 超过 16 MiB 自动分片，12 小时内重选同一文件与相同设置可续传</small>` +
         destination() +
         select('访问权限', 'access', 'private', {
           private: '仅自己',

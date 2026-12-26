@@ -48,6 +48,11 @@ global.fetch = async (url, opts) => {
       headers: { 'Content-Type': 'text/event-stream' },
     })
   }
+  if (url === 'https://api.github.com/rate_limit') {
+    return opts.headers.Authorization?.includes('invalid')
+      ? new Response('', { status: 401 })
+      : Response.json({ resources: { core: { limit: 5000, remaining: 4500 } } })
+  }
   if (url.startsWith('https://api.github.com/repos/')) {
     const path = url.split('/').slice(4).join('/')
     if (path === 'sample/Empty')

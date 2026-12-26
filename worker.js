@@ -1,6 +1,8 @@
+import { identity } from './security.js'
+import { systemInfo } from './system.js'
 import { excludedPath, gameDocument } from './public/package-rules.js'
 // Eugene Space — HTTPS API for a single-owner personal site.
-const cap = 9_500_000_000
+const cap = 9_000_000_000
 const shortLife = 6 * 3600
 const uuid = () => crypto.randomUUID()
 const enc = new TextEncoder()
@@ -314,7 +316,86 @@ async function modelStream(env, cfg, messages, run) {
   throw Error('No available provider')
 }
 
-async function github(raw) {
+const githubHeaders = (token) => ({
+  'User-Agent': 'Eugene-Space-Project-Library',
+  Accept: 'application/vnd.github+json',
+  'X-GitHub-Api-Version': '2022-11-28',
+  ...(token ? { Authorization: 'Bearer ' + token } : {}),
+})
+function githubResetText(r) {
+  const retry = Number(r.headers.get('retry-after'))
+  if (Number.isFinite(retry) && retry > 0)
+    return (
+      '，约 ' +
+      (retry >= 90
+        ? Math.ceil(retry / 60) + ' 分钟'
+        : Math.ceil(retry) + ' 秒') +
+      '后恢复'
+    )
+  const reset = Number(r.headers.get('x-ratelimit-reset'))
+  if (Number.isFinite(reset) && reset > 0) {
+    const hhmm = new Date(reset * 1000 + 28800000).toISOString().slice(11, 16)
+    return '，预计北京时间 ' + hhmm + ' 恢复'
+  }
+  return ''
+}
+async function githubToken(env, get) {
+  const saved = (await get('github')).data
+  if (saved?.token) {
+    try {
+      const token = await protect(env, saved.token, true)
+      return {
+        token,
+        source: 'admin',
+        hint: saved.hint || '',
+        updated: saved.updated || null,
+        invalid: false,
+      }
+    } catch {
+      return {
+        token: '',
+        source: 'admin',
+        hint: saved.hint || '',
+        updated: saved.updated || null,
+        invalid: true,
+      }
+    }
+  }
+  if (env.GITHUB_TOKEN)
+    return {
+      token: env.GITHUB_TOKEN,
+      source: 'env',
+      hint: '',
+      updated: null,
+      invalid: false,
+    }
+  return { token: '', source: 'none', hint: '', updated: null, invalid: false }
+}
+async function githubQuota(token, source) {
+  const r = await fetch('https://api.github.com/rate_limit', {
+    redirect: 'error',
+    headers: githubHeaders(token),
+    signal: AbortSignal.timeout(10000),
+  })
+  check(
+    r.status !== 401,
+    'GitHub Token 无效或已过期，请在项目库设置中更新或清除',
+    422,
+  )
+  check(r.ok, '无法读取 GitHub 配额，请稍后再试', 422)
+  const body = await r.json()
+  const core = body?.resources?.core || body?.rate || {}
+  return {
+    ok: true,
+    source,
+    limit: core.limit ?? null,
+    remaining: core.remaining ?? null,
+    used: core.used ?? null,
+    reset: core.reset ? core.reset * 1000 : null,
+  }
+}
+async function github(raw, opts = {}) {
+  const { token = '', force = false, cache = null, ctx = null } = opts
   const repo = clean(raw, 220)
     .replace(/^https:\/\/github\.com\//i, '')
     .replace(/\/$/, '')
@@ -324,23 +405,46 @@ async function github(raw) {
       !/^\.{1,2}$/.test(repo.split('/')[1]),
     '请输入 owner/repo 或 GitHub 仓库首页地址',
   )
+  const cacheKey = new Request(
+    'https://duyuanjin2009.site/_internal/repo/' + repo.toLowerCase(),
+  )
+  if (!force && cache) {
+    try {
+      const hit = await cache.match(cacheKey)
+      if (hit) return { data: await hit.json(), cached: true }
+    } catch {}
+  }
   async function read(path, optional = false) {
     const r = await fetch('https://api.github.com/repos/' + repo + path, {
       redirect: 'error',
-      headers: {
-        'User-Agent': 'Eugene-Space-Project-Library',
-        Accept: 'application/vnd.github+json',
-      },
+      headers: githubHeaders(token),
       signal: AbortSignal.timeout(12000),
     })
     if (optional && r.status === 404) return null
+    if (r.status === 401)
+      check(false, 'GitHub Token 无效或已过期，请在项目库设置中更新或清除', 422)
+    if (r.status === 403 || r.status === 429) {
+      const remaining = r.headers.get('x-ratelimit-remaining')
+      const resetText = githubResetText(r)
+      check(
+        false,
+        remaining === '0'
+          ? 'GitHub API 额度已用完（' +
+              (token ? '当前 Token' : '未配置 Token，共享出口 60 次/小时') +
+              '）' +
+              resetText +
+              (token ? '' : '，建议在项目库配置只读 Token')
+          : 'GitHub 暂时限流' +
+              resetText +
+              (token ? '，请稍后再拉取' : '，建议在项目库配置只读 Token'),
+        422,
+      )
+    }
     check(
       r.ok,
       r.status === 404
         ? '找不到公开仓库，请检查名称和可见性'
-        : r.status === 403 || r.status === 429
-          ? 'GitHub 暂时限流，请稍后再拉取'
-          : 'GitHub 暂不可用，请稍后重试',
+        : 'GitHub 暂不可用，请稍后重试',
       422,
     )
     return r.json()
@@ -350,10 +454,19 @@ async function github(raw) {
     !meta.private && meta.full_name?.toLowerCase() === repo.toLowerCase(),
     '仅支持公开仓库',
   )
+  const warnings = []
+  const extra = async (path, label) => {
+    try {
+      return await read(path, true)
+    } catch (e) {
+      warnings.push(label + '暂不可用')
+      return null
+    }
+  }
   const [file, versions, root] = await Promise.all([
-    read('/readme', true),
-    read('/releases?per_page=8', true),
-    read('/contents', true),
+    extra('/readme', 'README'),
+    extra('/releases?per_page=8', '发行记录'),
+    extra('/contents', '目录'),
   ])
   let readme = ''
   if (file?.encoding === 'base64' && file.content)
@@ -381,7 +494,7 @@ async function github(raw) {
       })),
     }))
   const rootFiles = (root || []).slice(0, 100).map((x) => clean(x.name, 90))
-  return {
+  const data = {
     repo: meta.full_name,
     description: clean(meta.description, 500),
     language: meta.language,
@@ -394,7 +507,26 @@ async function github(raw) {
     rootFiles,
     pushed: meta.pushed_at,
     checked: Date.now(),
+    warnings,
   }
+  if (cache && !warnings.length) {
+    const put = Promise.resolve()
+      .then(() =>
+        cache.put(
+          cacheKey,
+          new Response(JSON.stringify(data), {
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'public, max-age=600',
+            },
+          }),
+        ),
+      )
+      .catch(() => {})
+    if (ctx?.waitUntil) ctx.waitUntil(put)
+    else await put
+  }
+  return { data, cached: false }
 }
 function scoreText(q, text) {
   q = q.toLowerCase()
@@ -564,17 +696,51 @@ async function route(req, env, ctx) {
       ai = { ...aiDefaults, ...(await get('ai')).data }
     return json({
       ...record,
+      popups: ((await get('popups')).data || []).filter(
+        (x) => x.state === 'live' && x.start <= now && (!x.end || x.end > now),
+      ),
       admin,
       key: env.TS_KEY,
       ai: !!ai.providers.length && (admin ? ai.owner : ai.guest),
       vision: ai.vision && (admin || ai.guestVision),
     })
   }
-  if (path === 'auth' && !post)
-    return json({
-      admin: await isAdmin(),
-      setup: !(await get('password')).data,
+  if (
+    path === 'auth' ||
+    path === 'login' ||
+    path === 'admin/security' ||
+    path === 'admin/password'
+  ) {
+    if (path === 'login' || path === 'admin/password') check(post)
+    if (path === 'auth') check(!post)
+    const result = await identity({
+      req,
+      url,
+      env,
+      ctx,
+      now,
+      get,
+      one,
+      all,
+      run,
+      session,
+      ip,
+      check,
+      json,
+      parse,
+      post,
+      path,
+      isAdmin,
+      throttle,
+      password,
+      same,
+      hash,
+      uuid,
+      protect,
+      cookie: sessionCookie,
     })
+    if (result) return result
+  }
   if (path === 'login' && post) {
     await throttle('login', 10, 600000)
     const d = await parse(req, 2000),
@@ -599,13 +765,7 @@ async function route(req, env, ctx) {
         '已初始化，请登录',
         409,
       )
-    } else {
-      check(
-        !d.code && same(await password(p, record.data.salt), record.data.key),
-        '密码错误或已初始化',
-        403,
-      )
-    }
+    } else check(false, '已初始化，请重新登录', 409)
     const raw = uuid() + uuid()
     await run(
       'INSERT INTO sessions VALUES(?,?)',
@@ -617,6 +777,18 @@ async function route(req, env, ctx) {
   if (path === 'logout' && post) {
     await run('DELETE FROM sessions WHERE hash=?', session)
     return json({ ok: true }, 200, sessionCookie('', 0))
+  }
+  if (path === 'popup-events' && post) {
+    await throttle('popups', 30)
+    const d = await parse(req, 4096)
+    const ids = new Set(((await get('popups')).data || []).map((x) => x.id))
+    check(Array.isArray(d.events) && d.events.length <= 30)
+    for (const event of new Set(d.events)) {
+      const [id, type] = String(event).split(':')
+      if (ids.has(id) && ['view', 'click', 'close'].includes(type))
+        await inc('popup:' + id + ':' + type)
+    }
+    return json({ ok: true })
   }
   if (path === 'metrics' && post) {
     const d = await parse(req, 500)
@@ -1165,6 +1337,89 @@ async function route(req, env, ctx) {
   check(path.startsWith('admin/') && (await isAdmin()), '请登录管理员账号', 401)
   const action = path.slice(6)
 
+  if (action === 'system' && !post)
+    return json(
+      await systemInfo({
+        env,
+        q,
+        all,
+        one,
+        cap,
+        githubToken,
+        get,
+        githubHeaders,
+      }),
+    )
+  if (action === 'popups') {
+    const old = await get('popups')
+    if (!post)
+      return json({
+        ...old,
+        stats: await all(
+          "SELECT item,sum(n) n FROM stats WHERE item LIKE 'popup:%' GROUP BY item",
+        ),
+      })
+    const d = await parse(req, 480000)
+    check(
+      d.rev === old.rev && Array.isArray(d.items) && d.items.length <= 60,
+      '公告已更新或超过 60 条，请刷新后重试',
+      409,
+    )
+    for (const x of d.items) {
+      check(
+        /^[a-f0-9-]{36}$/.test(x.id) &&
+          x.title?.trim() &&
+          x.title.length <= 100 &&
+          x.body.length <= 6000 &&
+          (!x.end || x.end > x.start) &&
+          ['live', 'off', 'draft'].includes(x.state),
+        '请检查公告标题、时间与长度',
+      )
+      for (const u of [x.image, x.href])
+        check(
+          !u || /^(https:\/\/|\/api\/file\/|#)/i.test(u),
+          '链接请使用 HTTPS 或站内锚点',
+        )
+    }
+    const r = old.rev
+      ? await run(
+          "UPDATE config SET data=?,rev=rev+1 WHERE id='popups' AND rev=?",
+          JSON.stringify(d.items),
+          old.rev,
+        )
+      : await run(
+          "INSERT OR IGNORE INTO config(id,data) VALUES('popups',?)",
+          JSON.stringify(d.items),
+        )
+    check(r.meta.changes, '公告已更新，请刷新', 409)
+    return json({ ok: true })
+  }
+  if (action === 'discard' && post) {
+    const { id } = await parse(req)
+    const r = await run(
+      "DELETE FROM files WHERE id=? AND access='private' AND folder IN ('游戏包','放映厅','网页包') AND created>? AND NOT EXISTS (SELECT 1 FROM config WHERE id=?)",
+      id,
+      now - 3600000,
+      'game:' + id,
+    )
+    if (r.meta.changes) await env.MEDIA.delete(id)
+    return json({ ok: true })
+  }
+  if (action === 'abort' && post) {
+    const { id } = await parse(req)
+    const info = (await get('parts:' + id)).data
+    if (info) {
+      await env.MEDIA.resumeMultipartUpload(id, info.uploadId).abort()
+      await run("DELETE FROM files WHERE id=? AND access='pending'", id)
+      await run('DELETE FROM config WHERE id=?', 'parts:' + id)
+    }
+    return json({ ok: true })
+  }
+  if (action === 'space' && !post)
+    return json({
+      used: (await one('SELECT COALESCE(sum(bytes),0) n FROM files')).n,
+      cap,
+    })
   if (action === 'web') {
     const expose = ({ secret, pass, salt, ...o }) => ({
       ...o,
@@ -1320,7 +1575,7 @@ async function route(req, env, ctx) {
       info = r.data,
       part = Number(q.get('part'))
     check(
-      info && now - info.created < 3600000,
+      info && now - info.created < 43200000,
       '续传已过期，请重新选择文件',
       410,
     )
@@ -1332,6 +1587,7 @@ async function route(req, env, ctx) {
       )
       check(parts.every(Boolean), '分片不完整')
       await obj.complete(parts)
+      ctx.waitUntil(inc('r2:put'))
       await env.DB.batch([
         stmt(
           "UPDATE files SET access=? WHERE id=? AND access='pending'",
@@ -1368,12 +1624,76 @@ async function route(req, env, ctx) {
   }
   if (action === 'resume' && !post) {
     const x = (await get('parts:' + q.get('id'))).data
-    return json(x && now - x.created < 3600000 ? Object.keys(x.parts) : null)
+    return json(x && now - x.created < 43200000 ? Object.keys(x.parts) : null)
+  }
+  if (action === 'github-config') {
+    if (post) {
+      await throttle('githubconfig', 20)
+      const d = await parse(req, 4000)
+      if (d.clear) {
+        await run("DELETE FROM config WHERE id='github'")
+      } else if (d.test) {
+        const auth = await githubToken(env, get)
+        check(
+          !auth.invalid,
+          '已保存的 GitHub Token 无法解密，请重新保存或清除',
+          422,
+        )
+        try {
+          return json(await githubQuota(auth.token, auth.source))
+        } catch (e) {
+          if (e instanceof Response) throw e
+          throw json({ error: '无法连接 GitHub 配额接口，请稍后重试' }, 502)
+        }
+      } else {
+        const raw = String(d.token || '').trim()
+        check(
+          raw.length >= 20 &&
+            raw.length <= 300 &&
+            /^[A-Za-z0-9_=-]+$/.test(raw),
+          'Token 格式无效，请粘贴完整的 GitHub 访问令牌',
+          400,
+        )
+        const quota = await githubQuota(raw, 'admin')
+        check(Number.isFinite(quota.limit), '令牌校验失败，原配置未变')
+        await run(
+          "INSERT INTO config(id,data) VALUES('github',?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,rev=rev+1",
+          JSON.stringify({
+            token: await protect(env, raw),
+            hint: '…' + raw.slice(-4),
+            updated: now,
+          }),
+        )
+      }
+    }
+    const auth = await githubToken(env, get)
+    return json({
+      configured: !!auth.token,
+      source: auth.source,
+      hint: auth.hint,
+      updated: auth.updated,
+      invalid: auth.invalid,
+    })
   }
   if (action === 'github' && post) {
     await throttle('github', 6)
+    const d = await parse(req, 1200)
+    const auth = await githubToken(env, get)
+    check(
+      !auth.invalid,
+      '已保存的 GitHub Token 无法解密，请在项目库页面重新保存或清除',
+      422,
+    )
     try {
-      return json(await github((await parse(req, 1200)).repo))
+      const res = await github(d.repo, {
+        token: auth.token,
+        force: !!d.force,
+        cache: typeof caches !== 'undefined' ? caches.default : null,
+        ctx,
+      })
+      return json({ ...res.data, cached: res.cached }, 200, {
+        'X-GitHub-Cache': res.cached ? 'HIT' : 'MISS',
+      })
     } catch (e) {
       if (e instanceof Response) throw e
       throw json({ error: '仓库读取失败，请检查仓库是否更名或稍后重试' }, 502)
@@ -1482,7 +1802,7 @@ async function route(req, env, ctx) {
       vault = needs('vault', 'security')
         ? await get('vault')
         : { data: null, rev: 0 }
-    const files = !needs('files', 'projects')
+    const files = !needs('files', 'projects', 'popups')
       ? []
       : await all(
           'SELECT id,name,folder,bytes,mime,access,created,downloads,expiry FROM files ORDER BY created DESC,id LIMIT 500',
@@ -1585,10 +1905,11 @@ async function route(req, env, ctx) {
       bytes,
       cap,
     )
-    check(r.meta.changes, '站内文件总量将超过 9.5 GB')
+    check(r.meta.changes, '站内文件总量将超过 9 GB')
     try {
       if (action === 'multipart') {
         const { uploadId } = await env.MEDIA.createMultipartUpload(id)
+        ctx.waitUntil(inc('r2:put'))
         await run(
           'INSERT INTO config(id,data) VALUES(?,?)',
           'parts:' + id,
@@ -1739,7 +2060,8 @@ async function route(req, env, ctx) {
       f &&
         Array.isArray(d.index) &&
         d.index.length > 0 &&
-        d.index.length <= 1200,
+        d.index.length <= 5000 &&
+        f.bytes <= 500000000,
       '请上传有效的游戏包',
     )
     let pos = 0
@@ -1753,7 +2075,8 @@ async function route(req, env, ctx) {
           !/(^|\/)\.\.(\/|$)|^\/|\\/.test(row[0]) &&
           row[1] === pos &&
           Number.isSafeInteger(row[2]) &&
-          row[2] >= 0,
+          row[2] >= 0 &&
+          row[2] <= 200000000,
       )
       check(!paths.has(row[0]), '重复的文件路径')
       paths.add(row[0])
@@ -1868,20 +2191,6 @@ async function route(req, env, ctx) {
         )
     }
     return json({ rev: d.rev + 1 })
-  }
-  if (action === 'password') {
-    const a = (await get('password')).data
-    check(same(await password(String(d.old), a.salt), a.key), '原密码错误')
-    check(d.next?.length >= 12 && d.next.length <= 128, '密码长度 12–128 位')
-    const salt = uuid()
-    await env.DB.batch([
-      stmt(
-        "UPDATE config SET data=? WHERE id='password'",
-        JSON.stringify({ salt, key: await password(d.next, salt) }),
-      ),
-      stmt('DELETE FROM sessions'),
-    ])
-    return json({ ok: true }, 200, sessionCookie('', 0))
   }
   if (action === 'deleteFile') {
     const f = await one(
@@ -1999,11 +2308,16 @@ export default {
   },
   async scheduled(event, env, ctx) {
     const now = Date.now()
+    await env.DB.prepare(
+      "DELETE FROM config WHERE (id LIKE 'challenge:%' OR id LIKE 'enroll:%' OR id LIKE 'confirm:%') AND json_extract(data,'$.expiry')<=?",
+    )
+      .bind(now)
+      .run()
     const rows = (
       await env.DB.prepare(
         "SELECT id FROM files WHERE (expiry>0 AND expiry<=?) OR (access='pending' AND created<?) LIMIT 200",
       )
-        .bind(now, now - 3600000)
+        .bind(now, now - 43200000)
         .all()
     ).results
     if (rows.length) {

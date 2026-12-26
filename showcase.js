@@ -253,6 +253,8 @@ export default {
         "; worker-src blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     }
     const gameHtml = host === 'games' && /^(html|htm)$/.test(ext)
+    if (host === 'games' && pkg.published && !token && !gameHtml && !doc)
+      headers['Cache-Control'] = 'private,max-age=300'
     if (host === 'games')
       headers['Content-Security-Policy'] = headers[
         'Content-Security-Policy'
