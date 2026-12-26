@@ -50,6 +50,8 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   stroke-width: 2.35;
+}
+#launch.play .brand-path {
   animation: logo-draw var(--draw) cubic-bezier(0.2, 0.65, 0.2, 1) var(--delay) forwards;
 }
 @keyframes logo-draw {
@@ -72,10 +74,12 @@
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
+}
+#launch.play .logo-dot {
   animation: dot-arrive 0.52s cubic-bezier(0.2, 1.6, 0.45, 1) 2.72s forwards;
 }
-.logo-dot-glow {
-  animation-name: dot-glow;
+#launch.play .logo-dot-glow {
+  animation: dot-glow 0.52s cubic-bezier(0.2, 1.6, 0.45, 1) 2.72s forwards;
 }
 @keyframes dot-arrive {
   0% {

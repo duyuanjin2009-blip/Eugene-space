@@ -529,13 +529,14 @@ function reminder() {
 setInterval(reminder, 30000)
 const launch = $('#launch'),
   embedded = window.parent !== window,
+  introVersion = '2.0.4',
   short =
     embedded ||
     matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    sessionStorage.esLaunched
+    sessionStorage.esLaunched === introVersion
 if (short) launch.classList.add('short')
 if (embedded) document.body.classList.add('embedded')
-sessionStorage.esLaunched = 1
+sessionStorage.esLaunched = introVersion
 function reveal() {
   if (!launch.isConnected) return
   launch.querySelector('button')?.remove()
@@ -548,13 +549,37 @@ launch.insertAdjacentHTML(
 )
 $('.skipIntro').onclick = reveal
 if (localStorage.fastIntro === '1') reveal()
-setTimeout(reveal, 5500)
+let bootReady = false,
+  logoReady = short
+const revealWhenReady = () => {
+  if (bootReady && logoReady) reveal()
+}
+if (!short) {
+  launch.querySelector('.logo-dot').addEventListener(
+    'animationend',
+    (event) => {
+      if (event.animationName !== 'dot-arrive') return
+      setTimeout(() => {
+        logoReady = true
+        revealWhenReady()
+      }, 320)
+    },
+    { once: true },
+  )
+  launch.classList.add('play')
+  setTimeout(() => {
+    logoReady = true
+    revealWhenReady()
+  }, 5200)
+}
+setTimeout(reveal, 7000)
 boot()
   .then(reminder)
   .catch((e) => {
     app.textContent = '加载未完成，请刷新重试'
     error(e)
   })
-  .finally(() =>
-    setTimeout(reveal, short ? 0 : Math.max(0, 3550 - performance.now())),
-  )
+  .finally(() => {
+    bootReady = true
+    revealWhenReady()
+  })

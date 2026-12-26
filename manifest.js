@@ -1,12 +1,12 @@
 export const manifest={
   "auth-entry.js": "6c95d25f6cf6833c19dfdeac6d5c08acda9b9596",
-  "package-lock.json": "b2d09acf448a5ce169667ff90558fad7a6963b1a",
-  "package.json": "0108bfd0372432c2616ff79f1548afb7a965f454",
+  "package-lock.json": "379b00e9d155f4a981a79f9b5b0d9e8df277f7fc",
+  "package.json": "bd9d7ec051eaecd8a8c20ca5b284f9ef62fb6f0a",
   "public/LICENSE-QR.txt": "37f04a99a766c5fbd6b68981df5f9265baef7c13",
   "public/LICENSE-zip.txt": "e84f0d6caca033c62946025c0237a499459af698",
   "public/_headers": "069b85b24ba3ca52c900582a6c192096b94f2d6e",
   "public/admin.js": "817024fa65d9d7d26b55b589590944aada4f6131",
-  "public/app.js": "449c61b18d15ad21c397cd1b0abbffa8584e6c98",
+  "public/app.js": "25bc2954de8346647d8edd93ebc352e932362328",
   "public/assistant.js": "81768d818bd75f29e1401cb17ec8573811ee7aad",
   "public/console.css": "5089e58cfabe3e0362f49cc318fdc5342b0389d8",
   "public/desktop.js": "d4d89c427d98b14564c7100e9ca120fd580d39a6",
@@ -42,7 +42,7 @@ export const manifest={
   "public/slick/scene4.webp": "01e96379accde6f7fc73ebb39d4bcd197c815ff4",
   "public/slick/scene5.webp": "29e6f4b18ac6b5692da28b48fe17b0a8c6f5be1c",
   "public/slick/scene6.webp": "7faa858907daeec9b79c180080bca5c89db65580",
-  "public/space.css": "43cc1decc29b1362db7c8ff6e7fd0c77c59cc021",
+  "public/space.css": "99bd9a023eb170df3d7ddfd4296ed912cf4b87e4",
   "public/studio.css": "58d0c912eff4545367ff439ea567ecce873fba88",
   "public/symbol.svg": "9f3e94b1371534d8e2b4a2d489d645e49f555278",
   "public/system.js": "50047de223323b15fb51a23ef72835c84ca274b9",
@@ -53,6 +53,6 @@ export const manifest={
   "security.js": "96fccdcc952cc47a9c794c9bb6d5fa59930f0c55",
   "showcase.js": "ed1639c193481f7fd0682728ff41b02d043e7997",
   "status.js": "43c9fe99cd9f1bc114818d715811c42efeb06ea0",
-  "system.js": "5e604d73ff2a1c76e2d59898bb00a5d4079a5b6c",
+  "system.js": "0eecae5c64bf2dbd56cb1485513623ba342645c7",
   "worker.js": "29b46a0802d11bd3da63156d7f91fbc776c2aff3"
 }
