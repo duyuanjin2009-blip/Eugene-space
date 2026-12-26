@@ -18,7 +18,7 @@ export async function systemInfo({
   )
   const data = {
     sha,
-    version: '2.0.4',
+    version: '3.0.0',
     released: env.RELEASE_DATE,
     cap,
     used: (await one('SELECT COALESCE(sum(bytes),0) n FROM files')).n,
@@ -45,6 +45,7 @@ export async function systemInfo({
       })
     const commit = await gh('/commits/main')
     data.latest = commit.sha
+    data.summary = commit.commit.message
     const tree = await gh(
       '/git/trees/' + commit.commit.tree.sha + '?recursive=1',
     )

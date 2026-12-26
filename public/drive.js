@@ -198,7 +198,7 @@ export function drive(data, manage = false) {
   function batch() {
     get('#batch').innerHTML =
       manage && st.cat !== 'trash' && visible.length
-        ? `<label><input type="checkbox" aria-label="全选" ${selected.size === visible.length ? 'checked' : ''}>${selected.size ? '已选 ' + selected.size + ' 项' : '全选'}</label>${selected.size ? b('organize', '整理', '预览整理', 'soft') + b('move', '移动到…', '批量移动', 'soft') + b('cancel', '取消', '取消选择') : ''}<small>${visible.length} 个文件</small>`
+        ? `<label><input type="checkbox" aria-label="全选" ${selected.size === visible.length ? 'checked' : ''}>${selected.size ? '已选 ' + selected.size + ' 项' : '全选'}</label>${selected.size ? b('link3','分享','创建分享','soft')+b('zip3','打包下载','打包下载','soft')+b('organize', '整理', '预览整理', 'soft') + b('move', '移动到…', '批量移动', 'soft') + b('cancel', '取消', '取消选择') : ''}<small>${visible.length} 个文件</small>`
         : ''
   }
   let pageNumber = 0
@@ -488,6 +488,8 @@ export function drive(data, manage = false) {
     const event = e.target.closest('[data-drive]')?.dataset.drive
     if (!event) return
     const [a, v] = event.split(':')
+    if(a==='link3'){sessionStorage.sharedFiles=JSON.stringify([...selected]);location.hash='shares';return}
+    if(a==='zip3'){try{await (await import('./sharing.js')).archive(files.filter(x=>selected.has(x.id)))}catch(e){toast(e.message)}return}
     if (a === 'dismiss') {
       pane.hidden = true
       return

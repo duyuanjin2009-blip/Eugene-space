@@ -12,6 +12,7 @@ const { chromium } = require('playwright'),
   )
   await p.goto('http://localhost:8888/')
   await p.waitForSelector('.home')
+  await p.waitForSelector('#launch',{state:'detached'})
   await p.evaluate(async () => {
     const u = await import('/ui.js')
     window.s = u.S

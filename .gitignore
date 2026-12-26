@@ -9,3 +9,4 @@ test-results/
 *.sqlite
 *Admin.txt
 authlib.js
+public/vendor/

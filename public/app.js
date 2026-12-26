@@ -1,3 +1,4 @@
+import { localize } from './languages.js'
 import { fileInfo } from './drive.js'
 import {
   $,
@@ -44,6 +45,18 @@ import {
   rows,
   headline,
 } from './pages.js'
+// Only send bounded counters. No page URL, file name, error text, or visitor ID.
+const faultKinds=new Set()
+function countFault(kind){
+ if(faultKinds.has(kind)||navigator.doNotTrack==='1')return
+ faultKinds.add(kind)
+ const ua=navigator.userAgent
+ const engine=/Edg/.test(ua)?'edge':/Firefox|FxiOS/.test(ua)?'firefox':/Chrome|CriOS/.test(ua)?'chrome':/Safari/.test(ua)?'safari':'other'
+ metric('fault:'+kind+'-'+engine)
+}
+addEventListener('error',e=>countFault(e.target===window?'script':'asset'),true)
+addEventListener('unhandledrejection',()=>countFault('script'))
+addEventListener('es-fault',e=>countFault(e.detail))
 const loadAdmin = () => import('./admin.js')
 const night = matchMedia('(prefers-color-scheme: dark)')
 function setSkin(mode) {
@@ -167,6 +180,7 @@ async function render() {
     if (S.page !== k) return
     S.c = merge(full.data)
   }
+  if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
   if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
@@ -191,6 +205,7 @@ async function boot() {
     if (first) sessionStorage.visited = '1'
     S.popups = data.popups
     S.ai = data.ai
+    S.models=data.models||[]
     S.vision = data.vision
     S.admin = data.admin
     S.key = data.key
@@ -202,6 +217,7 @@ async function boot() {
   }
   document.body.classList.toggle('aiOffline', !S.ai)
   apply()
+  await localize()
   await render()
   if (S.popups?.length) (await import('./popups.js')).announcements(S.popups)
 }
@@ -527,52 +543,8 @@ function reminder() {
   }
 }
 setInterval(reminder, 30000)
-const launch = $('#launch'),
-  embedded = window.parent !== window,
-  introVersion = '2.0.4',
-  short =
-    embedded ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    sessionStorage.esLaunched === introVersion
-if (short) launch.classList.add('short')
+const embedded = window.parent !== window
 if (embedded) document.body.classList.add('embedded')
-sessionStorage.esLaunched = introVersion
-function reveal() {
-  if (!launch.isConnected) return
-  launch.querySelector('button')?.remove()
-  launch.classList.add('end')
-  setTimeout(() => launch.remove(), short ? 120 : 510)
-}
-launch.insertAdjacentHTML(
-  'beforeend',
-  '<button type=button class="skipIntro">跳过</button>',
-)
-$('.skipIntro').onclick = reveal
-if (localStorage.fastIntro === '1') reveal()
-let bootReady = false,
-  logoReady = short
-const revealWhenReady = () => {
-  if (bootReady && logoReady) reveal()
-}
-if (!short) {
-  launch.querySelector('.logo-dot').addEventListener(
-    'animationend',
-    (event) => {
-      if (event.animationName !== 'dot-arrive') return
-      setTimeout(() => {
-        logoReady = true
-        revealWhenReady()
-      }, 320)
-    },
-    { once: true },
-  )
-  launch.classList.add('play')
-  setTimeout(() => {
-    logoReady = true
-    revealWhenReady()
-  }, 5200)
-}
-setTimeout(reveal, 7000)
 boot()
   .then(reminder)
   .catch((e) => {
@@ -580,6 +552,5 @@ boot()
     error(e)
   })
   .finally(() => {
-    bootReady = true
-    revealWhenReady()
+    window.readyIntro?.()
   })

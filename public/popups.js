@@ -94,6 +94,7 @@ function display(x, done) {
       : '') +
     '<button type="button" class="soft"></button></div></section>'
   document.body.append(box)
+  import('./rich.js').then(m=>m.markdown($('.popText',box),x.body))
   event(x, 'view')
   let wait = x.delay
   const btn = $('button', box),

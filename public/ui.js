@@ -18,7 +18,7 @@ export function safe(s) {
   } catch {}
   return ''
 }
-export const date = (t) => new Date(t).toLocaleDateString('zh-CN')
+export const date = (t) => new Date(t).toLocaleDateString(document.documentElement.lang)
 export const size = (n) =>
   n < 1000000
     ? (n / 1000).toFixed(1) + ' KB'
@@ -27,7 +27,9 @@ export const size = (n) =>
       : (n / 1e9).toFixed(2) + ' GB'
 export const phone = matchMedia('(max-width: 760px)')
 export const S = { c: null, admin: false, rev: 0, key: '', track: 0, slide: 0 }
+export const additions={studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
 export const names = {
+  ...additions,
   home: '首页',
   projects: '项目库',
   assistant: 'AI 助手',
@@ -265,6 +267,7 @@ export async function api(path, data, options = {}) {
     r = await fetch('/api/' + path, { ...opts, ...options })
   }
   const d = await r.json().catch(() => ({ error: '服务暂时无法访问' }))
+  if (r.status===404||r.status>=500)dispatchEvent(new CustomEvent('es-fault',{detail:r.status===404?'notfound':'api'}))
   if (!r.ok || d.error) throw Error(d.error || '操作未完成')
   if (path.startsWith('admin/dashboard') && d.files.length === 500) {
     let more

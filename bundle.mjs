@@ -1,0 +1,19 @@
+import {build} from 'esbuild'
+import {mkdirSync,rmSync,writeFileSync,copyFileSync} from 'node:fs'
+const outdir='public/vendor'
+rmSync(outdir,{recursive:true,force:true})
+mkdirSync('tmp/entries',{recursive:true})
+const entries={
+ rich:"export {marked} from 'marked';export {default as clean} from 'dompurify';export {default as hl} from 'highlight.js/lib/common';export {default as math} from 'katex';import 'katex/dist/katex.min.css';import 'highlight.js/styles/github-dark.min.css'",
+ graph:"export {default} from 'mermaid'",
+ store:"export * from 'idb-keyval'",
+ traditional:"export {Converter} from 'opencc-js/cn2t'",
+ model:"export * from 'three';export {STLLoader} from 'three/addons/loaders/STLLoader.js';export {OBJLoader} from 'three/addons/loaders/OBJLoader.js';export {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';export {OrbitControls} from 'three/addons/controls/OrbitControls.js'",
+ word:"export {default} from 'mammoth/mammoth.browser.js'",
+ book:"export {default} from 'exceljs/dist/exceljs.min.js'",
+ pdf:"export * from 'pdfjs-dist/build/pdf.mjs'",
+ format:"export {format} from 'prettier/standalone';export * as html from 'prettier/plugins/html';export * as css from 'prettier/plugins/postcss';export * as babel from 'prettier/plugins/babel';export * as estree from 'prettier/plugins/estree'"
+}
+for(const [k,v] of Object.entries(entries))writeFileSync('tmp/entries/'+k+'.js',v)
+await build({entryPoints:Object.keys(entries).map(k=>'tmp/entries/'+k+'.js'),outdir,format:'esm',splitting:true,chunkNames:'deps/[name]-[hash]',bundle:true,platform:'browser',minify:true,legalComments:'eof',loader:{'.woff2':'file','.woff':'file','.ttf':'file'}})
+copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',outdir+'/pdf.worker.js')

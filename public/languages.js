@@ -1,0 +1,210 @@
+import {S} from './ui.js'
+export const en=Object.fromEntries(`首页|Home
+作品|Work
+作品集|Portfolio
+项目库|Projects
+游戏|Games
+工具|Tools
+博客|Blog
+更多|More
+探索空间|Explore
+资源|Resources
+娱乐|Play
+动态|Feed
+AI 助手|AI assistant
+询问 AI|Ask AI
+AI 创作台|AI Studio
+创意实验室|Lab
+硬件档案|Hardware
+模型展厅|3D gallery
+固件中心|Firmware
+随手记|Moments
+更新日志|Changelog
+未来计划|Roadmap
+时间线|Timeline
+网站诊断|Diagnostics
+在线工坊|Workshop
+偏好设置|Preferences
+问题反馈|Feedback
+管理中心|Control panel
+分享与收件|Sharing & inbox
+内容管理|Content
+存储分析|Storage
+活动记录|Activity log
+翻译管理|Translations
+网页空间|Websites
+公告|News
+3D 放映厅|3D cinema
+游戏厅|Arcade
+工具箱|Toolbox
+相册|Photos
+资源库|Drive
+音乐空间|Music
+留言墙|Guestbook
+网址导航|Links
+活动中心|Events
+关于我|About me
+访问统计|Statistics
+桌面模式|Desktop
+管理后台|Admin
+私人工作台|Private workspace
+二维码|QR code
+文件中转|File pickup
+备忘录|Notes
+剪贴板|Clipboard
+全站搜索|Search
+最近动态|Recent
+排行榜|Leaderboard
+联系我|Contact
+返回首页|Home
+切换明暗主题|Switch theme
+概览|Overview
+内容|Content
+文件|Files
+发布|Publish
+设置|Settings
+系统|System
+安全|Security
+登录|Sign in
+管理登录|Admin sign-in
+管理员密码|Admin password
+退出登录|Sign out
+保存|Save
+取消|Cancel
+删除|Delete
+添加|Add
+编辑|Edit
+分享|Share
+关闭|Close
+加载中…|Loading…
+下载|Download
+上传|Upload
+全部|All
+栏目|Sections
+网页|Web
+操作|Actions
+搜索工具、作品和文章|Find tools, projects and articles
+没有找到相关内容|No results
+我的云盘|My Drive
+公开资源|Public files
+新建文件夹|New folder
+根目录|Root
+图片|Images
+视频|Video
+音乐|Music
+文档|Documents
+其他|Other
+回收站|Trash
+全选|Select all
+查看详情|Details
+下载文件|Download file
+复制链接|Copy link
+开始放映|Play
+新窗口开始游戏|Open game
+文件名|File name
+名称|Name
+大小|Size
+预览|Preview
+保存草稿|Save draft
+重新生成|Regenerate
+清空|Clear
+全站助手|Assistant
+发送|Send
+复制|Copy
+想了解什么？|What would you like to know?
+全站公开资料|Public site content
+查找内容，或问我怎么用…|Ask about this site…
+语言|Language
+启动动画|Intro
+播放速度|Speed
+重播动画|Replay
+每次会话|Once per session
+每天一次|Daily
+每次访问|Every visit
+不播放|Off
+应用|Apply
+检查更新|Check for updates
+暂无内容|Nothing here yet
+运行|Run
+项目|Project
+新建|New
+对话|Chat
+搜索|Search
+代码|Code
+暂停|Pause
+停止|Stop
+继续|Continue
+重试|Retry
+历史|History
+导出|Export
+创建|Create
+问题描述|Description
+提交|Submit
+标题|Title
+简介|Summary
+正文|Body
+公开|Public
+私有|Private
+返回|Back
+跳过|Skip
+图片压缩|Image compression
+进制转换|Base converter
+计算器|Calculator
+字数统计|Word count
+实验室|Lab
+个人名片|Profile
+时间与天气|Weather
+查看更多|View more
+全部作品|All work
+全部游戏|All games
+最新文章|Latest posts
+精选作品|Featured
+近期动态|Recent updates
+打开|Open
+今天|Today
+设置中心|Settings
+控制台|Dashboard
+站点管理|Site settings
+首页设置|Home settings
+正在读取管理数据…|Loading admin…
+服务运行状态 ↗|Service status ↗
+更新公告|Release news
+回到顶部|Back to top`.split('\n').map(l=>l.split('|')))
+export function lang(){
+ const pref=localStorage.esLang||'zh-CN'
+ if(['zh-CN','zh-TW','en'].includes(pref))return pref
+ return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)?'zh-TW':/^en/i.test(navigator.language)?'en':'zh-CN'
+}
+let observer
+export async function localize(){
+ observer?.disconnect()
+ const l=lang()
+ document.documentElement.lang=l
+ let convert
+ if(l==='zh-TW')try{convert=(await import('./vendor/traditional.js')).Converter({from:'cn',to:'tw'})}catch{}
+ S.translate=t=>{
+   if(!t||typeof t!=='string')return t
+   const k=t.trim()
+   const translation=S.c.words?.[l]?.[k]||(l==='en'?en[k]:convert?.(k))
+   return typeof translation==='string'&&translation?t.replace(k,()=>translation):t
+ }
+ if(l==='zh-CN')return
+ const seen=new WeakMap()
+ const visit=node=>{
+   if(node.nodeType===3){
+     if(!node.parentElement||node.parentElement.closest('textarea,script,style,pre,code,.rich,[translate=no],svg,option:not([value])')||seen.get(node)===node.data)return
+     const text=S.translate(node.data)
+     if(text!==node.data)node.data=text
+     seen.set(node,text)
+   }else if(node.nodeType===1){
+     for(const attr of ['placeholder','aria-label','title'])if(node.hasAttribute(attr))node.setAttribute(attr,S.translate(node.getAttribute(attr)))
+     for(const child of node.childNodes)visit(child)
+   }
+ }
+ observer=new MutationObserver(changes=>changes.forEach(x=>x.type==='characterData'?visit(x.target):x.addedNodes.forEach(visit)))
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true})
+ visit(document.body)
+}
+export function translated(x){
+ return {...x,...x.i18n?.[document.documentElement.lang]}
+}

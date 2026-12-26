@@ -186,27 +186,18 @@ export function card(a) {
 }
 import { projects, details, setupClone } from './projects.js'
 import { assistantPage } from './assistant.js'
+import {additions} from './ui.js'
+const groupsForSite=()=>[
+ ['首页',['home','about','desk']],
+ ['作品',['works','projects','experiments','hardware','firmware','models','web']],
+ ['娱乐',['games','cinema','photos','music','event']],
+ ['资源',['files','drop','links']],
+ ['工具',['assistant','studio','workshop','tools','diagnose']],
+ ['动态',['blog','moments','timeline','notice','activity','updates','roadmap']],
+ ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','library','shares','storage','records','languages']:[]),'admin']]
+]
 export function menu() {
-  const groups = [
-    [
-      '探索',
-      [
-        'assistant',
-        'projects',
-        'about',
-        'works',
-        'games',
-        'cinema',
-        'web',
-        'notice',
-        'blog',
-        'photos',
-        'music',
-      ],
-    ],
-    ['日常', ['files', 'tools', 'links', 'activity', 'guest', 'event']],
-    ['空间', ['stats', 'desk', ...(S.admin ? ['vault'] : []), 'admin']],
-  ]
+  const groups=groupsForSite()
   modal(
     '探索空间',
     `<div class="stack">${groups
@@ -230,10 +221,12 @@ export function menu() {
 export function search(query = '') {
   modal(
     '全站搜索',
-    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章">${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
+    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章"><div class="flow tabs3" id="searchKinds"><button type=button class="soft" data-kind="0">全部</button><button type=button class="soft" data-kind="1">栏目</button><button type=button class="soft" data-kind="2">内容</button><button type=button class="soft" data-kind="3">文件</button><button type=button class="soft" data-kind="4">网页</button><button type=button class="soft" data-kind="5">操作</button></div>${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
   )
+  let filter=0
   const entries = [
-    ...[
+    ...[['@theme','切换明暗主题'],['diagnose','网站诊断'],['preferences','切换语言 · 启动动画'],['report','反馈问题'],['studio','编写网页 · AI 写作'],...(S.admin?[['admin/files','上传文件'],['admin/web','创建网页'],['admin/popups','发布弹窗公告'],['storage','查看 R2 用量'],['languages','翻译管理'],['admin/content','发布内容'],['shares','创建分享链接'],['admin/system','检查版本']]:[])].filter(([k])=>on(k)).map(([k,t])=>({k,t,kind:5})),
+    ...[...groupsForSite().flatMap(x=>x[1]).filter(k=>Object.hasOwn(additions,k)),
       'works',
       'games',
       'tools',
@@ -273,20 +266,24 @@ export function search(query = '') {
       })),
   ]
   const q = $('#query')
+  $('#searchKinds').onclick=e=>{if(e.target.dataset.kind){filter=+e.target.dataset.kind;q.oninput()}}
+  q.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')$('#hits :is(a,button)')?.click();if(e.key==='ArrowDown')$('#hits :is(a,button)')?.focus()}
   q.value = query
   q.focus()
   q.oninput = () => {
+    $$('#searchKinds button').forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
     $('#hits').innerHTML =
       entries
+        .filter(e=>!filter||(e.kind||(e.k.startsWith('item/')?2:e.k.startsWith('files/')?3:1))===filter)
         .filter((e) =>
-          [e.t, e.d, e.b]
+          [e.t, e.d, e.b,e.k,S.translate?.(e.t)]
             .join(' ')
             .toLowerCase()
             .includes(q.value.toLowerCase().trim()),
         )
         .slice(0, 32)
         .map((e) =>
-          link(
+          e.k==='@theme'?btn('theme',esc(e.t),'listrow'):link(
             e.k,
             `<span>${esc(e.t)}<small>${esc(e.d)}</small></span>` +
               icon('arrow'),
@@ -318,7 +315,7 @@ export function search(query = '') {
         )
       if (on('web'))
         entries.push(
-          ...web.map((x) => ({ k: 'web', t: x.title, d: x.subtitle })),
+          ...web.map((x) => ({ k: 'web',kind:4, t: x.title, d: x.subtitle })),
         )
       q.oninput()
     })
@@ -328,11 +325,12 @@ export { desktop } from './desktop.js'
 import { desktop } from './desktop.js'
 export async function showPage(k, id) {
   const c = S.c,
-    a = find(id)
+    a = find(id)&&{...find(id),...find(id).i18n?.[document.documentElement.lang]}
   if (!on(k)) {
     wrap('暂未开放', empty('该功能已关闭'))
     return
   }
+  if(Object.hasOwn(additions,k)||k==='share')return (await import('./portal.js')).route(k,id,wrap)
   if (k === 'desk') {
     desktop()
     return
@@ -341,7 +339,7 @@ export async function showPage(k, id) {
   if (k === 'projects') return projects(wrap)
   if (k === 'web') return (await import('./web.js')).webSpace(wrap)
   if (k === 'notice')
-    return wrap('公告', list('notice').map(card).join('') || empty('暂无公告'))
+    return wrap('公告', ((S.popups||[]).map(x=>'<details class="box vbox"><summary>'+esc(x.title)+'</summary><p class="copy">'+esc(x.body)+'</p></details>').join('')+list('notice').map(card).join('')) || empty('暂无公告'))
   if (k === 'cinema') {
     const films = list('cinema')
     wrap(
@@ -383,7 +381,7 @@ export async function showPage(k, id) {
   if (k === 'tools') {
     wrap(
       names.tools,
-      `<div class="grid">${c.tools
+      `<div class="flow vlinks">${["studio","workshop","diagnose"].filter(on).map(x=>link(x,names[x],"soft")).join("")}</div><div class="grid">${c.tools
         .filter(on)
         .map((x) =>
           link(
@@ -490,7 +488,7 @@ export async function showPage(k, id) {
       const recent = entries.find((e) => e.id === localStorage.lastGame)
       $('#catalog').insertAdjacentHTML(
         'beforebegin',
-        `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">继续玩 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="link">外链</option></select></div>`,
+        `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">继续玩 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="star">我的收藏</option><option value="link">外链</option></select></div>`,
       )
       $('#gameFind').oninput = $('#gameFilter').onchange = () => {
         $('#catalog').innerHTML =
@@ -500,7 +498,7 @@ export async function showPage(k, id) {
                 (a.title + ' ' + a.subtitle)
                   .toLowerCase()
                   .includes($('#gameFind').value.toLowerCase()) &&
-                (!$('#gameFilter').value ||
+                (!$('#gameFilter').value || ($('#gameFilter').value==='star'&&JSON.parse(localStorage.games3||'{}')[a.id]?.star)||
                   $('#gameFilter').value ===
                     (a.id === 'slick'
                       ? 'portrait'
@@ -557,6 +555,7 @@ export async function showPage(k, id) {
               .join(''))),
       )
   } else if (k === 'item' && a && on(a.type)) {
+    if(Object.hasOwn(additions,a.type))return (await import('./portal.js')).detail(a,wrap)
     if (a.type === 'projects') {
       wrap(a.title, details(a), 'projects')
       setupClone(a)
@@ -590,6 +589,8 @@ export async function showPage(k, id) {
       `<div class="stack textbody">${media}${stub(`<div class="muted">${esc([a.subtitle, a.version, a.updated && date(a.updated)].filter(Boolean).join(' · '))}</div><p class="copy">${esc(a.body)}</p>` + group(action + btn('share', '分享', 'soft')))}${on('guest') ? commentBox(a.id) : ''}</div>`,
       a.type,
     )
+    if(a.type==='games')(await import('./portal.js')).gameExtras(a)
+    if(['works','blog','notice'].includes(a.type)&&a.body&&$('.textbody .copy'))(await import('./rich.js')).markdown($('.textbody .copy'),a.body)
     metric('project:' + a.id)
     challenges()
     await comments(a.id)

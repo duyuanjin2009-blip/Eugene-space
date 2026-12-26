@@ -84,7 +84,7 @@ export function chosen() {
   )
 }
 export const brand = () =>
-  link('home', `<img src="/symbol.svg" alt="">${esc(S.c.brand)}`, 'brand')
+  link('home', `<img src="${esc(safe(S.c.symbol)||"/symbol.svg")}" alt="">${esc(S.c.brand)}`, 'brand')
 export function header(inner = false) {
   return `<header class="top">${brand()}<nav>${[
     'home',
@@ -133,7 +133,7 @@ export function foot() {
         .join('') +
       '</nav>'
     )
-  return `<nav class="bottom">${['home', 'works', 'tools', 'more']
+  return `${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
     .filter(on)
     .map((k, i) => {
       const html =

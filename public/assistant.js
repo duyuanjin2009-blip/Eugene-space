@@ -22,11 +22,11 @@ const action = (id, label) =>
   '">' +
   label +
   '</button>'
-async function answer(data, signal, update) {
+export async function answer(data, signal, update) {
   const r = await fetch('/api/assist', {
     method: 'POST',
     headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    body: JSON.stringify({language:document.documentElement.lang,...data}),
     signal,
   })
   if (!r.headers.get('content-type')?.includes('event-stream')) {
@@ -109,12 +109,13 @@ function chat(root, query = '') {
       memory
         .map(
           (m, i) =>
-            `<article><p class="askline">${esc(m.question)}</p><p class="copy">${esc(m.text || m.note || '正在查找资料…')}</p>${m.png ? '<img alt="二维码" class="qr-result" src="' + m.png + '">' : ''}<div class="flow">${links(m.refs)}</div><div class="flow">${m.text ? action('copy:' + i, '复制') : ''}${m.done ? action('retry:' + i, '重新生成') : ''}${m.note ? action('search:' + i, '普通搜索') : ''}${m.png ? '<a class="soft" download="QR.png" href="' + m.png + '">保存二维码</a>' : ''}${m.qr ? link('qr', '打开二维码工具', 'soft') : ''}</div></article>`,
+            `<article><p class="askline">${esc(m.question)}</p><div class="copy">${esc(m.text || m.note || '正在查找资料…')}</div>${m.png ? '<img alt="二维码" class="qr-result" src="' + m.png + '">' : ''}<div class="flow">${links(m.refs)}</div><div class="flow">${m.text ? action('copy:' + i, '复制') : ''}${m.done ? action('retry:' + i, '重新生成') : ''}${m.note ? action('search:' + i, '普通搜索') : ''}${m.png ? '<a class="soft" download="QR.png" href="' + m.png + '">保存二维码</a>' : ''}${m.qr ? link('qr', '打开二维码工具', 'soft') : ''}</div></article>`,
         )
         .join('') ||
       '<div class="greeting stack"><h2>想了解什么？</h2>' +
         starter.map((q, i) => action('start:' + i, q)).join('') +
         '</div>'
+    log.querySelectorAll('article .copy').forEach((el,i)=>{if(memory[i].done&&memory[i].text)import('./rich.js').then(m=>m.markdown(el,memory[i].text))})
     log.scrollTop = log.scrollHeight
   }
   function cancel() {
@@ -276,7 +277,7 @@ export function openAssistant(query = '') {
   chat($('.aichat', sheet), query)
 }
 export function assistantPage(wrap) {
-  wrap('全站助手', '<section class="box aichat" id="assistantPage"></section>')
+  wrap('全站助手', link('studio','✦ AI 创作台 · Agent','soft')+'<section class="box aichat" id="assistantPage"></section>')
   chat($('#assistantPage'))
 }
 export function writing(form) {
