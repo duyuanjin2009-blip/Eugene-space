@@ -108,8 +108,17 @@ async function start() {
   monitorGame(
     frame,
     item,
-    (msg) => problem(msg, true),
+    (msg, reason) => {
+      if (reason !== 'slow' || !box.hidden) return problem(msg, true)
+      const hint = $('#slow-hint')
+      hint.textContent = msg
+      hint.hidden = false
+      setTimeout(() => {
+        hint.hidden = true
+      }, 5000)
+    },
     () => {
+      $('#slow-hint').hidden = true
       box.hidden = true
     },
   )

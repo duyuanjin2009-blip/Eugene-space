@@ -267,6 +267,30 @@ function check(ok, label) {
         !(await p.context().cookies()).some((c) => c.name === 'probe'),
       'sandbox cookie probe stays in memory',
     )
+    const pending = await gameDocument(
+      new Response(
+        '<!doctype html><body><progress value="0.81"></progress><canvas></canvas><script>window.dispatchEvent(new ErrorEvent("error",{message:"SecurityError: blocked a frame"}))</script></body>',
+      ),
+    )
+    data.items[0].id = 'pending'
+    data.items[0].entry = 'dist/pending.html'
+    await p.route('**/api/play/local/dist/pending.html', async (r) =>
+      r.fulfill({ body: await pending.text(), contentType: 'text/html' }),
+    )
+    await p.goto(base + '/play.html?id=pending')
+    await frame.locator('progress').waitFor()
+    await p.waitForTimeout(200)
+    check(
+      (await p.locator('#state-box').isHidden()) &&
+        !metrics.includes('game:pending'),
+      'sandbox warning does not block a loading game or count an early play',
+    )
+    await frame.locator('progress').evaluate((el) => (el.hidden = true))
+    await p.waitForFunction(() => localStorage.lastGame === 'pending')
+    check(
+      await p.locator('#state-box').isHidden(),
+      'ready after nonfatal frame warning',
+    )
     const noGL = await gameDocument(
       new Response(
         '<!doctype html><body><canvas></canvas><script>document.querySelector("canvas").getContext("webgl")</script></body>',
@@ -281,7 +305,7 @@ function check(ok, label) {
     await p.locator('#state-msg').filter({ hasText: 'WebGL' }).waitFor()
     check(
       (await p.locator('#retry').isVisible()) &&
-        (await p.evaluate(() => localStorage.lastGame === 'probe')) &&
+        (await p.evaluate(() => localStorage.lastGame === 'pending')) &&
         !metrics.includes('game:graphics'),
       'WebGL unavailable shows retry without recording a play',
     )

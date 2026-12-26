@@ -799,7 +799,8 @@ export function monitorGame(
   onReady = () => {},
   preview = false,
 ) {
-  let seen = false
+  let seen = false,
+    startupWarning = false
   const cleanup = () => {
     clearTimeout(timer)
     window.removeEventListener('message', receiveStatus)
@@ -831,11 +832,18 @@ export function monitorGame(
       return
     }
     if (event.data?.spaceGame === 'loaded') ready()
-    if (event.data?.spaceGame === 'runtime-error')
-      onTimeout('游戏运行环境不兼容，请重试或联系站长')
+    // Optional scripts can fail inside the sandbox while the game keeps loading.
+    // Only a verified graphics failure warrants an immediate blocking message.
+    if (event.data?.spaceGame === 'runtime-error') startupWarning = true
   }
   const timer = setTimeout(
-    () => onTimeout('游戏启动较慢，请继续等待或重试'),
+    () =>
+      onTimeout(
+        startupWarning
+          ? '若游戏仍未出现，请刷新重试或更换浏览器。'
+          : '游戏启动较慢，请继续等待或重试',
+        'slow',
+      ),
     25000,
   )
   const observer = new MutationObserver(() => {

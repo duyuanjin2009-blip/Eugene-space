@@ -197,7 +197,7 @@ PASS 1440 admin content layout 1440,1440
 PASS 1440 admin files layout 1440,1440
 PASS 1440 admin assistant layout 1440,1440
 PASS 1440 admin web layout 1440,1440,0,0
-PASS 1440 admin appearance layout 1440,1440
+PASS 1440 admin appearance layout 1440,1440,0
 PASS mobile transfer shortcut
 PASS mobile trash shortcut
 PASS mobile floating upload shortcut
@@ -235,6 +235,8 @@ PASS standalone score form submission
 PASS standalone game counted once
 PASS legacy play route
 PASS sandbox cookie probe stays in memory
+PASS sandbox warning does not block a loading game or count an early play
+PASS ready after nonfatal frame warning
 PASS WebGL unavailable shows retry without recording a play
 PASS no uncaught browser errors
 PASS fresh admin

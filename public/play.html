@@ -85,6 +85,20 @@
         padding: 24px;
         text-align: center;
       }
+      #slow-hint {
+        position: fixed;
+        bottom: max(16px,env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100% - 124px);
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        background: #0d100fdf;
+        text-align: center;
+        pointer-events: none;
+      }
       .state-box[hidden] {
         display: none;
       }
@@ -182,6 +196,7 @@
       allow="fullscreen; autoplay"
       title="游戏"
     ></iframe>
+    <div id="slow-hint" role="status" hidden></div>
     <div class="state-box" id="state-box" role="status">
       <p id="state-msg">正在加载游戏…</p>
       <button id="retry" hidden>重新加载</button
