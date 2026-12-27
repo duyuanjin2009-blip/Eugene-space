@@ -3,13 +3,13 @@ let here = ''
 const positions = new Map()
 export const readList = (k) => {
   try {
-    return JSON.parse(localStorage['es4:' + k] || '[]')
+    return JSON.parse(localStorage['es4:'+(S.member?S.member.uid+':':'')+k] || '[]')
   } catch {
     return []
   }
 }
 export const saveList = (k, a) => {
-  localStorage['es4:' + k] = JSON.stringify(a)
+  localStorage['es4:'+(S.member?S.member.uid+':':'')+k] = JSON.stringify(a)
 }
 export function remember() {
   if (!here) return
@@ -47,7 +47,7 @@ export function enhance(k, id) {
     [
       'home',
       'admin',
-      'layout',
+      'layout','account','mailadmin','users',
       'share',
       'vault',
       'desk',
@@ -159,8 +159,8 @@ export function personal(root) {
         .join('') || '<p>暂无记录</p>') +
       '</section>'
     root.innerHTML =
-      '<div class="flow">' +
-      ['preferences', 'messages', 'rooms', 'notice', 'updates', 'kits']
+      '<div class="spread box"><strong>'+esc(S.member?.nick||'游客')+'</strong>'+link('account',S.member?'账号与安全':'登录 / 注册','primary')+'</div><div class="flow">' +
+      ['account','preferences', 'messages', 'rooms', 'notice', 'updates', 'kits']
         .filter(on)
         .map((k) => link(k, names[k], 'soft'))
         .join('') +

@@ -14,7 +14,8 @@ import {
   external,
   icon,
 } from './ui.js'
-let memory = JSON.parse(sessionStorage.esChat || '[]'),
+const memoryKey=()=>S.member?.uid?'esChat:'+S.member.uid:S.admin?'esChat:owner':'esChat'
+let memory = JSON.parse(sessionStorage[memoryKey()] || '[]'),
   controller
 const action = (id, label) =>
   '<button type="button" class="soft" data-ai="' +
@@ -161,7 +162,7 @@ function chat(root, query = '') {
     )
   const draw = () => {
     try {
-      sessionStorage.esChat = JSON.stringify(memory.filter((x) => !x.png))
+      sessionStorage[memoryKey()] = JSON.stringify(memory.filter((x) => !x.png))
     } catch {}
     log.innerHTML =
       memory

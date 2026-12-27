@@ -854,6 +854,10 @@ export async function admin(k = 'overview') {
   if (!S.admin) {
     authorise(auth.setup)
     if (!auth.setup) loginOptions(auth)
+    if(auth.challenge){
+      $('button[type=submit]',$('[data-form=login]')).insertAdjacentHTML('beforebegin','<div class="turn" data-scene="admin" data-key="'+esc(auth.challenge)+'"></div>')
+      ;(await import('./pages.js')).challenges()
+    }
     return
   }
   page = Object.hasOwn(nav, k) ? k : 'overview'
@@ -896,7 +900,7 @@ export async function admin(k = 'overview') {
     nav[page],
     `<nav class="adminnav">${Object.entries(nav)
       .map(([x, t]) => link('admin/' + x, t, x === page ? 'active' : ''))
-      .join('')}</nav><div class="flow vlinks">${["control","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
+      .join('')}</nav><div class="flow vlinks">${["control","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
   )
   $('.container').classList.add('console')
   const navLabels = {

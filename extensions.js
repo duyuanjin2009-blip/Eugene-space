@@ -17,6 +17,7 @@ const day = 86400000
 const allowedFile =
   /^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mp4|mpeg|wav)|video\/(mp4|webm)|application\/(pdf|zip)|text\/plain)$/
 export async function extensions({
+  accounts,
   session,
   req,
   env,
@@ -62,13 +63,17 @@ export async function extensions({
     const cookie = req.headers
       .get('Cookie')
       ?.match(/(?:^|; *)__Host-room=([a-f0-9-]{36})/)?.[1]
-    const member = cookie
+    let member = cookie
       ? (await get('chatSession:' + (await hash(cookie)))).data
       : null
+    if(member&&!member.guest){
+      const {user}=await accounts.current()
+      member=user?{...member,nick:user.nick,avatar:user.avatar,moderator:user.role==='moderator'}:(!member.epoch&&!(await get('u33:'+member.uid)).data?member:null)
+    }
     let me = admin
       ? { uid: 'owner', nick: 'Eugene Du', admin: true }
       : member?.expires > now
-        ? { uid: member.uid, nick: member.nick, guest: member.guest }
+        ? { uid: member.uid, nick: member.nick, avatar:member.avatar||'',moderator:!!member.moderator,guest: member.guest }
         : null
     const rooms = (await get('spaceRooms')).data || roomsDefault
     if (op === 'profile' && post && !key) {
@@ -84,6 +89,7 @@ export async function extensions({
             '__Host-room=; Secure; Path=/; HttpOnly; SameSite=Strict; Max-Age=0',
         })
       }
+      if(d.mode!=='guest')return accounts.route(d.mode==='register'?'register':'login',d)
       await throttle('roomLogin', 10)
       await verify(d)
       const nick = clean(d.nick, 24).normalize('NFKC')
@@ -92,36 +98,7 @@ export async function extensions({
           !/(管理员|站长|eugene|admin|系统|官方)/i.test(nick),
         '请换一个昵称',
       )
-      let uid = uuid(),
-        guest = d.mode === 'guest'
-      if (!guest) {
-        check(
-          typeof d.pass === 'string' &&
-            d.pass.length >= 12 &&
-            d.pass.length <= 128,
-          '密码需 12–128 个字符',
-        )
-        const user = 'chatUser:' + (await hash(nick.toLowerCase()))
-        if (d.mode === 'register') {
-          const r = await run(
-            'INSERT OR IGNORE INTO config(id,data) VALUES(?,?)',
-            user,
-            JSON.stringify({
-              uid,
-              proof: await password(d.pass, uid + env.PEPPER),
-            }),
-          )
-          check(r.meta.changes, '昵称已注册，请登录')
-        } else {
-          const u = (await get(user)).data
-          check(
-            u && same(u.proof, await password(d.pass, u.uid + env.PEPPER)),
-            '昵称或密码不正确',
-            403,
-          )
-          uid = u.uid
-        }
-      }
+      const uid=uuid(),guest=true
       const token = uuid()
       await put('chatSession:' + (await hash(token)), {
         uid,
@@ -336,6 +313,7 @@ export async function extensions({
     }
     const start = new Date(now - 93 * day).toISOString().slice(0, 10)
     return json({
+      pricePerMail:(await get('service33')).data?.price||0,
       policy: (await get('budget4')).data || {
         mode: 'warn',
         rate: 7,
@@ -343,7 +321,7 @@ export async function extensions({
         threshold: 80,
       },
       series: await all(
-        "SELECT day,item,n FROM stats WHERE day>=? AND (item LIKE 'ai:%' OR item LIKE 'r2:%' OR item LIKE 'room:%' OR item LIKE 'capture:%' OR item LIKE 'visit:%') ORDER BY day DESC",
+        "SELECT day,item,n FROM stats WHERE day>=? AND (item LIKE 'ai:%' OR item LIKE 'r2:%' OR item LIKE 'room:%' OR item LIKE 'mail:%' OR item LIKE 'capture:%' OR item LIKE 'visit:%') ORDER BY day DESC",
         start,
       ),
     })

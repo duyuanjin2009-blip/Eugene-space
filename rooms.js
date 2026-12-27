@@ -111,7 +111,7 @@ export class OrbitRoom {
       return
     }
     if (!d?.op) return
-    const admin = me.admin || (await this.storage.get('mod:' + me.uid))
+    const admin = me.admin || me.moderator || (await this.storage.get('mod:' + me.uid))
     if (d.op === 'history' && /^[0-9a-f-]+$/.test(d.id))
       return this.history(ws, d.id)
     if (d.op === 'moderate' && admin && /^[0-9a-f-]{36}$/.test(d.uid)) {

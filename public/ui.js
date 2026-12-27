@@ -27,7 +27,7 @@ export const size = (n) =>
       : (n / 1e9).toFixed(2) + ' GB'
 export const phone = matchMedia('(max-width: 760px)')
 export const S = { c: null, admin: false, rev: 0, key: '', track: 0, slide: 0 }
-export const additions={layout:'首页编辑器',mine:'个人中心',messages:'AI 消息',rooms:'公共聊天室',clone:'网页复刻',publish:'写文章',posts:'文章管理',cost:'费用控制中心',kits:'实用工具',journal:'云笔记与待办',backup:'备份与检查',studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
+export const additions={account:'用户账号',users:'用户管理',mailadmin:'邮件服务中心',member:'个人主页',layout:'首页编辑器',mine:'个人中心',messages:'AI 消息',rooms:'公共聊天室',clone:'网页复刻',publish:'写文章',posts:'文章管理',cost:'费用控制中心',kits:'实用工具',journal:'云笔记与待办',backup:'备份与检查',studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
 export const names = {
   ...additions,
   home: '首页',
@@ -72,6 +72,9 @@ export const names = {
   preview: '模板预览',
 }
 export const glyphs = {
+  account:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-5 8-5t8 5v2Z',
+  users:'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20v-2q0-4 6-4t6 4v2M16 5q6 3 0 6M17 14q5 0 5 6',
+  mailadmin:'M3 5h18v14H3zM3 6l9 7 9-7',
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   list:'M4 6h.2M4 12h.2M4 18h.2M9 6h12M9 12h12M9 18h12',
   messages:'M4 4h16v13h-9l-6 4v-4H3V5zM8 10h.3M12 10h.3M16 10h.3',

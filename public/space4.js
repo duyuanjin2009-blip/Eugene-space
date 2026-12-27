@@ -37,7 +37,7 @@ import {
 import { markdown } from './rich.js'
 export const tick = (name, text, checked = false) =>
   `<label><input type="checkbox" name="${name}" ${checked ? 'checked' : ''}> ${text}</label>`
-export const storageKey = () => (S.admin ? 'owner4' : 'guest4')
+export const storageKey = () => (S.admin ? 'owner4' : S.member?'member4:'+S.member.uid:'guest4')
 export const option = (items) => Object.fromEntries(items.map((x) => [x, x]))
 export async function capture(node, name) {
   const { toBlob } = await import('./vendor/capture.js')
@@ -63,7 +63,7 @@ export async function openSection(root, k, id) {
   if (k === 'backup') return backups(root)
 }
 async function costs(root) {
-  const [{ policy: p, series: s }, info] = await Promise.all([
+  const [{ policy: p, series: s,pricePerMail=0 }, info] = await Promise.all([
     api('v4/cost'),
     api('admin/system'),
   ])
@@ -104,6 +104,7 @@ async function costs(root) {
     'ai:input': '输入 Token',
     'ai:output': '输出 Token',
     'ai:micro': 'AI 费用（微美元）',
+    'mail:sent':'发信成功','mail:failed':'发信失败',
     'room:connect': '房间连接请求',
     'room:bytes': '聊天上传字节',
     'capture:resources': '复刻资源',
@@ -124,6 +125,7 @@ async function costs(root) {
           : '未设置月度预算 · 不自动停用'),
     ) +
     '<div class="vgrid">' +
+    card('本月邮件',sum('mail:sent')+' 封',sum('mail:failed')+' 次失败 · '+(pricePerMail?amount(sum('mail:sent')*pricePerMail):'未配置估算单价')) +
     card('今日 AI', amount(cost(day)), sum('ai:requests', day) + ' 次请求') +
     card(
       '昨日 AI',

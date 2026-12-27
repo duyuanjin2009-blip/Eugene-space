@@ -914,3 +914,32 @@ body[data-skin='magazine'] .expandedHome .mag-hero {
 .B1.expandedHome.insideHero .hero:before {
   background: linear-gradient(90deg, #04142cc4, transparent);
 }
+
+/* Member and mail settings */
+.account33 { overflow-wrap: anywhere; min-width:0 }
+.account33 [hidden]{display:none!important}
+.account33 .box, .account33 .stack, .account33 .flow > *, .account33 .spread > * {min-width:0;max-width:100%}
+.account33 .box {padding:clamp(16px,2.2vw,30px)}
+.account33 h2 {font-size:clamp(19px,2.3vw,26px);line-height:1.3;letter-spacing:-.02em;margin:0}
+.account33 small {display:block;line-height:1.65}
+.account33 .flow, .account33 .spread {flex-wrap:wrap;gap:10px}
+.account33 .flow>label:not(.tick) {flex:1 1 154px}
+.account33 .accountAuth {width:min(100%,530px);margin:12px auto;gap:20px}
+.accountAuth .spread>svg {width:30px;height:30px;color:var(--accent)}
+.accountAuth form>button[type=submit] {min-height:48px;width:100%}
+.account33 input:not([type=checkbox]), .account33 select,.account33 textarea {width:100%;min-width:0;max-width:100%;font-size:16px}
+.account33 input[type=checkbox] {flex-shrink:0}
+.account33 .turn, [data-form=login] .turn{max-width:100%;min-width:0}
+.accountCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.account33 .log33,.device33 {border-top:1px solid var(--line);padding:15px 0}
+.account33 .device33>div{flex:1 1 180px}
+.face33{display:grid;place-items:center;width:52px;height:52px;background:color-mix(in srgb,var(--accent) 14%,var(--bg));border-radius:50%;font-size:25px}
+.channel33,#recover33{display:grid;background:color-mix(in srgb,var(--fg) 4%,var(--bg));padding:16px;border-radius:18px}
+.mailPreview{background:white;width:100%;height:280px;border:1px solid var(--line);border-radius:12px}
+@media(max-width:780px){.accountCols{grid-template-columns:100%}.account33 .soft{padding-inline:12px}.account33 .accountAuth{margin:0 auto}}
+@media(max-width:360px){.account33 .box,.channel33{padding:12px}.account33 .flow{gap:7px}}
+
+
+.account33 .accountAuth > .spread + .flow {display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr))}
+.account33 .accountAuth > .spread + .flow button {padding-inline:6px}
+@media(max-width:540px){.account33 .accountAuth > .spread + .flow{grid-template-columns:1fr 1fr}}

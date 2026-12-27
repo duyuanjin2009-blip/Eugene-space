@@ -116,7 +116,7 @@ export const toolDescriptions = {
 const challenge = '<div class="turn"></div>'
 let loading
 export function challenges() {
-  if (!$('.turn') || !S.key) return
+  if (!$('.turn') || (!S.key&&!$('.turn[data-key]'))) return
   if (!loading)
     loading = new Promise((resolve, reject) => {
       const script = document.createElement('script')
@@ -130,9 +130,11 @@ export function challenges() {
     .then(() =>
       $$('.turn:empty').forEach((node) => {
         window.turnstile.render(node, {
-          sitekey: S.key,
+          sitekey: node.dataset.key||S.key,
+          ...(node.dataset.scene?{action:'es_'+node.dataset.scene}:{}),
+          'refresh-expired':'auto',
           theme: 'auto',
-          size: 'flexible',
+          size: node.clientWidth<300?'compact':'flexible',
           language: 'zh-cn',
         })
       }),
@@ -188,14 +190,14 @@ import { projects, details, setupClone } from './projects.js'
 import { assistantPage } from './assistant.js'
 import {additions} from './ui.js'
 const groupsForSite=()=>[
- ['首页',['home','about','desk','mine']],
+ ['首页',['home','about','desk','mine','account']],
  ['消息',['messages','rooms']],
  ['作品',['works','projects','experiments','hardware','firmware','models','web']],
  ['娱乐',['games','cinema','photos','music','event']],
  ['资源',['files','drop','links']],
  ['工具',['assistant','studio','workshop','tools','kits','diagnose',...(S.admin?['clone','journal']:[])]],
  ['动态',['blog','moments','timeline','notice','activity','updates','roadmap']],
- ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','layout','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
+ ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','users','mailadmin','layout','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
 ]
 export function menu() {
   const groups=groupsForSite()

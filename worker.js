@@ -1,3 +1,4 @@
+import { accountService } from './accounts.js'
 import { extensions, visible, budgetCheck, leaveRooms } from './extensions.js'
 import { services,dailyReport } from './hub.js'
 import { identity } from './security.js'
@@ -686,7 +687,9 @@ async function route(req, env, ctx) {
       403,
     )
   }
-  if(path.startsWith('v4/')) return extensions({session,req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,inc,hash,enc,password,same,ctx})
+  const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(path.startsWith('account/'))return accounts.route(path.slice(8))
+  if(path.startsWith('v4/')) return extensions({accounts,session,req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,inc,hash,enc,password,same,ctx})
   if(path.startsWith('v3/')) return services({req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,safeTypes,inc,hash,enc})
   if (!post && path === 'web') {
     const rows = await all(
@@ -738,6 +741,7 @@ async function route(req, env, ctx) {
       ),
       admin,
       key: env.TS_KEY,
+      member: await accounts.current().then(({user})=>user?{uid:user.uid,nick:user.nick,avatar:user.avatar}:null),
       ai: !!ai.providers.length && (admin ? ai.owner : ai.guest),
       models: admin?ai.providers.map(p=>p.model):[],
       vision: ai.vision && (admin || ai.guestVision),
@@ -752,6 +756,7 @@ async function route(req, env, ctx) {
     if (path === 'login' || path === 'admin/password') check(post)
     if (path === 'auth') check(!post)
     const result = await identity({
+      accounts,
       req,
       url,
       env,
@@ -781,8 +786,9 @@ async function route(req, env, ctx) {
   }
   if (path === 'login' && post) {
     await throttle('login', 10, 600000)
-    const d = await parse(req, 2000),
-      record = await get('password'),
+    const d = await parse(req, 7000)
+    await accounts.guard('admin',d)
+    const record = await get('password'),
       p = String(d.password || '')
     if (!record.data) {
       check(
@@ -861,14 +867,16 @@ async function route(req, env, ctx) {
     const d = await parse(req, 6000)
     check(clean(d.body))
     await verify(d)
+    const {user}=await accounts.current(),commentId=uuid()
     await run(
       'INSERT INTO board(id,section,name,body,created) VALUES(?,?,?,?,?)',
-      uuid(),
+      commentId,
       clean(d.section),
-      clean(d.name, 20) || '匿名',
+      user?.nick || clean(d.name, 20) || '匿名',
       clean(d.body, 500),
       now,
     )
+    if(user)await run('INSERT INTO config(id,data) VALUES(?,?)','comment33:'+commentId,JSON.stringify({uid:user.uid}))
     return json({ ok: true })
   }
   if (path === 'heart' && post) {
@@ -1137,6 +1145,7 @@ async function route(req, env, ctx) {
     )
     if (!used) return fallback('今日问答额度已用完，可继续站内检索')
     await inc(owner ? 'ai:owner' : 'ai:guest')
+    if(!owner){const {user}=await accounts.current();if(user)await inc('memberAI:'+user.uid)}
     try {
       const stream = await modelStream(env, cfg, messages, run)
       check(stream?.getReader)
@@ -2368,7 +2377,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(dailyReport(env,Date.now()))
-    ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'chatSession:*' OR id GLOB 'chatLink:*') AND json_extract(data,'$.expires')<=?").bind(Date.now()).run())
+    ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'delivery33:*' OR id GLOB 'event33:*') AND json_extract(data,'$.at')<?").bind(Date.now()-90*86400000).run())
+    ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'chatSession:*' OR id GLOB 'otp33:*' OR id GLOB 'chatLink:*') AND json_extract(data,'$.expires')<=?").bind(Date.now()).run())
     const now = Date.now()
     await env.DB.prepare(
       "DELETE FROM config WHERE (id LIKE 'challenge:%' OR id LIKE 'enroll:%' OR id LIKE 'confirm:%') AND json_extract(data,'$.expiry')<=?",

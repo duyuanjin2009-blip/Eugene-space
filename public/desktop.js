@@ -46,7 +46,7 @@ const available = [
   'vault',
   'admin',
   'about',
-  'mine',
+  'mine','account','users','mailadmin',
   'kits',
   'studio',
   'workshop',
@@ -78,7 +78,7 @@ const available = [
   'records',
   'languages',
 ]
-const ownerApps = new Set([
+const ownerApps = new Set(['users','mailadmin',
   'layout',
   'journal',
   'publish',

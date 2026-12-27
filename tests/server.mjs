@@ -141,7 +141,7 @@ const store = new Map(),
   }
 const server = createServer(async (req, res) => {
   try {
-    const u = new URL(req.url, 'http://localhost:8888')
+    const u = new URL(req.url, process.env.ACCOUNT_TEST?'http://localhost:8899':'http://localhost:8888')
     if (u.pathname.startsWith('/__preview/')) {
       const mod = await import('../showcase.js')
       const r = await mod.default.fetch(
@@ -179,6 +179,7 @@ const server = createServer(async (req, res) => {
           MEDIA,
           SETUP_HASH: createHash('sha256').update('localtest').digest('hex'),
           PEPPER: 'localtest',
+          ...(process.env.ACCOUNT_TEST?{TS_SECRET:'fixture'}:{}),
           TS_KEY: '1x00000000000000000000AA',
         },
         { waitUntil: (p) => p.catch(console.error) },
@@ -222,4 +223,4 @@ const server = createServer(async (req, res) => {
 })
 export { DB, db, MEDIA }
 if (process.env.IN_MEMORY_ONLY !== '1')
-  server.listen(8888, '127.0.0.1', () => console.log('ready'))
+  server.listen(process.env.ACCOUNT_TEST?8899:8888, '127.0.0.1', () => console.log('ready'))

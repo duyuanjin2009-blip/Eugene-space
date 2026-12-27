@@ -9,6 +9,7 @@ import {
 const encode = (b) => btoa(String.fromCharCode(...b)),
   decode = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 export async function identity({
+  accounts,
   req,
   url,
   env,
@@ -59,6 +60,7 @@ export async function identity({
       ...summary(),
       admin: await isAdmin(),
       setup: !(await get('password')).data,
+      challenge:await accounts.publicConfig().then(c=>c.guard.admin?c.key:''),
     })
   const audit = async (kind, ok, id = '') => {
     const agent = (req.headers.get('user-agent') || '').slice(0, 160)
@@ -287,6 +289,7 @@ export async function identity({
       check(methods().includes(kind) && keys.length)
       return challenges()
     }
+    await accounts.guard('admin',d)
     try {
       check(
         !d.code && (kind === 'recovery' || methods().includes(kind)),

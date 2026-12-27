@@ -15,7 +15,7 @@ const mf = new Miniflare({
       name: 'main',
       script: buildSync({
         entryPoints: ['worker.js'],
-        bundle: true,
+        bundle: true,external:['cloudflare:sockets'],
         format: 'esm',
         write: false,
       }).outputFiles[0].text,

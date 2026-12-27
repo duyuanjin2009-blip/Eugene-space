@@ -577,38 +577,12 @@ export async function rooms(root, id) {
   if (!me) {
     root.innerHTML =
       box(
-        '<h2>加入公共聊天室</h2><p>公开发言其他成员可见，游客身份限此浏览器。聊天室账号与管理后台分开。</p>' +
-          form(
-            select('身份', 'mode', 'guest', {
-              guest: '游客',
-              login: '成员登录',
-              register: '注册成员',
-            }) +
-              field(
-                '昵称',
-                'nick',
-                '',
-                'text',
-                'required maxlength=24 autocomplete=username',
-              ) +
-              field(
-                '聊天室密码 · 注册至少 12 位',
-                'pass',
-                '',
-                'password',
-                'autocomplete=current-password',
-              ) +
-              '<div class="turn"></div>',
-            '进入大厅',
-          ),
+        '<h2>加入公共聊天室</h2><p>可使用本站账号，或通过人机验证临时加入。公开发言对其他成员可见。</p>'+
+        row(link('account/rooms','登录或注册','primary'))+
+        form(field('游客昵称','nick','','text','required maxlength=24')+'<div class="turn"></div>','游客进入'),
       ) + row(link('messages', '私人 AI 消息', 'soft'))
-    const mode = $('[name=mode]', root)
-    mode.onchange = () => {
-      $('[name=pass]', root).closest('label').hidden = mode.value === 'guest'
-    }
-    mode.onchange()
     submit(root, async (d) => {
-      await api('v4/profile', { ...d, token: d['cf-turnstile-response'] })
+      await api('v4/profile', { ...d,mode:'guest', token: d['cf-turnstile-response'] })
       await rooms(root, id)
     })
     challenges()
@@ -674,7 +648,7 @@ export async function rooms(root, id) {
     ' · ' +
     (me.admin ? '站主' : me.guest ? '游客' : '成员') +
     '</small>' +
-    row(me.admin ? b('create', '＋ 新建房间') : b('logout', '退出身份'))
+    row(me.admin ? b('create', '＋ 新建房间') : b('logout', me.guest?'退出身份':'退出账号'))
   const draw = () => {
     list.innerHTML = items
       .filter((r) => r.title.includes(find.value))
@@ -765,7 +739,7 @@ export async function rooms(root, id) {
               (m.likes ? ' ♥ ' + m.likes : '')
           return bubble(
             m.uid === me.uid,
-            m.nick +
+            (m.avatar||'')+m.nick +
               (m.admin
                 ? ' · 站主'
                 : m.mod
@@ -1064,21 +1038,21 @@ export async function rooms(root, id) {
         row(
           b('copy', '复制') +
             b('quote', '引用') +
-            b('mention', '@ 提及') +
+            b('mention', '@ 提及') + (!m.guest&&!m.admin?link('member/'+m.uid,'个人主页','soft'):'')+
             b('star', '收藏') +
             b('like', '♥ 回应') +
             b('report', '举报') +
             (me.uid === m.uid ? b('edit', '编辑') : '') +
-            (me.admin ||
+            (me.admin || me.moderator ||
             m.uid === me.uid ||
             sorted.some((x) => x.uid === me.uid && x.mod)
               ? b('remove', '撤回') + b('pin', '置顶 / 取消')
               : '') +
-            (me.admin && !m.admin
+            ((me.admin||me.moderator) && !m.admin
               ? b('mute', '禁言') +
                 b('kick', '移出') +
                 b('ban', '封禁') +
-                b('mod', '切换房管')
+                (me.admin?b('mod', '切换房管'):'')
               : ''),
         ),
       )

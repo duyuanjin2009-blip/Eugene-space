@@ -54,7 +54,7 @@ export const categories = [
   [
     '个人与设置',
     [
-      'mine',
+      'mine','account',
       'preferences',
       'desk',
       'diagnose',
@@ -66,7 +66,7 @@ export const categories = [
   ],
 ]
 export const privateKeys = [
-  'layout',
+  'layout','users','mailadmin',
   'publish',
   'posts',
   'clone',
@@ -126,7 +126,7 @@ const section = (cls, html) => {
 const entry = (k, compact = false) =>
   link(
     k,
-    icon(k) + '<span>' + esc((compact && short[k]) || names[k]) + '</span>',
+    icon(k) + '<span>' + esc(k==='account'&&!S.member?'登录 / 注册':(compact && short[k]) || names[k]) + '</span>',
   )
 const enabled = (k) => on(k) && (!privateKeys.includes(k) || S.admin)
 function quick(d) {

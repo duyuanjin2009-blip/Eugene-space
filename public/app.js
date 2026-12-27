@@ -212,6 +212,7 @@ async function boot() {
     S.models=data.models||[]
     S.vision = data.vision
     S.admin = data.admin
+    S.member = data.member || null
     S.key = data.key
     S.rev = data.rev
     S.c = merge(data.data)
@@ -462,6 +463,7 @@ document.addEventListener('submit', async (e) => {
       await (await loadAdmin()).adminSubmit(form, name, d)
     else await userSubmit(form, name, d)
   } catch (e) {
+    if(name==='login' && window.turnstile && $('.turn',form))window.turnstile.reset($('.turn',form))
     error(e)
   } finally {
     if (b) b.disabled = false
