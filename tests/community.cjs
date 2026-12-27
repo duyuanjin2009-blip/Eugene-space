@@ -74,6 +74,88 @@ const base = 'http://localhost:8888/'
       409,
     )
     console.log('PASS admin isolation and write conflicts')
+    assert.equal(
+      (
+        await api(page, 'admin/ai', {
+          owner: true,
+          guest: true,
+          limit: 0,
+          perVisitor: 0,
+          omit: [],
+          providers: [
+            {
+              base: 'https://mock.example.org/v1',
+              key: 'local-test',
+              model: 'mock',
+            },
+          ],
+        })
+      )[0],
+      200,
+    )
+    await open('messages', '#find4', guest)
+    await guest.click('[data-do=new]')
+    const send = async (s, match) => {
+      await guest.fill('#send4', s)
+      await guest.click('[data-do="send"]')
+      await guest.waitForFunction(
+        (expected) =>
+          document
+            .querySelector('#log4 .bubble4:last-child .body4')
+            ?.textContent.includes(expected) &&
+          document.querySelector('[data-do=send]').textContent === '发送',
+        match,
+      )
+      assert(
+        !/Unexpected token|not valid JSON|DOCTYPE/.test(
+          await guest.innerText('#log4'),
+        ),
+      )
+    }
+    for (let i = 0; i < 7; i++) await send('测试消息' + i, '本地测试回答')
+    await guest.route(
+      '**/api/assist',
+      (r) =>
+        r.fulfill({
+          status: 502,
+          contentType: 'text/html',
+          body: '<!DOCTYPE html><title>Error</title>',
+        }),
+      { times: 1 },
+    )
+    await send('网页响应', 'HTTP 502')
+    await guest.route(
+      '**/api/assist',
+      (r) =>
+        r.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: '<!DOCTYPE html><h1>Service unavailable</h1>',
+        }),
+      { times: 1 },
+    )
+    await send('错误类型', '返回了网页')
+    await guest.route(
+      '**/api/assist',
+      (r) =>
+        r.fulfill({
+          contentType: 'text/event-stream',
+          body: 'data: {"response":"保留这一段"}\n\ndata: <!DOCTYPE html>\n\n',
+        }),
+      { times: 1 },
+    )
+    await send('部分响应', '异常网页')
+    assert((await guest.innerText('#log4')).includes('保留这一段'))
+    await send('上游限速', '12 秒后')
+    await guest.click('[data-do=back]')
+    await guest.click('[data-do=new]')
+    await send('上游网页', '模型接口返回了网页')
+    await guest.click('[data-do=back]')
+    await guest.click('[data-do=new]')
+    await send('恢复', '本地测试回答')
+    console.log(
+      'PASS seven quick guest chats, HTML, partial SSE, upstream throttling and recovery',
+    )
     await open('rooms', '[name=nick]', guest)
     await open('messages', '#find4')
     await click('group')
@@ -82,6 +164,24 @@ const base = 'http://localhost:8888/'
     await click('start')
     await page.waitForSelector('#who4:text("讨论组")')
     console.log('PASS AI discussion setup')
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 720 })
+      await page.waitForSelector('#send4')
+      await page.fill('#send4', '手机测试')
+      await page.waitForFunction(() => {
+        const b = document.querySelector('#send4').getBoundingClientRect()
+        return (
+          b.left >= 0 &&
+          b.right <= innerWidth &&
+          b.bottom <= innerHeight &&
+          document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+            ?.id === 'send4'
+        )
+      })
+      await page.screenshot({ path: 'tmp/dialog' + width + '.png' })
+    }
+    console.log('PASS unobstructed composer')
+    await page.setViewportSize({ width: 1440, height: 900 })
     await open('publish', '#editor4')
     await page.fill('[name=title]', '文章测试')
     await page.fill('#editor4', '## 第一章\n\n内容测试\n\n::提示|蓝色提示|')
@@ -118,12 +218,17 @@ const base = 'http://localhost:8888/'
       r.fulfill({
         status: 200,
         headers: { 'x-media': 'text/html' },
-        body: '<title>Testing</title><h1>hello</h1><form><input></form><script>alert("not allowed")</script>',
+        body: '<title>Testing</title><h1>hello</h1><a href="/another">同站</a><a href="https://other.org/">站外</a><form><input></form><script>alert("not allowed")</script>',
       }),
     )
     await open('clone', '[name=urls]')
     await page.fill('[name=urls]', 'https://fixture.example.org/')
     await page.check('[name=permission]')
+    await click('discover')
+    await page.waitForSelector('#found4 input')
+    assert.equal(await page.locator('#found4 input').count(), 1)
+    await click('all')
+    await click('include')
     await page.click('#portal button[type=submit]')
     await page.waitForSelector('#capture4')
     const copy = await page.inputValue('#sourceClone')

@@ -209,10 +209,32 @@ async function ask(env, p, body) {
     body: body ? JSON.stringify({ ...body, model: p.model }) : undefined,
     signal: AbortSignal.timeout(90000),
   })
-  if (!r.ok) throw Error(String(r.status))
+  if (r.ok && r.headers.get('content-type')?.includes('text/html')) {
+    await r.body?.cancel().catch(()=>{})
+    throw Error('upstream-html')
+  }
+  if (!r.ok) {
+    const retry = Number(r.headers.get('retry-after'))
+    await r.body?.cancel().catch(()=>{})
+    throw Object.assign(Error(String(r.status)), { retry: retry > 0 && retry < 86400 ? Math.ceil(retry) : 0 })
+  }
   return r
 }
+function modelProblem(e) {
+  if(e?.message==='upstream-html')return ['html','模型接口返回了网页，请站主检查 API 地址或网关']
+  const status = Number(e?.message)
+  if (status === 429) return ['rate', '模型服务商暂时限制了调用频率，' + (e.retry ? '请在 ' + e.retry + ' 秒后重试' : '请稍后重试')]
+  if (status === 401 || status === 403) return ['access','模型服务商拒绝了授权，请站主检查接口密钥和模型权限']
+  if (status === 402) return ['balance','模型服务商提示余额不足，请站主检查账户']
+  if (status === 404) return ['model','模型或接口地址不可用，请检查模型配置']
+  if ([400,413,422].includes(status)) return ['input','模型不接受本次请求，请缩短上下文或检查模型参数']
+  if ([408,504,524].includes(status) || ['AbortError','TimeoutError'].includes(e?.name)) return ['timeout','模型响应超时，请稍后重试']
+  if (status >= 500) return ['service','模型服务商暂时不可用，请稍后重试']
+  if (e instanceof SyntaxError || e?.message === 'provider') return ['format','模型未返回可识别的回答，请检查接口格式']
+  return ['connection','暂时无法连接模型，请稍后重试']
+}
 async function modelStream(env, cfg, messages, run) {
+  let problem
   for (const p of cfg.providers) {
     try {
       const args = {
@@ -245,11 +267,16 @@ async function modelStream(env, cfg, messages, run) {
             : ''
           : line
         if (!raw || raw === '[DONE]') return ''
+        if(raw.trimStart().startsWith('<'))throw Error('upstream-html')
         const packet = JSON.parse(raw)
-        if (packet.error) throw Error('provider')
+        if (packet.error) {
+          const code=packet.error.status || packet.error.code
+          throw Error(code==='rate_limit_exceeded'?'429':code==='insufficient_quota'?'402':String(Number(code)||'provider'))
+        }
         usage = packet.usage || usage
         const c = packet.choices?.[0]
-        return c?.delta?.content || c?.message?.content || packet.response || ''
+        const value=c?.delta?.content ?? c?.message?.content ?? packet.response ?? ''
+        return Array.isArray(value) ? value.map(v=>v?.text||'').join('') : typeof value==='string' ? value : ''
       }
       const next = async () => {
         while (!ended) {
@@ -265,7 +292,7 @@ async function modelStream(env, cfg, messages, run) {
         return ''
       }
       const head = await next()
-      if (!head) continue
+      if (!head) throw Error('provider')
       let counted = false
       async function meter() {
         if (counted) return
@@ -303,9 +330,11 @@ async function modelStream(env, cfg, messages, run) {
               controller.enqueue(enc.encode('data: [DONE]\n\n'))
               controller.close()
             }
-          } catch {
-            await meter()
-            controller.enqueue(enc.encode('data: {"error":true}\n\n'))
+          } catch (e) {
+            await meter().catch(()=>{})
+            const [code, message]=modelProblem(e)
+            await run("INSERT INTO stats VALUES(?,'ai:partial',1) ON CONFLICT(day,item) DO UPDATE SET n=n+1",dateKey()).catch(()=>{})
+            controller.enqueue(enc.encode('data: ' + JSON.stringify({error:true,code,message}) + '\n\n'))
             controller.close()
           }
         },
@@ -314,9 +343,9 @@ async function modelStream(env, cfg, messages, run) {
           await meter()
         },
       })
-    } catch {}
+    } catch (e) {problem=e}
   }
-  throw Error('No available provider')
+  throw problem || Error('provider')
 }
 
 const githubHeaders = (token) => ({
@@ -621,6 +650,9 @@ async function route(req, env, ctx) {
       now,
       now,
     )
+    if (row.n > limit && op.startsWith('guestAI:')) {
+      throw json({error:'此网络的访客今日 AI 额度已用完，北京时间次日零点恢复。',code:'guest_daily'},429)
+    }
     check(row.n <= limit, '操作频繁，请稍后再试', 429)
   }
   const inc = (item) =>
@@ -915,7 +947,6 @@ async function route(req, env, ctx) {
     if (cfg.providers.length)
       check(owner ? cfg.owner : cfg.guest, '助手已关闭，请使用站内搜索', 403)
     await budgetCheck(get,one,check,'ai')
-    await throttle('assistant', owner ? 10 : 4)
     const d = await parse(
         req,
         cfg.vision && (owner || cfg.guestVision) ? 1500000 : owner?170000:16500,
@@ -1133,9 +1164,11 @@ async function route(req, env, ctx) {
           'Cache-Control': 'no-store',
         },
       })
-    } catch {
+    } catch (e) {
+      const [code,message]=modelProblem(e)
       await inc('ai:failure')
-      return fallback('模型暂不可用，已切换到站内检索')
+      await inc('ai:failure:'+code)
+      return json({message:message+'。已切换到站内检索',code,refs})
     }
   }
 

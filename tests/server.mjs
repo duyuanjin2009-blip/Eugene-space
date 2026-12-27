@@ -42,6 +42,8 @@ global.fetch = async (url, opts) => {
     if (url.endsWith('/models'))
       return Response.json({ data: [{ id: 'mock' }] })
     const body = JSON.parse(opts.body)
+    if(body.messages.at(-1).content.includes('上游限速'))return new Response('',{status:429,headers:{'retry-after':'12'}})
+    if(body.messages.at(-1).content.includes('上游网页'))return new Response('<!DOCTYPE html>',{headers:{'Content-Type':'text/html'}})
     if (!body.stream)
       return Response.json({ choices: [{ message: { content: 'ok' } }] })
     return new Response(await AI.run('', body), {

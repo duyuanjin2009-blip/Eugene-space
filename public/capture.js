@@ -17,7 +17,6 @@ import {
 import { b, row, box, bind, form, submit, values, saveFile } from './portal.js'
 import { tick } from './space4.js'
 import { zipSync, strToU8 } from './zip.js'
-import { frame } from './rich.js'
 const asData = (blob) =>
   new Promise((ok, fail) => {
     const r = new FileReader()
@@ -59,7 +58,12 @@ export async function clone(root) {
                 tick('links', '重写已选页面之间的链接', true),
             ) +
             '<label><input type="checkbox" name="permission" required> 我拥有这些网页与资源，或已获得复制授权</label>' +
-            row(b('cancel', '停止读取') + '<small id="step4"></small>'),
+            row(
+              b('discover', '查找同站页面') +
+                b('cancel', '停止读取') +
+                '<small id="step4"></small>',
+            ) +
+            '<div id="found4" hidden></div>',
           '读取网页',
         ),
     ) +
@@ -95,7 +99,12 @@ export async function clone(root) {
     const doc = docs[pages.value]
     if (!doc) return
     source.value = doc[1]
-    const f = frame(preview, doc[1])
+    const f = document.createElement('iframe')
+    f.setAttribute('sandbox', '')
+    f.referrerPolicy = 'no-referrer'
+    f.title = '静态网页预览'
+    f.srcdoc = doc[1]
+    preview.replaceChildren(f)
     f.style.width = '100%'
     f.style.height = '640px'
     f.style.border = 0
@@ -116,7 +125,78 @@ export async function clone(root) {
     const img = $('img', preview)
     if (img) img.style.opacity = e.target.value / 100
   }
+  const found = $('#found4', root)
+  const addrBox = $('[name=urls]', root)
+  let suggestions = []
+  addrBox.addEventListener('input', () => {
+    found.hidden = true
+    suggestions = []
+  })
+  async function discover() {
+    if (!$('[name=permission]', root).checked) throw Error('请先确认网页授权')
+    const initial = addrBox.value
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((v) => new URL(v).href)
+    if (!initial.length || !initial[0].startsWith('https://'))
+      throw Error('请填写 HTTPS 页面地址')
+    const from = new URL(initial[0])
+    task?.abort()
+    task = new AbortController()
+    status.textContent = '正在查找第一个页面的站内链接…'
+    try {
+      const res = await pull(from.href, task.signal)
+      if (res.type !== 'text/html') throw Error('请填写 HTML 页面地址')
+      const tpl = document.createElement('template')
+      tpl.innerHTML = await res.text()
+      const choices = new Map()
+      for (const a of $$('a[href]', tpl.content)) {
+        try {
+          const u = new URL(a.getAttribute('href'), from)
+          u.hash = ''
+          if (
+            u.origin !== from.origin ||
+            u.username ||
+            u.password ||
+            u.search ||
+            initial.includes(u.href) ||
+            a.hasAttribute('download')
+          )
+            continue
+          if (
+            /\.(zip|png|jpe?g|webp|pdf|gif|mp4|woff2?|svg)$/i.test(u.pathname)
+          )
+            continue
+          choices.set(u.href, a.textContent.trim().slice(0, 55))
+        } catch {}
+      }
+      suggestions = [...choices.keys()]
+      found.hidden = false
+      found.innerHTML = suggestions.length
+        ? '<small>勾选你有权复制的页面，再点击读取网页。</small><div class="stack" style="max-height:36dvh;overflow:auto">' +
+          suggestions
+            .map(
+              (url, i) =>
+                '<label class="tick"><input type="checkbox" value="' +
+                i +
+                '"> ' +
+                esc(choices.get(url)) +
+                ' · ' +
+                esc(new URL(url).pathname) +
+                '</label>',
+            )
+            .join('') +
+          '</div>' +
+          row(b('all', '全选') + b('include', '加入列表', 'primary'))
+        : '没有其他可选同站页面'
+    } finally {
+      status.textContent = ''
+    }
+  }
   submit(root, async (d) => {
+    task?.abort()
+    found.hidden = true
     task = new AbortController()
     const signal = task.signal
     const urls = [
@@ -170,14 +250,30 @@ export async function clone(root) {
       }
     }
     const css = async (text, baseUrl) => {
-      text = text.replace(/@import\s+[^;]+;?/gi, '')
+      const imports = []
+      text = text.replace(
+        /@import\s+(?:url\(\s*)?["']?([^"'\s;)]+)["']?\s*\)?([^;]*);/gi,
+        (_, url, media) => {
+          imports.push([url, media.trim()])
+          return ''
+        },
+      )
+      const sheets = []
+      for (const [url, media] of imports) {
+        const style = await asset(url, baseUrl, true)
+        if (style)
+          sheets.push(media ? '@media ' + media + '{' + style + '}' : style)
+      }
       const parts = text.split(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)
       for (let i = 1; i < parts.length; i += 2)
         parts[i] =
           'url("' +
           (await asset(parts[i], baseUrl)).replace(/["\\\n]/g, '') +
           '")'
-      return parts.join('').replace(/<\/style/gi, '<\\/style')
+      return (sheets.join('\n') + parts.join('')).replace(
+        /<\/style/gi,
+        '<\\/style',
+      )
     }
     for (const [i, addr] of urls.entries()) {
       status.textContent = '页面 ' + (i + 1) + ' / ' + urls.length
@@ -258,7 +354,25 @@ export async function clone(root) {
     display()
   })
   bind(root, async (a) => {
-    if (a === 'cancel') return task?.abort()
+    if (a === 'cancel') {
+      task?.abort()
+      status.textContent = '已停止'
+      return
+    }
+    if (a === 'discover') return discover()
+    if (a === 'all') {
+      for (const item of $$('input', found)) item.checked = true
+      return
+    }
+    if (a === 'include') {
+      const selected = $$('input:checked', found).map(
+        (n) => suggestions[+n.value],
+      )
+      addrBox.value = [addrBox.value.trim(), ...selected].join('\n')
+      found.hidden = true
+      status.textContent = '已加入 ' + selected.length + ' 个页面'
+      return
+    }
     if (!docs.length) return
     if (a === 'html') saveFile(source.value, docs[+pages.value][0])
     if (a === 'zip')

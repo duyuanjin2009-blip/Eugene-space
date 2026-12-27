@@ -46,6 +46,28 @@ function shell(root, human) {
     log.scrollTop = log.scrollHeight
     jump.hidden = true
   }
+  // Keep the composer inside the visual viewport when a phone keyboard opens.
+  const vv = window.visualViewport
+  if (vv) {
+    const update = () => {
+      if (vv.scale !== 1) return
+      const near = log.scrollHeight - log.clientHeight - log.scrollTop < 45
+      main.style.setProperty('--visual-height', vv.height + 'px')
+      main.style.setProperty('--visual-top', vv.offsetTop + 'px')
+      if (near) requestAnimationFrame(end)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    addEventListener(
+      'hashchange',
+      () => {
+        vv.removeEventListener('resize', update)
+        vv.removeEventListener('scroll', update)
+      },
+      { once: true },
+    )
+  }
   jump.onclick = end
   log.onscroll = () => {
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 35)
@@ -143,7 +165,9 @@ export async function messages(root) {
     quote,
   } = shell(root, false)
   const key = storageKey() + '-ai'
-  const data = (await get(key)) || {
+  const data = (await get(key).catch(() => {
+    toast('浏览器存储不可用，本次会话可能无法保存')
+  })) || {
     agents:
       '综合助手 编程助手 网页设计师 写作助手 学习助手 翻译助手 硬件助手 数据分析师'
         .split(' ')
@@ -156,7 +180,10 @@ export async function messages(root) {
     attachment = '',
     pending = '',
     memory = data.memory || ''
-  const save = () => set(key, data)
+  const save = () =>
+    set(key, data).catch(() =>
+      toast('本机对话保存失败，请检查浏览器存储空间或导出会话'),
+    )
   const initial = (members = [data.agents[0]], temp = false) => ({
     id: uid(),
     members,
@@ -328,7 +355,11 @@ export async function messages(root) {
             },
           )
         } catch (e) {
-          m.text = abort.signal.aborted ? '已停止' : e.message
+          const reason = abort.signal.aborted ? '已停止' : e.message
+          m.text =
+            m.text && m.text !== '正在输入…'
+              ? m.text + '\n\n（' + reason + '）'
+              : reason
           m.error = true
           break
         }
@@ -626,6 +657,8 @@ export async function rooms(root, id) {
     }
     if (recording?.state === 'recording') recording.stop()
     recording = null
+    const audio = el('[data-do=audio]')
+    if (audio) audio.textContent = '语音'
   }
   addEventListener(
     'hashchange',

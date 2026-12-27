@@ -16,11 +16,13 @@ import {
   toast,
   phone,
 } from './ui.js'
-import { tile, player, weather } from './home.js'
+import { tile, player, weather, themeButton } from './home.js'
 const available = [
   'works',
   'projects',
   'assistant',
+  'messages',
+  'rooms',
   'games',
   'cinema',
   'web',
@@ -44,7 +46,51 @@ const available = [
   'vault',
   'admin',
   'about',
+  'mine',
+  'kits',
+  'studio',
+  'workshop',
+  'drop',
+  'clock',
+  'preferences',
+  'diagnose',
+  'experiments',
+  'hardware',
+  'models',
+  'firmware',
+  'moments',
+  'timeline',
+  'notice',
+  'updates',
+  'roadmap',
+  'report',
+  'journal',
+  'publish',
+  'posts',
+  'clone',
+  'control',
+  'cost',
+  'backup',
+  'library',
+  'storage',
+  'shares',
+  'records',
+  'languages',
 ]
+const ownerApps = new Set([
+  'journal',
+  'publish',
+  'posts',
+  'clone',
+  'control',
+  'cost',
+  'backup',
+  'library',
+  'storage',
+  'shares',
+  'records',
+  'languages',
+])
 const color = [
   '#448fff',
   '#806dff',
@@ -80,7 +126,7 @@ export function desktop() {
     pref = JSON.parse(localStorage[store] || '{}')
   } catch {}
   const save = () => (localStorage[store] = JSON.stringify(pref))
-  const keys = available.filter(on)
+  const keys = available.filter((k) => on(k) && (S.admin || !ownerApps.has(k)))
   let order = [...new Set([...(pref.order || []), ...keys])].filter((k) =>
     keys.includes(k),
   )
@@ -103,7 +149,7 @@ export function desktop() {
     `url("${safe(pref.wall || S.c.background) || '/media/alpine.webp'}")`,
   )
   app.replaceChildren(os)
-  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space</b>${mobile ? '' : btn('restore', '个人名片')}${button('settings', icon('admin') + ' 设置')}</div>
+  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space</b>${mobile ? '' : btn('restore', '个人名片')}${themeButton()}${button('settings', icon('admin') + ' 设置')}</div>
  <div class="ospages"></div><div class="osdots"></div><div id="windows"></div>
  <div class="ostask">${button('start', icon('grid'), 'start')}<div class="ospins"></div><div class="osrunning"></div>${button('tasks', icon('list'), 'recent')}${button('home', mobile ? '<i></i>' : '返回桌面', 'oshome')}<time></time></div>`
   const q = (s) => $(s, os)

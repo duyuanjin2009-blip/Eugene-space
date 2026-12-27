@@ -31,7 +31,7 @@ import {
   dashboard,
   storeSite,
 } from './portal.js'
-import { get, set, del } from './vendor/store.js'
+import { get, set, del, keys, getMany } from './vendor/store.js'
 import { renderArticle } from './reader.js'
 import { tick, option } from './space4.js'
 const datetime = (n) =>
@@ -54,9 +54,42 @@ const docs = async () =>
   (await api('v4/docs')).filter((x) => x.id.startsWith('blog-'))
 export async function posts(root) {
   const [{ site }, cloud] = await Promise.all([dashboard('content'), docs()])
+  const localKeys = await keys()
+    .then((a) =>
+      a.filter((k) => typeof k === 'string' && k.startsWith('draft4:')),
+    )
+    .catch(() => [])
+  const locals = await getMany(localKeys).catch(() => [])
   const c = merge(site.data)
   const entries = c.items.filter((x) => x.type === 'blog')
+  const recovery = locals
+    .map((x, i) => ({ ...x, id: localKeys[i].slice(7) }))
+    .filter(
+      (x) =>
+        x.draft &&
+        x.at >
+          Math.max(
+            cloud.find((d) => d.id === 'blog-' + x.id)?.at || 0,
+            entries.find((v) => v.id === x.id)?.updated || 0,
+          ),
+    )
   root.innerHTML =
+    (recovery.length
+      ? box(
+          '<h2>此设备待恢复</h2><small>这些本机修改尚未同步，打开后可恢复。</small>' +
+            recovery
+              .map((x) =>
+                row(
+                  link(
+                    'publish/' + x.id,
+                    esc(x.draft.title || '无标题') + ' · ' + date(x.at),
+                    'soft',
+                  ) + b('discard:' + x.id, '移除本机副本'),
+                ),
+              )
+              .join(''),
+        )
+      : '') +
     row(
       link('publish', '＋ 新文章', 'primary') +
         link('blog', '博客首页', 'soft') +
@@ -112,6 +145,13 @@ export async function posts(root) {
   bind(root, async (a, i) => {
     if (a === 'export')
       return saveFile(JSON.stringify(entries, null, 2), 'blog.json')
+    if (a === 'discard') {
+      if (confirm('删除尚未同步的本机修改？')) {
+        await del('draft4:' + i)
+        await posts(root)
+      }
+      return
+    }
     if (a === 'drop') {
       if (confirm('只删除云草稿，保留已发布文章？')) {
         await api('v4/docs/' + i, {
@@ -327,6 +367,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     'hashchange',
     () => {
       clearTimeout(cloudTimer)
+      removeEventListener('pagehide', saveLocal)
       saveLocal()
     },
     { once: true },

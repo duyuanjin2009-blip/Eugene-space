@@ -698,22 +698,32 @@ body[data-skin='magazine'] #toast {
 /* ==========================================================================
    Retro Pastel OS Theme — Desktop mode
    ========================================================================== */
+body[data-page='desk'] {
+  --desk-bg:#121622; --desk-dot:#2d3549; --desk-text:#f5f6ff; --desk-edge:#070912;
+  --desk-paper:#22293a; --desk-wash:#080d2188;
+  --desk-0:#6c5120; --desk-1:#214e78; --desk-2:#1e5b50; --desk-3:#77384b; --desk-4:#51427e;
+}
+body.day[data-page='desk'] {
+  --desk-bg:#eceaf4; --desk-dot:#c6c3d4; --desk-text:#1e1e24; --desk-edge:#1e1e24;
+  --desk-paper:#fff; --desk-wash:#ffffff18;
+  --desk-0:#fce588; --desk-1:#9ad8ff; --desk-2:#9cf0cc; --desk-3:#ffb5b5; --desk-4:#d8c8ff;
+}
 body[data-page='desk'][data-os-style='retro'],
 body[data-page='desk'][data-os-style='retro'] #app,
 body[data-page='desk'][data-os-style='retro'] .os {
-  background: #eceaf4 !important;
-  background-image: radial-gradient(#c6c3d4 1.3px, transparent 1.3px) !important;
+  background: var(--desk-bg) !important;
+  background-image: radial-gradient(var(--desk-dot) 1.3px, transparent 1.3px) !important;
   background-size: 20px 20px !important;
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .os::before,
 body[data-page='desk'][data-os-style='retro'] .os::after {
   display: none !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osbar {
-  background: #ffffff !important;
-  color: #1e1e24 !important;
-  border-bottom: 2px solid #1e1e24 !important;
+  background: var(--desk-paper) !important;
+  color: var(--desk-text) !important;
+  border-bottom: 2px solid var(--desk-edge) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -722,137 +732,137 @@ body[data-page='desk'][data-os-style='retro'] .osbar {
 body[data-page='desk'][data-os-style='retro'] .osbar a,
 body[data-page='desk'][data-os-style='retro'] .osbar button,
 body[data-page='desk'][data-os-style='retro'] .osbar b {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osbar b {
   font-weight: 850 !important;
   letter-spacing: -0.02em;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
   text-shadow: none !important;
   font-weight: 700 !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button span {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
   text-shadow: none !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button i,
 body[data-page='desk'][data-os-style='retro'] .osicons button .osfolder {
-  border: 2px solid #1e1e24 !important;
-  box-shadow: 3px 3px 0 #1e1e24 !important;
+  border: 2px solid var(--desk-edge) !important;
+  box-shadow: 3px 3px 0 var(--desk-edge) !important;
   border-radius: 15px !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 1) > i:not(.osfolder) {
-  background: #fce588 !important;
-  color: #1e1e24 !important;
+  background: var(--desk-0) !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 2) > i:not(.osfolder) {
-  background: #9ad8ff !important;
-  color: #1e1e24 !important;
+  background: var(--desk-1) !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 3) > i:not(.osfolder) {
-  background: #9cf0cc !important;
-  color: #1e1e24 !important;
+  background: var(--desk-2) !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 4) > i:not(.osfolder) {
-  background: #ffb5b5 !important;
-  color: #1e1e24 !important;
+  background: var(--desk-3) !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button:nth-child(5n + 5) > i:not(.osfolder) {
-  background: #d8c8ff !important;
-  color: #1e1e24 !important;
+  background: var(--desk-4) !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button > i .ico {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .osicons button .tileicon {
-  border: 2px solid #1e1e24 !important;
+  border: 2px solid var(--desk-edge) !important;
   border-radius: 15px !important;
-  box-shadow: 3px 3px 0 #1e1e24 !important;
+  box-shadow: 3px 3px 0 var(--desk-edge) !important;
   mix-blend-mode: normal !important;
-  background: #ffffff !important;
+  background: var(--desk-paper) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > button,
 body[data-page='desk'][data-os-style='retro'] .widgets > .player,
 body[data-page='desk'][data-os-style='retro'] .windowpane {
-  background: #ffffff !important;
-  color: #1e1e24 !important;
-  border: 2px solid #1e1e24 !important;
+  background: var(--desk-paper) !important;
+  color: var(--desk-text) !important;
+  border: 2px solid var(--desk-edge) !important;
   border-radius: 16px !important;
-  box-shadow: 4px 4px 0 #1e1e24 !important;
+  box-shadow: 4px 4px 0 var(--desk-edge) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > button {
-  background: #9ad8ff !important;
+  background: var(--desk-1) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > button time,
 body[data-page='desk'][data-os-style='retro'] .widgets > button small,
 body[data-page='desk'][data-os-style='retro'] .widgets > button b {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > .player {
-  background: #ffb5b5 !important;
+  background: var(--desk-3) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > .player .track,
 body[data-page='desk'][data-os-style='retro'] .widgets > .player button {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .widgets > .player .musicplay {
-  background: #1e1e24 !important;
-  color: #ffffff !important;
+  background: var(--desk-edge) !important;
+  color: var(--desk-paper) !important;
 }
 body[data-page='desk'][data-os-style='retro'] #windows > section,
 body[data-page='desk'][data-os-style='retro'] .oswindow {
-  background: #ffffff !important;
-  border: 2px solid #1e1e24 !important;
+  background: var(--desk-paper) !important;
+  border: 2px solid var(--desk-edge) !important;
   border-radius: 14px !important;
-  box-shadow: 5px 5px 0 #1e1e24 !important;
+  box-shadow: 5px 5px 0 var(--desk-edge) !important;
   overflow: hidden !important;
 }
 body[data-page='desk'][data-os-style='retro'] .wbar {
-  background: #fce588 !important;
-  color: #1e1e24 !important;
-  border-bottom: 2px solid #1e1e24 !important;
+  background: var(--desk-0) !important;
+  color: var(--desk-text) !important;
+  border-bottom: 2px solid var(--desk-edge) !important;
   font-weight: 800 !important;
 }
 body[data-page='desk'][data-os-style='retro'] #windows > section:nth-child(3n + 2) .wbar {
-  background: #9ad8ff !important;
+  background: var(--desk-1) !important;
 }
 body[data-page='desk'][data-os-style='retro'] #windows > section:nth-child(3n + 3) .wbar {
-  background: #9cf0cc !important;
+  background: var(--desk-2) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .wbar button {
-  border: 1.5px solid #1e1e24 !important;
-  background: #ffffff !important;
-  color: #1e1e24 !important;
+  border: 1.5px solid var(--desk-edge) !important;
+  background: var(--desk-paper) !important;
+  color: var(--desk-text) !important;
   border-radius: 6px !important;
 }
 body[data-page='desk'][data-os-style='retro'] .ostask {
-  background: #ffffff !important;
-  color: #1e1e24 !important;
-  border: 2px solid #1e1e24 !important;
-  box-shadow: 4px 4px 0 #1e1e24 !important;
+  background: var(--desk-paper) !important;
+  color: var(--desk-text) !important;
+  border: 2px solid var(--desk-edge) !important;
+  box-shadow: 4px 4px 0 var(--desk-edge) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 18px !important;
 }
 body[data-page='desk'][data-os-style='retro'] .ostask button,
 body[data-page='desk'][data-os-style='retro'] .ostask time {
-  color: #1e1e24 !important;
+  color: var(--desk-text) !important;
 }
 body[data-page='desk'][data-os-style='retro'] .ostask .ospins button i,
 body[data-page='desk'][data-os-style='retro'] .ostask .ospins i {
-  border: 1.5px solid #1e1e24 !important;
-  box-shadow: 2px 2px 0 #1e1e24 !important;
+  border: 1.5px solid var(--desk-edge) !important;
+  box-shadow: 2px 2px 0 var(--desk-edge) !important;
 }
 
 body[data-page='desk'][data-os-style='retro'] .os.has-wall {
-  background: linear-gradient(#ffffff18,#ffffff18),var(--wall) center/cover !important;
+  background: linear-gradient(var(--desk-wash),var(--desk-wash)),var(--wall) center/cover !important;
 }
 body[data-page='desk'][data-os-style='retro'] .has-wall .osicons button span {
-  background: #fffe;
+  background: var(--desk-paper);
   padding: 2px 6px;
   border-radius: 6px;
 }
@@ -874,4 +884,24 @@ body[data-skin='magazine'] .mag-foot-links > * {display:inline-flex;align-items:
 }
 @media(min-width:761px) and (max-width:1000px){
   body[data-skin='magazine'] .mag-nav a:nth-child(n+3){display:none}
+}
+
+body[data-page='desk'][data-os-style='retro'] .widgets > .player .musicplay {color:#fff!important}
+body[data-page='desk']:not(.day) .os .osicon > i:not(.osfolder) .tileicon {background:#fff!important}
+body[data-page='desk'][data-os-style='classic']:not(.day) .os {--frost:#10192de6;background:linear-gradient(#03081b8a,#050b23ae),var(--wall) center/cover}
+body[data-page='desk'][data-os-style='classic'].day .osbar,
+body[data-page='desk'][data-os-style='classic'].day .ostask {background:#f9fbffdd;color:#192944}
+body[data-page='desk'] .osbar [data-act='theme']{display:grid;place-items:center;width:38px;height:38px;font-size:18px}
+body[data-page='desk'] .osbar b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+body[data-page='desk'] .osicon > i .ico {width:1.15em;height:1.15em}
+body[data-skin='magazine'] .mag-actions .mag-ai{width:auto;min-width:54px;padding:0 10px;gap:5px;font-size:14px;font-weight:700}
+body[data-skin='magazine'] .mag-ai .ico {color:var(--accent);font-size:17px}
+@media(max-width:540px){
+ body[data-skin='magazine'] .mag-actions{gap:4px}
+ body[data-skin='magazine'] .mag-top{gap:7px}
+ body[data-skin='magazine'] .mag-status-pill{display:none}
+}
+@media(max-width:360px){
+ body[data-skin='magazine'] .mag-top{padding-inline:8px}
+ body[data-skin='magazine'] .mag-brand{font-size:16px}
 }

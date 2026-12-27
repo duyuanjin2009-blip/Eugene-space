@@ -60,7 +60,7 @@ addEventListener('es-fault',e=>countFault(e.detail))
 const loadAdmin = () => import('./admin.js')
 const night = matchMedia('(prefers-color-scheme: dark)')
 function setSkin(mode) {
-  const c = S.c
+  const c = S.c || {}
   const magazine = mode ? mode === 'M' : c.skin === 'magazine'
   const day = document.body.classList.contains('day')
   document.body.dataset.skin = magazine ? 'magazine' : 'classic'
@@ -162,6 +162,7 @@ function error(e) {
 }
 import {remember,enhance} from './navigation.js'
 async function render() {
+  if (!S.c) return // boot renders the latest hash once site data is ready
   remember()
   if (sheet.open) sheet.close()
   S.preview = null
@@ -534,7 +535,14 @@ phone.addEventListener('change', () => {
       )
   }
 })
+window.addEventListener('storage', e=>{
+  if(e.key!=='esTheme'||!S.c)return
+  apply()
+  if(S.page==='home') home(chosen())
+  else $$('[data-act="theme"]').forEach(b=>b.innerHTML=icon(document.body.classList.contains('day')?'sun':'moon'))
+})
 night.addEventListener('change', () => {
+  if(!S.c)return
   apply()
   if (S.page === 'home') home(chosen())
 })

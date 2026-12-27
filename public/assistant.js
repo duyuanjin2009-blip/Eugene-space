@@ -22,43 +22,101 @@ const action = (id, label) =>
   '">' +
   label +
   '</button>'
+const localReason = (v, fallback) =>
+  typeof v === 'string' && /[\u3400-\u9fff]/.test(v) && v.length < 280
+    ? v
+    : fallback
+function apiIssue(status) {
+  if (status === 429) return '请求暂时受限，请稍后重试'
+  if ([401, 403].includes(status))
+    return '此身份无权使用助手，请检查登录状态或访客权限'
+  if ([408, 504, 524].includes(status)) return '连接超时，请稍后重试'
+  if (status === 413) return '消息过长，请缩短消息或附件'
+  if (status >= 500) return '服务暂时不可用，请稍后重试'
+  return '未收到有效回复，请刷新后重试'
+}
 export async function answer(data, signal, update) {
-  const r = await fetch('/api/assist', {
-    method: 'POST',
-    headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
-    body: JSON.stringify({language:document.documentElement.lang,...data}),
-    signal,
-  })
-  if (!r.headers.get('content-type')?.includes('event-stream')) {
-    const x = await r.json()
-    if (x.error) throw Error(x.error)
-    update('', x.refs, x.message)
-    return
-  }
-  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buf = '',
-    text = '',
-    refs = []
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done && !buf.trim()) break
-    buf += done ? '\n' : value
-    const lines = buf.split('\n')
-    buf = lines.pop()
-    for (const line of lines) {
-      if (!line.startsWith('data:')) continue
-      const raw = line.slice(5).trim()
-      if (!raw || raw === '[DONE]') continue
-      const out = JSON.parse(raw)
-      if (out.refs) refs = out.refs
-      if (out.error || out.errors?.length)
-        throw Error('模型没有完成回答，请重试')
-      text += out.response || out.choices?.[0]?.delta?.content || ''
-      update(text, refs, '')
+  let text = '',
+    refs = [],
+    reader
+  try {
+    const r = await fetch('/api/assist', {
+      method: 'POST',
+      headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        language: document.documentElement.lang,
+        ...data,
+      }),
+      signal,
+    })
+    if (!r.ok || !r.headers.get('content-type')?.includes('event-stream')) {
+      const body = await r.text()
+      if (
+        /^\s*</.test(body) ||
+        r.headers.get('content-type')?.includes('text/html')
+      ) {
+        const reason = r.ok
+          ? '聊天接口返回了网页，请刷新后重试'
+          : apiIssue(r.status)
+        throw Error(reason + '（HTTP ' + r.status + '）')
+      }
+      let x
+      try {
+        x = JSON.parse(body)
+      } catch {
+        throw Error(apiIssue(r.status) + '（HTTP ' + r.status + '）')
+      }
+      if (!x || !r.ok || x.error)
+        throw Error(localReason(x?.error, apiIssue(r.status)))
+      update('', x.refs || [], localReason(x.message, apiIssue(r.status)))
+      return
     }
-    if (done) break
+    if (!r.body) throw Error('未收到回复内容，请重新发送')
+    reader = r.body.getReader()
+    const decoder = new TextDecoder()
+    let buf = '',
+      complete = false
+    while (!complete) {
+      const { value, done } = await reader.read()
+      buf += decoder.decode(value, { stream: !done })
+      const lines = buf.split('\n')
+      buf = done ? '' : lines.pop()
+      for (const line of lines) {
+        if (line.trimStart().startsWith('<'))
+          throw Error('聊天连接收到异常网页，请稍后重新回答')
+        if (!line.startsWith('data:')) continue
+        const raw = line.slice(5).trim()
+        if (!raw) continue
+        if (raw === '[DONE]') {
+          complete = true
+          break
+        }
+        if (raw.startsWith('<'))
+          throw Error('聊天连接收到异常网页，请稍后重新回答')
+        const out = JSON.parse(raw)
+        if (Array.isArray(out.refs)) refs = out.refs
+        if (out.error || out.errors?.length)
+          throw Error(localReason(out.message, '回答中断，请重试'))
+        text += out.response || out.choices?.[0]?.delta?.content || ''
+        update(text, refs, '')
+      }
+      if (done) break
+    }
+    if (!complete) throw Error('连接提前中断，请重新回答')
+    if (!text) update('', refs, '模型没有返回文字，以下是站内检索结果')
+  } catch (e) {
+    if (signal?.aborted) throw Error('已停止')
+    if (navigator.onLine === false) throw Error('当前网络已断开，请联网后重试')
+    const fallback =
+      e?.name === 'SyntaxError'
+        ? '回复格式异常，请重试'
+        : text
+          ? '回答途中连接断开，请重新回答'
+          : '暂时无法连接助手，请检查网络后重试'
+    throw Error(localReason(e?.message, fallback))
+  } finally {
+    if (reader) await reader.cancel().catch(() => {})
   }
-  if (!text) update('', refs, '模型没有返回文字，以下是站内检索结果')
 }
 const links = (refs) =>
   (refs || [])
@@ -115,7 +173,13 @@ function chat(root, query = '') {
       '<div class="greeting stack"><h2>想了解什么？</h2>' +
         starter.map((q, i) => action('start:' + i, q)).join('') +
         '</div>'
-    log.querySelectorAll('article .copy').forEach((el,i)=>{if(memory[i].done&&memory[i].text)import('./rich.js').then(m=>m.markdown(el,memory[i].text))})
+    log.querySelectorAll('article .copy').forEach((el, i) => {
+      const msg = memory[i]
+      if (msg?.done && msg.text)
+        import('./rich.js').then((m) => {
+          if (el.isConnected) m.markdown(el, msg.text)
+        })
+    })
     log.scrollTop = log.scrollHeight
   }
   function cancel() {
@@ -277,7 +341,13 @@ export function openAssistant(query = '') {
   chat($('.aichat', sheet), query)
 }
 export function assistantPage(wrap) {
-  wrap('全站助手', link('messages','AI 消息与群聊','primary')+' '+link('studio','✦ AI 创作台 · Agent','soft')+'<section class="box aichat" id="assistantPage"></section>')
+  wrap(
+    '全站助手',
+    link('messages', 'AI 消息与群聊', 'primary') +
+      ' ' +
+      link('studio', '✦ AI 创作台 · Agent', 'soft') +
+      '<section class="box aichat" id="assistantPage"></section>',
+  )
   chat($('#assistantPage'))
 }
 export function writing(form) {

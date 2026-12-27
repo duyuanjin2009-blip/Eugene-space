@@ -459,6 +459,7 @@ function magazine() {
         ${btn('more', '更多' + icon('down'))}
       </nav>
       <div class="mag-actions">
+        ${on('assistant') ? btn('ask', icon('star')+'<span>AI</span>', 'mag-icon-btn mag-ai', 'AI 助手') : ''}
         ${btn('search', icon('search'), 'mag-icon-btn', '搜索')}
         ${btn('theme', icon(isDay ? 'sun' : 'moon'), 'mag-icon-btn', '切换明暗主题')}
         ${on('desk') ? link('desk', icon('desk') + '桌面模式', 'mag-desk-btn') : `<span class="mag-year">${new Date().getFullYear()}</span>`}

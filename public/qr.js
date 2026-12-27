@@ -1271,7 +1271,7 @@ export default function qr(canvas,text){
   q.make()
   let n = q.getModuleCount(),s= Math.max(4, Math.ceil(640/(n+8)))
   canvas.width = canvas.height = (n+8)*s
-  let c=canvas.getContext('2d')
+  let c=canvas.getContext('2d', { willReadFrequently: true })
   c.fillStyle='#fff'
   c.fillRect(0,0,canvas.width,canvas.height)
   c.fillStyle='#081220'
