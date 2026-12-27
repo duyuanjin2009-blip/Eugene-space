@@ -1,11 +1,11 @@
 {
   "name": "eugene-space",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "description": "Personal portfolio with four responsive layouts for Cloudflare Workers",
   "scripts": {
-    "test": "node tests/run.cjs && node tests/run.cjs --release && node tests/run.cjs --v3",
+    "test": "node tests/run.cjs && node tests/run.cjs --release && node tests/run.cjs --v3 && node tests/run.cjs --community",
     "build": "esbuild auth-entry.js --bundle --format=esm --platform=browser --outfile=authlib.js && node bundle.mjs",
     "pretest": "npm run build"
   },
@@ -22,6 +22,7 @@
     "dompurify": "3.5.2",
     "exceljs": "4.4.0",
     "highlight.js": "11.13.0",
+    "html-to-image": "2.3.35",
     "idb-keyval": "6.3.0",
     "katex": "0.19.2",
     "mammoth": "1.13.1",
@@ -29,8 +30,12 @@
     "mermaid": "13.0.0",
     "opencc-js": "1.4.2",
     "otpauth": "9.6.0",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
+    "pinyin-pro": "3.29.5",
     "prettier": "3.10.3",
-    "three": "0.188.0"
+    "three": "0.188.0",
+    "turndown": "7.2.5",
+    "turndown-plugin-gfm": "1.0.2"
   }
 }

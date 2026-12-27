@@ -39,7 +39,7 @@ export async function ask(question,options={},signal,stream=()=>{}){
  if(!result)throw Error(message||'未收到完整回复')
  return result
 }
-async function readDoc(f){
+export async function readDoc(f){
  const ext=f.name.split('.').pop().toLowerCase(),buf=await f.arrayBuffer()
  if(ext==='pdf'){
   const pdf=await import('./vendor/pdf.js')
@@ -72,6 +72,8 @@ export async function studio(root,workshop){
  let temp=!admin, retryAgent=null, timer,dirty=false
  const draftKey='draft3:'+(admin?'owner:':'guest:')+(workshop?'workshop':'studio')
  const restored=await get(draftKey).catch(()=>null)
+ if(restored?.files&&restored.project)await set(draftKey+':'+restored.project,restored)
+ const latest=async()=>get(draftKey+':'+((await get(draftKey))?.project||''))
  let tools=admin?await api('v3/integrations'):[]
  if(!root.isConnected)return
  root.innerHTML=`<div class="tabs3 flow mobile3">${b('tab:chat','对话')+b('tab:code','编辑')+b('tab:preview','预览')}</div>
@@ -103,7 +105,7 @@ export async function studio(root,workshop){
  <section class="box stack vbox project3">
  ${field('项目名称','project','Untitled')}
  <small id=draftStatus role=status></small>
- ${row(b('restoreDraft','恢复本机草稿')+b('forgetDraft','清除本机草稿')+b('complete','代码补全'))}
+ ${row(b('restoreDraft','恢复本机草稿')+b('drafts','项目草稿箱')+link('messages','AI 消息','soft')+(admin?link('clone','网页复刻','soft'):'')+b('forgetDraft','清除本机草稿')+b('complete','代码补全'))}
  ${row(b('project','新项目')+b('add','＋ 文件')+b('rename','重命名')+b('remove','移除')+b('format','格式化')+b('undo','撤销')+b('diff','对比'))}
  <div id=fileTabs class="flow tabs3"></div>
  <textarea id=editor3 spellcheck=false aria-label="代码编辑器" translate=no></textarea>
@@ -128,7 +130,9 @@ export async function studio(root,workshop){
   if(!dirty||temp)return
   dirty=false
   try{
-   await set(draftKey,{name:val('project').value,project,rev,index,files,history,at:Date.now()})
+   const snapshot=structuredClone({name:val('project').value,project,rev,index,files,history,at:Date.now()})
+   await set(draftKey+':'+snapshot.project,snapshot)
+   await set(draftKey,{project:snapshot.project,at:snapshot.at})
    status.textContent='已保存至本机 · '+new Date().toLocaleTimeString()
   }catch{dirty=true;status.textContent='本机保存失败，请导出 ZIP'}
  }
@@ -340,7 +344,8 @@ export async function studio(root,workshop){
     tab('code')
   }
   if(a==='file'){index=+i;renderFiles()}
-  if(['format','replace','undo','load','project'].includes(a))changed()
+  if(['format','replace','undo'].includes(a))changed()
+  if(['load','project','drafts'].includes(a))await flush()
   if(a==='import')el('#source3').click()
   if(a==='project'){
    if(!confirm('清空当前编辑区？请先保存需要的版本。'))return
@@ -370,14 +375,24 @@ export async function studio(root,workshop){
   if(a==='preview')preview()
   if(a==='rotate')viewport.rotate()
   if(a==='zoom')viewport.zoom(button)
+  if(a==='drafts'){
+   const docs=(await Promise.all((await keys()).filter(k=>String(k).startsWith(draftKey+':')).map(k=>get(k)))).sort((a,b)=>b.at-a.at)
+   modal('项目草稿箱',docs.map((d,i)=>row(b('doc:'+i,d.name+' · '+new Date(d.at).toLocaleString())+b('del:'+i,'删除'))).join('')||'暂无本机草稿')
+   bind($('.sheetbody'),async(act,i)=>{
+    const d=docs[i]
+    if(act==='del'){if(confirm('删除这份本机草稿？')){await del(draftKey+':'+d.project);sheet.close()}return}
+    if(!confirm('将这份草稿载入编辑区？'))return
+    filesOK(d.files);project=d.project;rev=d.rev;history=d.history;files=d.files;index=d.index;val('project').value=d.name;renderFiles();out.replaceChildren();sheet.close();changed()
+   })
+  }
   if(a==='restoreDraft'){
-   const d=await get(draftKey)
+   const d=await latest()
    if(!d)throw Error('暂无草稿')
    if(!confirm('恢复 '+d.name+' · '+new Date(d.at).toLocaleString()+'？当前编辑区将被替换。'))return
    filesOK(d.files);clearTimeout(timer);dirty=false
    project=d.project;rev=d.rev;history=d.history;files=d.files;index=d.index;val('project').value=d.name;renderFiles();out.replaceChildren();term.textContent='';status.textContent='已恢复本机草稿'
   }
-  if(a==='forgetDraft'&&confirm('清除本机草稿？此操作保留当前编辑区。')){clearTimeout(timer);dirty=false;await del(draftKey);status.textContent='已清除，修改后重新保存'}
+  if(a==='forgetDraft'&&confirm('清除本机草稿？此操作保留当前编辑区。')){clearTimeout(timer);dirty=false;await del(draftKey+':'+project);if((await get(draftKey))?.project===project)await del(draftKey);status.textContent='已清除，修改后重新保存'}
   if(a==='complete'){
    const prefix=editor.value.slice(0,editor.selectionStart).match(/[a-zA-Z_$][\w$-]*$/)?.[0]||''
    const words=[...new Set([...('function const let return document querySelector addEventListener requestAnimationFrame classList console window getElementById display background border-radius justify-content align-items transform transition grid-template-columns section button header footer main article script style'.split(' ')),...files.flatMap(x=>x[1].match(/[a-zA-Z_$][\w$-]{2,}/g)||[])])]
@@ -409,7 +424,7 @@ export async function studio(root,workshop){
     modal('云端项目',items.map(x=>row(b('load:'+x.id,x.name+' · v'+x.rev))).join('')||'暂无项目')
     bind($('.sheetbody'),async(_,id)=>{
       if(!confirm('用所选项目替换编辑区？'))return
-      const r=await api('v3/projects/'+id);filesOK(r.data.files);project=id;rev=r.rev;history=r.data.history;files=r.data.files;index=0;val('project').value=r.data.name;renderFiles();changed();out.replaceChildren();sheet.close()
+      await flush();const r=await api('v3/projects/'+id);filesOK(r.data.files);project=id;rev=r.rev;history=r.data.history;files=r.data.files;index=0;val('project').value=r.data.name;renderFiles();changed();out.replaceChildren();sheet.close()
     })
   }
   if(a==='publish')await publish()
@@ -424,6 +439,7 @@ export async function studio(root,workshop){
   if(a==='api'||a==='image')await workshopTool(a)
  })
  question.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing)el('[data-do=send]').click()}
+ if(S.capture4&&admin){files=S.capture4;S.capture4=null;val('project').value='网页复刻';changed();workshop=true}
  renderFiles();draw();preview();tab(workshop?'code':'chat')
 }
 async function workshopTool(a){

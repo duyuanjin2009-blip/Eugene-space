@@ -160,7 +160,9 @@ function error(e) {
   }
   toast(message)
 }
+import {remember,enhance} from './navigation.js'
 async function render() {
+  remember()
   if (sheet.open) sheet.close()
   S.preview = null
   const [k, id] = (location.hash.slice(1) || 'home').split('/')
@@ -190,6 +192,7 @@ async function render() {
     await showPage(k, id)
     if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
+  if(S.page===k)enhance(k,id)
 }
 async function boot() {
   try {
@@ -548,7 +551,8 @@ if (embedded) document.body.classList.add('embedded')
 boot()
   .then(reminder)
   .catch((e) => {
-    app.textContent = '加载未完成，请刷新重试'
+    app.innerHTML = '<p class="loading">加载未完成 <button class="soft">重新加载</button></p>'
+    $('button',app).onclick=()=>location.reload()
     error(e)
   })
   .finally(() => {

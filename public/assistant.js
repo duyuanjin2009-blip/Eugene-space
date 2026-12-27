@@ -277,7 +277,7 @@ export function openAssistant(query = '') {
   chat($('.aichat', sheet), query)
 }
 export function assistantPage(wrap) {
-  wrap('全站助手', link('studio','✦ AI 创作台 · Agent','soft')+'<section class="box aichat" id="assistantPage"></section>')
+  wrap('全站助手', link('messages','AI 消息与群聊','primary')+' '+link('studio','✦ AI 创作台 · Agent','soft')+'<section class="box aichat" id="assistantPage"></section>')
   chat($('#assistantPage'))
 }
 export function writing(form) {
@@ -371,7 +371,7 @@ export async function assistantSettings() {
     '<h2>API 接入与用量</h2><div class="box stack"><b>今日 ' +
     (c.requests || 0) +
     ' / ' +
-    s.limit +
+    (s.limit || '不限') +
     ' 次　·　费用估算 ' +
     ((c.micro || 0) / 1e6).toFixed(4) +
     '</b><small>输入 ' +
@@ -387,18 +387,18 @@ export async function assistantSettings() {
     tick('guestVision', '允许访客上传图片给模型', s.guestVision) +
     '</div><div class="split">' +
     field(
-      '全站每日请求上限',
+      '全站每日请求上限 · 0 不限',
       'limit',
       s.limit,
       'number',
-      'required min=1 max=100000',
+      'required min=0 max=100000',
     ) +
     field(
-      '每个访客 IP 每日上限',
+      '每个访客 IP 每日上限 · 0 不限',
       'perVisitor',
       s.perVisitor,
       'number',
-      'required min=1 max=10000',
+      'required min=0 max=10000',
     ) +
     field(
       '最大输出 tokens',

@@ -252,7 +252,7 @@ export function audioSync() {
   document.body.classList.toggle('playing', !audio.paused)
   progress()
 }
-if (window === parent) audio.onended = () => play(1)
+if (window === parent) audio.onended = () => {const mode=localStorage.esRepeat; if(mode==='single')play(S.track,true);else if(mode==='random')play(Math.floor(Math.random()*tracks().length),true);else if(mode!=='stop')play(1)}
 const sync = () => {
   S.track = Number(audio.dataset.track || 0)
   audioSync()
@@ -481,7 +481,7 @@ function magazine() {
   <section class="mag-section">
     <div class="mag-section-head">
       <span class="mag-kicker">Selected Projects / Experiments ↓</span>
-      ${on('works') ? link('works', '查看全部 →', 'mag-more-link') : ''}
+      ${on('works') ? link(topCards.filter(x=>x!=='player').every(x=>x.type==='games')&&on('games')?'games':'works', '查看全部 →', 'mag-more-link') : ''}
     </div>
     <div class="mag-grid">
       ${topCards
@@ -499,7 +499,7 @@ function magazine() {
               ${wrapHref(`<div class="mag-thumb">${art(a)}</div>`)}
               <div class="mag-card-body">
                 ${wrapHref(`<div class="mag-card-title">${esc(a.title)}</div>`)}
-                <div class="mag-card-desc">${esc(a.subtitle || '')}${a.version ? ' · ' + esc(a.version) : ''}</div>
+                <div class="mag-card-desc">${esc((a.subtitle || '').split('海拥游戏大全')[0].slice(0,88))}${a.version ? ' · ' + esc(a.version) : ''}</div>
                 <div class="mag-card-foot">
                   <span class="mag-tag">${esc(catLabel[a.type] || '作品')}</span>
                   ${wrapHref(a.id === 'slick' ? '新窗口试玩 →' : gameUrl ? '新窗口开玩 →' : '查看 →', 'mag-more-link')}

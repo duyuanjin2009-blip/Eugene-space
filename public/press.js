@@ -1,0 +1,676 @@
+import {
+  $,
+  $$,
+  S,
+  esc,
+  api,
+  link,
+  field,
+  select,
+  toast,
+  merge,
+  date,
+  copy,
+  safe,
+  external,
+  fileUrl,
+  size,
+  blobDownload,
+  modal,
+  sheet,
+} from './ui.js'
+import {
+  b,
+  row,
+  box,
+  bind,
+  form,
+  submit,
+  values,
+  saveFile,
+  dashboard,
+  storeSite,
+} from './portal.js'
+import { get, set, del } from './vendor/store.js'
+import { renderArticle } from './reader.js'
+import { tick, option } from './space4.js'
+const datetime = (n) =>
+  n
+    ? new Date(n - new Date(n).getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16)
+    : ''
+const state = (x) =>
+  x.trash
+    ? '回收站'
+    : x.draft
+      ? '草稿'
+      : x.publishAt > Date.now()
+        ? '定时'
+        : x.endAt && x.endAt <= Date.now()
+          ? '已到期'
+          : '已发布'
+const docs = async () =>
+  (await api('v4/docs')).filter((x) => x.id.startsWith('blog-'))
+export async function posts(root) {
+  const [{ site }, cloud] = await Promise.all([dashboard('content'), docs()])
+  const c = merge(site.data)
+  const entries = c.items.filter((x) => x.type === 'blog')
+  root.innerHTML =
+    row(
+      link('publish', '＋ 新文章', 'primary') +
+        link('blog', '博客首页', 'soft') +
+        b('export', '导出文章') +
+        b('draft', '批量下架') +
+        b('publish', '批量发布'),
+    ) +
+    box(
+      row(
+        '<input type="search" placeholder="标题、分类、标签" class="entry" id="q4">' +
+          select(
+            '状态',
+            'status',
+            '全部',
+            option(['全部', '已发布', '草稿', '定时', '已到期', '回收站']),
+          ),
+      ) + '<div class="stack" id="posts4"></div>',
+    ) +
+    box(
+      '<h2>独立云草稿</h2>' +
+        (cloud
+          .map((x) =>
+            row(
+              link(
+                'publish/' + x.id.slice(5),
+                esc(x.title) + ' · ' + date(x.at),
+                'soft',
+              ) + b('drop:' + x.id, '删除草稿'),
+            ),
+          )
+          .join('') || '暂无'),
+    )
+  const input = $('#q4'),
+    filter = $('[name=status]', root)
+  const draw = () =>
+    ($('#posts4').innerHTML =
+      entries
+        .filter(
+          (x) =>
+            (filter.value === '全部' || filter.value === state(x)) &&
+            [x.title, x.tags, x.category]
+              .join('')
+              .toLowerCase()
+              .includes(input.value.toLowerCase()),
+        )
+        .map(
+          (x) =>
+            `<div class="spread"><label><input type=checkbox value="${esc(x.id)}"> ${esc(x.title)} · ${state(x)}</label>${row(link('publish/' + x.id, '编辑', 'soft') + b('copy:' + x.id, '复制') + b('trash:' + x.id, x.trash ? '恢复' : '移至回收站'))}</div>`,
+        )
+        .join('') || '<small>没有匹配的文章</small>')
+  input.oninput = filter.onchange = draw
+  draw()
+  bind(root, async (a, i) => {
+    if (a === 'export')
+      return saveFile(JSON.stringify(entries, null, 2), 'blog.json')
+    if (a === 'drop') {
+      if (confirm('只删除云草稿，保留已发布文章？')) {
+        await api('v4/docs/' + i, {
+          delete: true,
+          rev: cloud.find((x) => x.id === i).rev,
+        })
+        await posts(root)
+      }
+      return
+    }
+    const x = entries.find((x) => x.id === i)
+    if (a === 'copy')
+      c.items.unshift({
+        ...x,
+        id: crypto.randomUUID(),
+        title: x.title + ' · 副本',
+        draft: true,
+        trash: false,
+      })
+    else if (a === 'trash') {
+      x.trash = !x.trash
+      x.draft = true
+    } else if (['publish', 'draft'].includes(a)) {
+      const ids = $$('#posts4 input:checked').map((el) => el.value)
+      if (
+        !ids.length ||
+        !confirm(
+          '确认' +
+            (a === 'publish' ? '立即公开' : '下架') +
+            '选中的 ' +
+            ids.length +
+            ' 篇文章？',
+        )
+      )
+        return
+      for (const v of entries.filter((x) => ids.includes(x.id) && !x.trash)) {
+        v.draft = a === 'draft'
+        if (!v.draft) v.publishAt = v.endAt = 0
+      }
+    } else return
+    await storeSite(site, c)
+    await posts(root)
+  })
+}
+export async function publish(root, id = crypto.randomUUID()) {
+  if (!/^[a-z0-9_-]{1,80}$/i.test(id)) throw Error('无效文章编号')
+  const docId = 'blog-' + id,
+    key = 'draft4:' + id
+  const [{ site }, doc, local] = await Promise.all([
+    dashboard('content'),
+    api('v4/docs/' + docId),
+    get(key),
+  ])
+  const c = merge(site.data),
+    existing = c.items.find((x) => x.id === id)
+  if (existing && existing.type !== 'blog')
+    throw Error('此编号已被其他类型占用')
+  let x = (existing?.updated > doc.data?.at
+    ? existing
+    : doc.data?.value?.draft) ||
+    existing || { body: S.press4 || '', author: c.name }
+  const history = doc.data?.value?.history || []
+  if (
+    local &&
+    local.at > Math.max(doc.data?.at || 0, existing?.updated || 0) &&
+    confirm('恢复此设备更新的草稿？')
+  )
+    x = local.draft
+  S.press4 = ''
+  if (!location.hash.includes('/'))
+    window.history.replaceState(null, '', '#publish/' + id)
+  root.innerHTML = `<div class="spread">${row(link('posts', '文章管理', 'soft') + b('save', '存云草稿') + b('preview', '预览') + b('versions', '历史版本') + b('publish', '发布设置', 'primary'))}<small role=status id="saved4">仅点击发布后更新前台</small></div>
+ <form id="pressForm" class="press4"><section class="box stack vbox">
+ <input class="title4" placeholder="输入文章标题" name="title" value="${esc(x.title)}" maxlength="120" required>
+ ${row(b('visual', '可视化') + b('md', 'Markdown') + b('html', 'HTML') + b('blocks', '＋ 区块') + b('assets', '媒体库') + b('ai', '✦ AI 写作'))}
+ <div class="bar4">${['撤销', '重做', '标题', '粗体', '斜体', '删除线', '引用', '列表', '编号', '链接', '代码', '分隔线', '表格', '折叠'].map((t, j) => b('format:' + j, t)).join('')}</div>
+ <textarea id="editor4" name="body" placeholder="开始写作…">${esc(x.body)}</textarea><div id="visual4" contenteditable="true" hidden></div><small id="length4"></small><details><summary>大纲 · 跳转标题</summary><div id="outline4"></div></details>
+ ${row(b('export', '导出 Markdown') + b('import', '导入文本') + '<input type=file hidden id="source4" accept=".md,.txt,.html">')}
+ </section><aside class="box stack vbox">
+ <h2>文章设置</h2>
+ ${field('摘要 · 空白自动提取', 'subtitle', x.subtitle, 'area')}
+ ${field('作者', 'author', x.author || c.name)}${field('分类', 'category', x.category)}${field('标签 · 逗号分隔', 'tags', x.tags)}${field('专题', 'series', x.series)}
+ ${field('封面 · 图片地址', 'cover', x.cover)}${b('cover', '从媒体库选封面')}
+ ${field('版权与来源', 'copyright', x.copyright)}
+ ${field('定时发布 · 留空立即', 'start', datetime(x.publishAt), 'datetime-local')}${field('自动下架 · 可选', 'end', datetime(x.endAt), 'datetime-local')}
+ ${tick('featured', '文章置顶', x.featured)}${tick('noComments', '关闭评论', x.noComments)}${b('publish', '预览并发布', 'primary')}
+ </aside></form>`
+  const f = $('#pressForm'),
+    editor = $('#editor4'),
+    visual = $('#visual4'),
+    stat = $('#saved4')
+  f.onsubmit = (e) => e.preventDefault()
+  let mode = 'md',
+    dirty = false,
+    timer,
+    cloudTimer,
+    rev = doc.rev,
+    serial = Promise.resolve(),
+    stamp = 0
+  const { Turndown, gfm } = await import('./vendor/convertmd.js')
+  const converter = new Turndown({
+    headingStyle: 'atx',
+    codeBlockStyle: 'fenced',
+  })
+  converter.use(gfm)
+  const { marked, clean } = await import('./vendor/rich.js')
+  const sanitize = (html) =>
+    clean.sanitize(html, {
+      ALLOWED_TAGS:
+        'h1 h2 h3 h4 h5 h6 p strong em b i del u br hr a img ul ol li pre code blockquote table thead tbody th td tr details summary'.split(
+          ' ',
+        ),
+      ALLOWED_ATTR: ['alt', 'src', 'href', 'title'],
+    })
+  const raw = () =>
+    mode === 'md'
+      ? editor.value
+      : converter.turndown(
+          sanitize(mode === 'visual' ? visual.innerHTML : editor.value),
+        )
+  const value = () => {
+    const v = values(f)
+    return {
+      ...existing,
+      id,
+      type: 'blog',
+      title: v.title.trim(),
+      subtitle: v.subtitle.trim(),
+      body: raw(),
+      author: v.author,
+      category: v.category,
+      tags: v.tags,
+      series: v.series,
+      copyright: v.copyright,
+      cover: v.cover,
+      publishAt: Date.parse(v.start) || 0,
+      endAt: Date.parse(v.end) || 0,
+      noComments: !!v.noComments,
+      featured: !!v.featured,
+      trash: false,
+    }
+  }
+  const saveLocal = () => {
+    clearTimeout(timer)
+    if (!dirty) return
+    const draft = value()
+    return set(key, { draft, at: Date.now() })
+      .then(
+        () =>
+          (stat.textContent =
+            '本机已保存 · ' + new Date().toLocaleTimeString()),
+      )
+      .catch(() => (stat.textContent = '本机保存失败，请导出'))
+  }
+  const saveCloud = (manual = false) => {
+    const draft = value(),
+      n = stamp
+    serial = serial
+      .catch(() => {})
+      .then(async () => {
+        const prior = doc.data?.value?.draft || existing
+        if (manual && prior && JSON.stringify(prior) !== JSON.stringify(draft))
+          history.unshift({ at: Date.now(), draft: prior })
+        while (
+          history.length > 15 ||
+          (history.length && JSON.stringify(history).length > 240000)
+        )
+          history.pop()
+        const next = { draft, history }
+        const r = await api('v4/docs/' + docId, {
+          rev,
+          title: draft.title || '无标题',
+          value: next,
+        })
+        rev = r.rev
+        doc.data = { value: next }
+        if (stamp === n) {
+          dirty = false
+          stat.textContent = '云草稿已保存 · v' + rev
+        }
+      })
+    return serial
+  }
+  const count = () => {
+    const text = raw()
+    $('#length4', root).textContent =
+      text.length +
+      ' 字 · 预计阅读 ' +
+      Math.max(1, Math.ceil(text.length / 400)) +
+      ' 分钟'
+    $('#outline4', root).innerHTML = [...text.matchAll(/^#{1,6} (.+)$/gm)]
+      .map((m) => b('outline:' + m.index, m[1]))
+      .join('')
+  }
+  const changed = () => {
+    dirty = true
+    stamp++
+    stat.textContent = '正在编辑…'
+    clearTimeout(timer)
+    clearTimeout(cloudTimer)
+    timer = setTimeout(() => {
+      count()
+      saveLocal()
+    }, 450)
+    cloudTimer = setTimeout(
+      () => saveCloud().catch((e) => (stat.textContent = e.message)),
+      3500,
+    )
+  }
+  f.oninput = changed
+  count()
+  addEventListener(
+    'hashchange',
+    () => {
+      clearTimeout(cloudTimer)
+      saveLocal()
+    },
+    { once: true },
+  )
+  addEventListener('pagehide', saveLocal, { once: true })
+  const switchMode = (next) => {
+    if (mode === next) return
+    const text = raw()
+    if (next === 'visual') visual.innerHTML = sanitize(marked.parse(text))
+    else editor.value = next === 'md' ? text : sanitize(marked.parse(text))
+    editor.hidden = next === 'visual'
+    visual.hidden = !editor.hidden
+    mode = next
+    $$('.flow [data-do]', f).forEach((el) =>
+      el.setAttribute('aria-pressed', el.dataset.do === mode),
+    )
+  }
+  visual.onpaste = (e) => {
+    e.preventDefault()
+    document.execCommand(
+      'insertText',
+      false,
+      e.clipboardData.getData('text/plain'),
+    )
+  }
+  visual.ondrop = (e) => e.preventDefault()
+  const insert = (s, after = '') => {
+    if (mode !== 'md') {
+      switchMode('md')
+      editor.setSelectionRange(editor.value.length, editor.value.length)
+    }
+    editor.setRangeText(
+      s +
+        editor.value.slice(editor.selectionStart, editor.selectionEnd) +
+        after,
+      editor.selectionStart,
+      editor.selectionEnd,
+      'end',
+    )
+    editor.focus()
+    changed()
+  }
+  const fmt = [
+    [],
+    [],
+    ['\n## '],
+    ['**', '**'],
+    ['*', '*'],
+    ['~~', '~~'],
+    ['\n> '],
+    ['\n- '],
+    ['\n1. '],
+    ['[', '](https://)'],
+    ['\n```js\n', '\n```\n'],
+    ['\n\n---\n'],
+    ['\n| 名称 | 值 |\n| --- | --- |\n| 项目 | 内容 |\n'],
+    ['\n<details><summary>展开</summary>\n\n', '\n\n</details>\n'],
+  ]
+  const media = async (cover) => {
+    const files = (await dashboard('files')).files.filter(
+      (a) =>
+        ['public', 'listed'].includes(a.access) &&
+        (!cover || a.mime.startsWith('image/')),
+    )
+    const choose = (url, name, mime) => {
+      if (cover) {
+        f.elements.cover.value = url
+        changed()
+      } else
+        insert(
+          '\n::' +
+            (mime.startsWith('image/')
+              ? '图片'
+              : mime.startsWith('video/')
+                ? '视频'
+                : mime.startsWith('audio/')
+                  ? '音乐'
+                  : '下载') +
+            '|' +
+            name.replace(/[|\n]/g, ' ') +
+            '|' +
+            url +
+            '\n',
+        )
+      sheet.close()
+    }
+    modal(
+      '媒体库 · 公开资源',
+      form(
+        field(
+          '新上传的附件会立即公开，即使文章仍为草稿',
+          'file',
+          '',
+          'file',
+          'required ' + (cover ? 'accept=image/*' : ''),
+        ),
+        '上传并插入',
+      ) +
+        files
+          .map((v, i) => b('pick:' + i, v.name + ' · ' + size(v.bytes)))
+          .join(''),
+    )
+    bind($('.sheetbody'), (_, i) =>
+      choose(fileUrl(files[i].id), files[i].name, files[i].mime),
+    )
+    submit($('.sheetbody'), async (d) => {
+      if (!confirm('确认独立公开此文件？')) return
+      const { upload } = await import('./importer.js')
+      const id = await upload(d.file, { access: 'public', folder: '博客' })
+      choose(fileUrl(id), d.file.name, d.file.type)
+    })
+  }
+  async function preview(publish) {
+    const a = value()
+    if (!f.reportValidity() || !a.title || !a.body.trim())
+      throw Error('请填写标题和正文')
+    if (a.endAt && a.endAt <= Math.max(Date.now(), a.publishAt))
+      throw Error('下架时间需要晚于开始时间')
+    if (a.cover && !safe(a.cover)) throw Error('封面地址无效')
+    modal(
+      publish ? '发布前核对' : '文章预览',
+      row(
+        b('width:390', '手机') +
+          b('width:768', '平板') +
+          b('width:1200', '电脑'),
+      ) +
+        '<div id="preview4" class="read4"><h1>' +
+        esc(a.title) +
+        '</h1>' +
+        (a.cover ? '<img alt="" src="' + esc(safe(a.cover)) + '">' : '') +
+        '<p>' +
+        esc(a.subtitle) +
+        '</p><div></div></div>' +
+        (publish
+          ? b(
+              'confirm',
+              a.publishAt > Date.now() ? '确认定时公开' : '确认立即公开',
+              'primary',
+            )
+          : ''),
+    )
+    sheet.style.width = 'min(96vw,1240px)'
+    sheet.addEventListener('close', () => sheet.style.removeProperty('width'), {
+      once: true,
+    })
+    await renderArticle($('#preview4>div'), a.body)
+    bind($('.sheetbody'), async (act, n) => {
+      if (act === 'width') {
+        $('#preview4').style.width = n + 'px'
+        return
+      }
+      if (act !== 'confirm' || !publish) return
+      clearTimeout(cloudTimer)
+      clearTimeout(timer)
+      await saveCloud(true)
+      a.subtitle ||= a.body.replace(/[#*`>\n]/g, ' ').slice(0, 110)
+      a.updated = Date.now()
+      a.draft = false
+      const next = structuredClone(c)
+      next.items = [a, ...next.items.filter((v) => v.id !== id)]
+      await storeSite(site, next)
+      dirty = false
+      await del(key)
+      sheet.close()
+      location.hash = a.publishAt > Date.now() ? 'posts' : 'item/' + id
+    })
+  }
+  bind(root, async (a, i) => {
+    if (['visual', 'md', 'html'].includes(a)) switchMode(a)
+    if (a === 'outline') {
+      switchMode('md')
+      editor.focus()
+      editor.setSelectionRange(+i, +i)
+      editor.scrollTop = editor.value.slice(0, +i).split('\n').length * 27 - 48
+    }
+    if (a === 'format') {
+      const cmd = [
+        'undo',
+        'redo',
+        'formatBlock',
+        'bold',
+        'italic',
+        'strikeThrough',
+        'formatBlock',
+        'insertUnorderedList',
+        'insertOrderedList',
+        'createLink',
+      ]
+      if (+i < 2 || (mode === 'visual' && +i < 10)) {
+        ;(mode === 'visual' ? visual : editor).focus()
+        document.execCommand(
+          cmd[i],
+          false,
+          { 2: 'h2', 6: 'blockquote', 9: 'https://' }[i],
+        )
+        changed()
+      } else insert(...fmt[i])
+    }
+    if (a === 'blocks') {
+      const blocks = [
+        '提示',
+        '视频',
+        '音乐',
+        '下载',
+        '文章',
+        '进度',
+        '网页',
+        '按钮',
+        '倒计时',
+        '图片',
+      ]
+      modal(
+        '插入区块',
+        form(
+          select('类型', 'kind', '提示', option(blocks)) +
+            field('标题或提示内容', 'label') +
+            field('网址 / 百分比 / 日期', 'url') +
+            select('文章或作品', 'related', '', {
+              '': '请选择',
+              ...Object.fromEntries(
+                c.items.filter((x) => !x.draft).map((x) => [x.id, x.title]),
+              ),
+            }),
+          '插入',
+        ),
+      )
+      submit($('.sheetbody'), (d) => {
+        insert(
+          '\n::' +
+            d.kind +
+            '|' +
+            d.label.replace(/[|\n]/g, ' ') +
+            '|' +
+            (d.kind === '文章' ? d.related : d.url) +
+            '\n',
+        )
+        sheet.close()
+      })
+    }
+    if (a === 'save') {
+      clearTimeout(cloudTimer)
+      await saveLocal()
+      await saveCloud(true)
+      toast('云端草稿已保存')
+    }
+    if (a === 'export') saveFile(raw(), 'article.md')
+    if (a === 'import') $('#source4').click()
+    if (a === 'assets' || a === 'cover') await media(a === 'cover')
+    if (a === 'preview' || a === 'publish') await preview(a === 'publish')
+    if (a === 'versions') {
+      const versions = [
+        ...(existing
+          ? [{ at: existing.updated || Date.now(), draft: existing }]
+          : []),
+        ...history,
+      ]
+      modal(
+        '历史版本 · 先预览再恢复',
+        versions
+          .map((v, n) =>
+            b(
+              'view:' + n,
+              v.draft.title + ' · ' + new Date(v.at).toLocaleString(),
+            ),
+          )
+          .join('') || '暂无旧版本',
+      )
+      bind($('.sheetbody'), (_, n) => {
+        const v = versions[n].draft
+        modal(
+          '版本对照',
+          '<div class="split"><pre class="copy">' +
+            esc(raw()) +
+            '</pre><pre class="copy">' +
+            esc(v.body) +
+            '</pre></div>' +
+            b('restore', '恢复到编辑区'),
+        )
+        bind($('.sheetbody'), () => {
+          switchMode('md')
+          for (const [k, vv] of Object.entries(v)) {
+            const e = f.elements[k]
+            if (e && e.type !== 'file') {
+              if (e.type === 'checkbox') e.checked = !!vv
+              else e.value = vv || ''
+            }
+          }
+          f.elements.start.value = datetime(v.publishAt)
+          f.elements.end.value = datetime(v.endAt)
+          changed()
+          sheet.close()
+        })
+      })
+    }
+    if (a === 'ai') {
+      switchMode('md')
+      const from = editor.selectionStart,
+        to = editor.selectionEnd,
+        part = editor.value.slice(from, to) || editor.value
+      const task = prompt(
+        '对选中内容或全文执行，例如润色、续写、翻译、生成摘要',
+        '润色，保留 Markdown 结构，只返回修订结果',
+      )
+      if (!task) return
+      const { ask } = await import('./studio3.js')
+      modal(
+        'AI 写作 · 确认后才替换',
+        '<pre class="copy">' +
+          esc(part) +
+          '</pre><textarea class="entry" id="suggest4" rows=12 readonly>生成中…</textarea>',
+      )
+      const dest = $('#suggest4')
+      try {
+        dest.value = await ask(task + '\n' + part.slice(0, 46000))
+        if (!dest.isConnected) return
+        dest.readOnly = false
+        dest.after(
+          Object.assign(document.createElement('button'), {
+            className: 'primary',
+            textContent: '接受修改',
+            onclick: () => {
+              editor.setRangeText(
+                dest.value,
+                from === to ? 0 : from,
+                from === to ? editor.value.length : to,
+                'end',
+              )
+              changed()
+              sheet.close()
+            },
+          }),
+        )
+      } catch (e) {
+        dest.value = e.message
+      }
+    }
+  })
+  $('#source4').onchange = async (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      const text = await file.text()
+      insert(
+        /html?$/i.test(file.name) ? converter.turndown(sanitize(text)) : text,
+      )
+    }
+  }
+}

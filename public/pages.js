@@ -188,19 +188,20 @@ import { projects, details, setupClone } from './projects.js'
 import { assistantPage } from './assistant.js'
 import {additions} from './ui.js'
 const groupsForSite=()=>[
- ['首页',['home','about','desk']],
+ ['首页',['home','about','desk','mine']],
+ ['消息',['messages','rooms']],
  ['作品',['works','projects','experiments','hardware','firmware','models','web']],
  ['娱乐',['games','cinema','photos','music','event']],
  ['资源',['files','drop','links']],
- ['工具',['assistant','studio','workshop','tools','diagnose']],
+ ['工具',['assistant','studio','workshop','tools','kits','diagnose',...(S.admin?['clone','journal']:[])]],
  ['动态',['blog','moments','timeline','notice','activity','updates','roadmap']],
- ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','library','shares','storage','records','languages']:[]),'admin']]
+ ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
 ]
 export function menu() {
   const groups=groupsForSite()
   modal(
     '探索空间',
-    `<div class="stack">${groups
+    `<div class="stack"><input class="entry" id="navFind" placeholder="查找功能" type="search">${groups
       .map(
         ([title, keys]) =>
           '<small>' +
@@ -217,13 +218,15 @@ export function menu() {
       )}<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">${icon('activity')}服务运行状态 ↗</a>
  <label><input id="fastIntro" type=checkbox ${localStorage.fastIntro === '1' ? 'checked' : ''} onchange="localStorage.fastIntro=this.checked?'1':'0'"> 快速进入 · 跳过启动动画</label> ${S.c.visitor ? '<div class="flow">首页模板 ' + ['B1', 'B2', 'B3', 'M', '默认'].map((m) => btn('switch:' + m, m === 'M' ? '独立杂志' : m, 'soft')).join('') + '</div>' : ''}${btn('theme', '切换明暗主题', 'soft')}</div>`,
   )
+  $('#navFind').oninput=e=>{for(const grid of $$('.quick',sheet)){for(const a of $$('a',grid))a.hidden=!a.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase());grid.hidden=grid.previousElementSibling.hidden=!$('a:not([hidden])',grid)}}
 }
 export function search(query = '') {
   modal(
     '全站搜索',
     `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章"><div class="flow tabs3" id="searchKinds"><button type=button class="soft" data-kind="0">全部</button><button type=button class="soft" data-kind="1">栏目</button><button type=button class="soft" data-kind="2">内容</button><button type=button class="soft" data-kind="3">文件</button><button type=button class="soft" data-kind="4">网页</button><button type=button class="soft" data-kind="5">操作</button></div>${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
   )
-  let filter=0
+  let filter=0,limit=32,phonetic
+  import('./vendor/pinyin.js').then(m=>{if(q.isConnected){phonetic=m.pinyin;q.oninput()}}).catch(()=>{})
   const entries = [
     ...[['@theme','切换明暗主题'],['diagnose','网站诊断'],['preferences','切换语言 · 启动动画'],['report','反馈问题'],['studio','编写网页 · AI 写作'],...(S.admin?[['admin/files','上传文件'],['admin/web','创建网页'],['admin/popups','发布弹窗公告'],['storage','查看 R2 用量'],['languages','翻译管理'],['admin/content','发布内容'],['shares','创建分享链接'],['admin/system','检查版本']]:[])].filter(([k])=>on(k)).map(([k,t])=>({k,t,kind:5})),
     ...[...groupsForSite().flatMap(x=>x[1]).filter(k=>Object.hasOwn(additions,k)),
@@ -272,18 +275,21 @@ export function search(query = '') {
   q.focus()
   q.oninput = () => {
     $$('#searchKinds button').forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
-    $('#hits').innerHTML =
-      entries
+    const words=q.value.trim().toLowerCase().split(/\s+/)
+    const results=entries
         .filter(e=>!filter||(e.kind||(e.k.startsWith('item/')?2:e.k.startsWith('files/')?3:1))===filter)
-        .filter((e) =>
-          [e.t, e.d, e.b,e.k,S.translate?.(e.t)]
-            .join(' ')
-            .toLowerCase()
-            .includes(q.value.toLowerCase().trim()),
-        )
-        .slice(0, 32)
+        .filter(e=>{
+          if(phonetic && !e.py && words.some(w=>/^[a-z]+$/.test(w))){
+            const syllables=phonetic(String(e.t||''),{toneType:'none',type:'array'})
+            e.py=syllables.join('')+' '+syllables.map(x=>x[0]).join('')
+          }
+          const txt=[e.t,e.d,e.b,e.k,e.py,S.translate?.(e.t)].join(' ').toLowerCase()
+          return words.every(w=>txt.includes(w))
+        })
+    if(words[0])results.sort((a,b)=>Number(String(b.t).toLowerCase().startsWith(words[0]))-Number(String(a.t).toLowerCase().startsWith(words[0])))
+    $('#hits').innerHTML=results.slice(0,limit)
         .map((e) =>
-          e.k==='@theme'?btn('theme',esc(e.t),'listrow'):link(
+          e.url?`<a class="listrow" href="${esc(e.url)}" rel="noopener" target="_blank">${esc(e.t)} ↗</a>`:e.k==='@theme'?btn('theme',esc(e.t),'listrow'):link(
             e.k,
             `<span>${esc(e.t)}<small>${esc(e.d)}</small></span>` +
               icon('arrow'),
@@ -291,6 +297,10 @@ export function search(query = '') {
           ),
         )
         .join('') || empty('没有找到相关内容')
+    if(results.length>limit){
+      const more=document.createElement('button');more.className='soft';more.textContent='加载更多 · 共 '+results.length+' 项'
+      more.onclick=()=>{limit+=32;q.oninput()};$('#hits').append(more)
+    }
   }
   q.oninput()
   Promise.all([api('files'), api('web'), api('site')])
@@ -315,7 +325,7 @@ export function search(query = '') {
         )
       if (on('web'))
         entries.push(
-          ...web.map((x) => ({ k: 'web',kind:4, t: x.title, d: x.subtitle })),
+          ...web.map((x) => ({ k:'web',url:'https://pages.duyuanjin2009.site/'+encodeURIComponent(x.slug)+'/',kind:4, t: x.title, d: x.subtitle })),
         )
       q.oninput()
     })
@@ -381,7 +391,7 @@ export async function showPage(k, id) {
   if (k === 'tools') {
     wrap(
       names.tools,
-      `<div class="flow vlinks">${["studio","workshop","diagnose"].filter(on).map(x=>link(x,names[x],"soft")).join("")}</div><div class="grid">${c.tools
+      `<div class="flow vlinks">${["studio","messages","workshop","kits","diagnose"].filter(on).map(x=>link(x,names[x],"soft")).join("")}</div><div class="grid">${c.tools
         .filter(on)
         .map((x) =>
           link(
@@ -460,11 +470,12 @@ export async function showPage(k, id) {
     ['works', 'games', 'blog', 'photos', 'links', 'activity', 'lab'].includes(k)
   ) {
     const entries =
-      k === 'activity'
+      k==='works'&&!list(k).length?c.items.filter(x=>on(x.type)&&['web','games','cinema','hardware','models','firmware','experiments'].includes(x.type)):k === 'activity'
         ? [...c.items]
             .filter((x) => on(x.type))
             .sort((a, b) => (b.updated || 0) - (a.updated || 0))
         : list(k === 'lab' ? 'works' : k)
+    if(k==='blog')entries.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||(b.updated||0)-(a.updated||0))
     const groups = [...new Set(entries.map((x) => x.subtitle).filter(Boolean))]
     wrap(
       names[k],
@@ -484,6 +495,7 @@ export async function showPage(k, id) {
             : empty('还没有发布内容')),
       ),
     )
+    if (k==='blog'&&S.admin) $('.section-title').insertAdjacentHTML('afterend','<div class="flow">'+link('publish','＋ 写文章','primary')+link('posts','文章管理','soft')+'</div>')
     if (k === 'games' && entries.length) {
       const recent = entries.find((e) => e.id === localStorage.lastGame)
       $('#catalog').insertAdjacentHTML(
@@ -586,11 +598,11 @@ export async function showPage(k, id) {
     if (a.download) action += external(a.download, '下载文件')
     wrap(
       a.title,
-      `<div class="stack textbody">${media}${stub(`<div class="muted">${esc([a.subtitle, a.version, a.updated && date(a.updated)].filter(Boolean).join(' · '))}</div><p class="copy">${esc(a.body)}</p>` + group(action + btn('share', '分享', 'soft')))}${on('guest') ? commentBox(a.id) : ''}</div>`,
+      `<div class="stack textbody">${media}${stub(`<div class="muted">${esc([a.subtitle, a.version, a.updated && date(a.updated)].filter(Boolean).join(' · '))}</div><p class="copy">${esc(a.body)}</p>` + group(action + btn('share', '分享', 'soft')))}${on('guest') && !a.noComments ? commentBox(a.id) : ''}</div>`,
       a.type,
     )
     if(a.type==='games')(await import('./portal.js')).gameExtras(a)
-    if(['works','blog','notice'].includes(a.type)&&a.body&&$('.textbody .copy'))(await import('./rich.js')).markdown($('.textbody .copy'),a.body)
+    if(['works','blog','notice'].includes(a.type)&&$('.textbody .copy'))await (await import('./reader.js')).read(a,$('.textbody .copy'))
     metric('project:' + a.id)
     challenges()
     await comments(a.id)

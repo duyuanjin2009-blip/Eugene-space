@@ -22,7 +22,7 @@
 #securityBox h2,
 #popupAdmin h2,
 #systemInfo h2 {
-  font-size: 1.18rem;
+  font-size: 19px;
   margin: 0;
 }
 dialog.secretSheet:not([open]) {
@@ -110,7 +110,7 @@ body.day .newsCard {
 .popCopy h2 {
   margin: 8px 0 16px;
   letter-spacing: -0.02em;
-  font-size: 1.35rem;
+  font-size: clamp(20px,3vw,25px);
 }
 .popCopy small {
   color: #46bbaa;

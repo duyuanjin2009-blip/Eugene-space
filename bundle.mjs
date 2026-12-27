@@ -3,6 +3,12 @@ import {mkdirSync,rmSync,writeFileSync,copyFileSync} from 'node:fs'
 const outdir='public/vendor'
 rmSync(outdir,{recursive:true,force:true})
 mkdirSync('tmp/entries',{recursive:true})
+const extras={
+ convertmd:"export {default as Turndown} from 'turndown';export {gfm} from 'turndown-plugin-gfm'",
+ pinyin:"export {pinyin} from 'pinyin-pro'",
+ pdfedit:"export {PDFDocument,degrees} from 'pdf-lib'",
+ capture:"export {toBlob} from 'html-to-image'",
+}
 const entries={
  rich:"export {marked} from 'marked';export {default as clean} from 'dompurify';export {default as hl} from 'highlight.js/lib/common';export {default as math} from 'katex';import 'katex/dist/katex.min.css';import 'highlight.js/styles/github-dark.min.css'",
  graph:"export {default} from 'mermaid'",
@@ -17,3 +23,4 @@ const entries={
 for(const [k,v] of Object.entries(entries))writeFileSync('tmp/entries/'+k+'.js',v)
 await build({entryPoints:Object.keys(entries).map(k=>'tmp/entries/'+k+'.js'),outdir,format:'esm',splitting:true,chunkNames:'deps/[name]-[hash]',bundle:true,platform:'browser',minify:true,legalComments:'eof',loader:{'.woff2':'file','.woff':'file','.ttf':'file'}})
 copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',outdir+'/pdf.worker.js')
+for(const [name,contents] of Object.entries(extras))await build({stdin:{contents,resolveDir:process.cwd()},outfile:outdir+'/'+name+'.js',format:'esm',bundle:true,platform:'browser',minify:true,legalComments:'eof'})

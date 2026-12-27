@@ -151,7 +151,7 @@ async function persist(c) {
   dash.site = { data: c, rev: r.rev }
   S.rev = r.rev
   S.c = merge(c)
-  S.c.items = S.c.items.filter((x) => !x.draft)
+  S.c.items = S.c.items.filter(x=>!x.draft&&(!x.publishAt||x.publishAt<=Date.now())&&(!x.endAt||x.endAt>Date.now()))
   S.track = 0
   S.slide = 0
   document.title = S.c.brand
@@ -187,6 +187,7 @@ function overview() {
       )
       .join('') || empty('暂无访问记录')
   return rows(
+    '<div class="flow">'+['cost','backup','posts','journal','rooms','clone'].map(k=>link(k,names[k],'soft')).join('')+'</div>'+
     `<div class="grid">${
       count(
         visits.reduce((a, x) => a + x.n, 0),
@@ -406,7 +407,7 @@ const prompts = {
 }
 function publishCenter(c) {
   return (
-    '<div class="pubgrid">' +
+    '<div class="flow">'+link('publish','＋ 写文章','primary')+link('posts','文章管理','soft')+link('clone','网页复刻','soft')+'</div><div class="pubgrid">' +
     Object.entries(prompts)
       .map(([k, label]) => {
         const items = c.items.filter((i) => i.type === k),

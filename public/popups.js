@@ -84,7 +84,7 @@ function display(x, done) {
     esc(x.title) +
     '">' +
     content(x) +
-    '<div class="popActions"><select aria-label="提醒频率"><option value="">按原频率提醒</option><option value="day">今天不再显示</option><option value="never">不再提醒</option></select>' +
+    '<div class="popActions"><select aria-label="提醒频率"><option value="">按原频率提醒</option><option value="session">本次会话不再显示</option><option value="day">今天不再显示</option><option value="never">不再提醒</option></select>' +
     (safe(x.href)
       ? '<a class="primary" rel="noopener" href="' +
         esc(safe(x.href)) +
@@ -96,13 +96,18 @@ function display(x, done) {
   document.body.append(box)
   import('./rich.js').then(m=>m.markdown($('.popText',box),x.body))
   event(x, 'view')
-  let wait = x.delay
+  let wait = ['important','maintenance'].includes(x.type)?Number(x.delay)||0:0
   const btn = $('button', box),
     tick = () => {
       btn.disabled = wait > 0
       btn.textContent =
         wait > 0 ? '请阅读 ' + wait + ' 秒' : x.close || '我知道了'
     }
+  const close=document.createElement('button')
+  close.className='popExit';close.type='button';close.textContent='×';close.ariaLabel='关闭公告'
+  if(x.dismiss||!wait)$('.newsCard',box).append(close)
+  close.onclick=()=>{if(!wait)exit('close')}
+  if(x.image)$('img',box)?.addEventListener('click',e=>e.target.classList.toggle('zoomNews'))
   tick()
   const timer = setInterval(() => {
     if (wait > 0) {
@@ -121,7 +126,7 @@ function display(x, done) {
   }
   const nav = () => exit('close'),
     key = (e) => {
-      if (e.key === 'Escape' && x.dismiss && !wait) nav()
+      if (e.key === 'Escape' && !wait) nav()
     }
   addEventListener('hashchange', nav)
   addEventListener('keydown', key)
@@ -173,16 +178,18 @@ export function announcements(list) {
       } catch {}
       visited.add(key)
       busy = true
+      localStorage['newsRead:'+x.id]=x.revision
       display(x, (choice) => {
         try {
-          if (choice === 'never' || (!choice && x.frequency === 'once'))
+          if(choice==='session')sessionStorage[key]='1'
+          else if (choice === 'never' || (!choice && x.frequency === 'once'))
             localStorage[key] = 'never'
           else if (choice === 'day' || x.frequency === 'day')
             localStorage[key] = day
           else if (x.frequency === 'session') sessionStorage[key] = '1'
         } catch {}
         busy = false
-        setTimeout(run, 400)
+        if(list.length>1)toast('更多通知可在「公告」中查看')
       })
       break
     }

@@ -1,3 +1,4 @@
+import { extensions, visible, budgetCheck, leaveRooms } from './extensions.js'
 import { services,dailyReport } from './hub.js'
 import { identity } from './security.js'
 import { systemInfo } from './system.js'
@@ -126,8 +127,8 @@ const sections = {
 const aiDefaults = {
   owner: true,
   guest: false,
-  limit: 30,
-  perVisitor: 5,
+  limit: 0,
+  perVisitor: 0,
   temperature: 0.35,
   maxTokens: 900,
   omit: [],
@@ -653,6 +654,7 @@ async function route(req, env, ctx) {
       403,
     )
   }
+  if(path.startsWith('v4/')) return extensions({session,req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,inc,hash,enc,password,same,ctx})
   if(path.startsWith('v3/')) return services({req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,safeTypes,inc,hash,enc})
   if (!post && path === 'web') {
     const rows = await all(
@@ -688,7 +690,7 @@ async function route(req, env, ctx) {
     }
     const record = await get('site', q.has('lite'))
     if (record.data)
-      record.data.items = record.data.items.filter((v) => !v.draft)
+      record.data.items = record.data.items.filter(v=>visible(v,now))
     if (q.has('lite') && record.data)
       for (const a of record.data.items)
         if (a.github) {
@@ -780,6 +782,7 @@ async function route(req, env, ctx) {
   }
   if (path === 'logout' && post) {
     await run('DELETE FROM sessions WHERE hash=?', session)
+    if (session && env.ROOMS) await leaveRooms(env, all, run, session)
     return json({ ok: true }, 200, sessionCookie('', 0))
   }
   if (path === 'popup-events' && post) {
@@ -911,6 +914,7 @@ async function route(req, env, ctx) {
       cfg = { ...aiDefaults, ...(await get('ai')).data }
     if (cfg.providers.length)
       check(owner ? cfg.owner : cfg.guest, '助手已关闭，请使用站内搜索', 403)
+    await budgetCheck(get,one,check,'ai')
     await throttle('assistant', owner ? 10 : 4)
     const d = await parse(
         req,
@@ -974,7 +978,7 @@ async function route(req, env, ctx) {
       }
     }
     for (const a of doc.items || []) {
-      if (a.draft || !allow(a.type)) continue
+      if (!visible(a,now) || !allow(a.type)) continue
       const rel = a.github?.releases?.find((r) => r.tag === a.version)
       add(
         'item/' + a.id,
@@ -1093,12 +1097,12 @@ async function route(req, env, ctx) {
     const fallback = (message) => json({ message, refs })
     if (!cfg.providers.length)
       return fallback('尚未配置 API Key，仅显示站内检索结果')
-    if (!owner) await throttle('guestAI:' + dateKey(), cfg.perVisitor, 86400000)
+    if (!owner && cfg.perVisitor) await throttle('guestAI:' + dateKey(), cfg.perVisitor, 86400000)
     const day = dateKey()
     const used = await one(
       "INSERT INTO stats VALUES(?,'ai:requests',1) ON CONFLICT(day,item) DO UPDATE SET n=n+1 WHERE n<? RETURNING n",
       day,
-      cfg.limit,
+      cfg.limit||Number.MAX_SAFE_INTEGER,
     )
     if (!used) return fallback('今日问答额度已用完，可继续站内检索')
     await inc(owner ? 'ai:owner' : 'ai:guest')
@@ -1748,7 +1752,7 @@ async function route(req, env, ctx) {
       }
       check(
         Number.isInteger(d.limit) &&
-          d.limit >= 1 &&
+          d.limit >= 0 &&
           d.limit <= 100000 &&
           Array.isArray(d.omit),
       )
@@ -1767,7 +1771,7 @@ async function route(req, env, ctx) {
         vision: !!d.vision,
         guestVision: !!d.guestVision,
         limit: d.limit,
-        perVisitor: Math.floor(clamp(d.perVisitor, 1, 10000, 5)),
+        perVisitor: Math.floor(clamp(d.perVisitor, 0, 10000, 0)),
         maxTokens: Math.floor(clamp(d.maxTokens, 64, 32000, 900)),
         temperature: clamp(d.temperature, 0, 2, 0.35),
         prompt: clean(d.prompt, 3000),
@@ -2331,6 +2335,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(dailyReport(env,Date.now()))
+    ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'chatSession:*' OR id GLOB 'chatLink:*') AND json_extract(data,'$.expires')<=?").bind(Date.now()).run())
     const now = Date.now()
     await env.DB.prepare(
       "DELETE FROM config WHERE (id LIKE 'challenge:%' OR id LIKE 'enroll:%' OR id LIKE 'confirm:%') AND json_extract(data,'$.expiry')<=?",
