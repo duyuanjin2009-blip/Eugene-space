@@ -311,7 +311,8 @@ const { chromium } = require('playwright'),
       (await trial.locator('iframe').count()) === 0,
     )
     await trial.close()
-    await p.click('[data-act^="publish:"]')
+    await p.bringToFront()
+    await p.click('[data-act^="publish:"]', { timeout: 20000 })
     await p.waitForFunction(() =>
       document
         .querySelector('[data-item="轨道场景"]')
@@ -329,6 +330,7 @@ const { chromium } = require('playwright'),
       (await screen.locator('iframe').count()) === 0,
     )
     await screen.close()
+    await v.bringToFront()
     await v.goto(base + 'orbit.html')
     await v.locator('canvas').waitFor()
     ok(

@@ -43,20 +43,21 @@ export async function addItem(x){
  c.items.unshift(x);await storeSite(site,c)
  return x.id
 }
-const adminPages=['control','library','storage','records','languages','shares','cost','backup','publish','posts','journal','clone']
+const adminPages=['control','layout','library','storage','records','languages','shares','cost','backup','publish','posts','journal','clone']
 const tabs=keys=>row(keys.filter(on).map(k=>link(k,names[k],S.page===k?'primary':'soft')).join(''))
 const languages={auto:'跟随浏览器 · Auto','zh-CN':'简体中文','zh-TW':'繁體中文',en:'English'}
 export async function route(k,id,wrap){
  if(adminPages.includes(k)&&!S.admin)return wrap(names[k],link('admin','管理登录','primary'))
- const nav=k==='publish'?'':adminPages.includes(k)?'<div class="adminStrip4">'+tabs([...adminPages,'admin'])+'</div>':kinds.includes(k)||k==='timeline'?tabs([...kinds,'timeline']):''
+ const nav=['layout','publish'].includes(k)?'':adminPages.includes(k)?'<div class="adminStrip4">'+tabs([...adminPages,'admin'])+'</div>':kinds.includes(k)||k==='timeline'?tabs([...kinds,'timeline']):''
  wrap(names[k]||'分享',`<div class="stack v3">${nav}<div id="portal" class="stack"></div></div>`)
  const root=$('#portal')
  const activeTab=$('.adminStrip4 .primary')
  if(activeTab)activeTab.parentElement.scrollLeft=activeTab.offsetLeft-activeTab.parentElement.offsetLeft-12
  if(['mine','messages','rooms','clone','posts','publish','kits','journal','cost','backup'].includes(k))return (await import('./space4.js')).openSection(root,k,id)
+ if(k==='layout')return (await import('./layout-editor.js')).editor(root)
  if(k==='preferences'){
-  root.innerHTML=box(form(select('语言','language',localStorage.esLang||'zh-CN',languages)+select('启动动画','intro',localStorage.fastIntro==='1'?'off':localStorage.introMode||'session',{session:'每次会话',day:'每天一次',always:'每次访问',off:'不播放'})+select('播放速度','speed',localStorage.introSpeed||'1',{'0.75':'0.75×','1':'1×','1.25':'1.25×','1.5':'1.5×'})+select('首页模板','layout',localStorage.esHome||'',{'':'站点默认',B1:'B1',B2:'B2',B3:'B3',M:'独立杂志'})+b('replay','重播动画'),'应用'))
-  const save=d=>{localStorage.esLang=d.language;localStorage.introMode=d.intro;localStorage.introSpeed=d.speed;localStorage.fastIntro=d.intro==='off'?'1':'0';if(S.c.visitor)localStorage.esHome=d.layout}
+  root.innerHTML=box(form(select('首页版本 · 此设备','homeVersion',localStorage.esHomeVersion||'',{'':'跟随站点',new:'新版首页 · 功能直达',original:'原版首页 · 恢复原布局'})+(S.admin?link('layout','首页编辑器 · Beta','soft'):'')+select('语言','language',localStorage.esLang||'zh-CN',languages)+select('启动动画','intro',localStorage.fastIntro==='1'?'off':localStorage.introMode||'session',{session:'每次会话',day:'每天一次',always:'每次访问',off:'不播放'})+select('播放速度','speed',localStorage.introSpeed||'1',{'0.75':'0.75×','1':'1×','1.25':'1.25×','1.5':'1.5×'})+select('首页模板','layout',localStorage.esHome||'',{'':'站点默认',B1:'B1',B2:'B2',B3:'B3',M:'独立杂志'})+b('replay','重播动画'),'应用'))
+  const save=d=>{localStorage.esHomeVersion=d.homeVersion;localStorage.esLang=d.language;localStorage.introMode=d.intro;localStorage.introSpeed=d.speed;localStorage.fastIntro=d.intro==='off'?'1':'0';if(S.c.visitor)localStorage.esHome=d.layout}
   if(!S.c.visitor)$('[name=layout]').closest('label').hidden=true
   submit(root,d=>{save(d);location.reload()})
   bind(root,()=>{save(values($('form',root)));sessionStorage.replay='1';location.reload()})
@@ -72,7 +73,7 @@ export async function route(k,id,wrap){
    submit(root,async d=>{await api('v3/report',{...d,token:d['cf-turnstile-response']});root.textContent='谢谢，问题已提交。'})
  }else{
    const items=(k==='timeline'?S.c.items.filter(x=>on(x.type)):list(k)).map(translated).sort((a,b)=>(b.updated||0)-(a.updated||0))
-   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
+   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.2.0</small><h2>首页功能直达</h2><p>新版首页提供常用功能和分类导航。偏好设置可切换原版。站主可以使用首页编辑器 Beta 分别调整手机和电脑布局。</p>')+box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
     (items.length?`<div class="vgrid">${items.map(x=>link('item/'+x.id,`<small>${esc([names[x.type],x.version,x.updated&&date(x.updated)].filter(Boolean).join(' · '))}</small>${safe(x.cover)?'<img class="vcov" src="'+esc(safe(x.cover))+'" alt="">':''}<h2>${esc(x.title)}</h2><p>${esc(x.subtitle||x.body?.slice(0,100))}</p>${progress(x)}`,'box stack vbox')).join('')}</div>`:k==='updates'?'':'<p class="empty">暂无内容</p>')
  }
 }

@@ -562,3 +562,355 @@ body.focus4 .textbody {
 .space4 .previewBox4[style*='1280'] {
   max-width: none;
 }
+
+/* Functional homepage variants keep the original template's artwork and typography. */
+.homeExtra {
+  position: relative;
+  width: min(calc(100% - 76rem), 1180px);
+  margin: 20px auto 32px;
+  font:
+    15px/1.5 'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  color: var(--fg);
+  letter-spacing: 0;
+}
+.B2 .homeExtra {
+  width: 100%;
+}
+.M .homeExtra {
+  width: min(calc(100% - clamp(36px, 8vw, 96px)), 1180px);
+}
+.homeQuick {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.homeQuick > a,
+.homeIndex a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.homeQuick > a {
+  justify-content: center;
+  font-weight: 600;
+  min-width: 0;
+}
+.homeQuick > a:hover,
+.homeIndex a:hover,
+.homeQuick.tiles > a {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.homeQuick.tiles > a:hover {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+.homeQuick .ico,
+.homeIndex .ico {
+  font-size: 19px;
+  flex: none;
+  color: color-mix(in srgb, var(--accent) 76%, var(--fg));
+}
+.homeQuick.tiles > a {
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 2px;
+}
+.homeQuick.tiles .ico {
+  font-size: 25px;
+}
+.homeIndex {
+  padding: clamp(16px, 2vw, 30px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  text-align: left;
+}
+.homeIndexHead,
+.indexPost {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.homeIndex strong {
+  font-size: 20px;
+}
+.homeIndexHead > a {
+  color: var(--sub);
+}
+.indexLine {
+  display: grid;
+  grid-template-columns: 125px 1fr;
+  align-items: baseline;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.indexLine:last-child {
+  padding-bottom: 0;
+}
+.indexLine b {
+  font-weight: 600;
+  color: var(--sub);
+}
+.indexLine > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 2px;
+}
+.indexLine a,
+.indexPost {
+  padding: 0 6px;
+}
+.homeNote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+body[data-skin='magazine'] .expandedHome .mag-hero {
+  padding-block: 30px 38px;
+}
+.expandedHome .homeQuick {
+  margin-block: 10px 20px;
+}
+.expandedHome.B1:has(.top + .homeExtra) .hero > .art,
+.expandedHome.B1:has(.top + .homeExtra) .hero:before {
+  height: 100%;
+  max-height: clamp(500px, 49vw, 970px);
+}
+.expandedHome.B1:not(:has(.hero)) .top {
+  background: #102241;
+}
+@media (max-width: 1099px) {
+  .homeQuick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .indexLine {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .homeExtra,
+  .M .homeExtra {
+    width: calc(100% - 30px);
+    margin-block: 16px;
+  }
+  .homeQuick {
+    gap: 6px 2px;
+    padding: 8px 4px;
+  }
+  .homeQuick > a,
+  .homeQuick.tiles > a {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 5px;
+    padding: 6px 0;
+    min-height: 58px;
+  }
+  .homeQuick .ico,
+  .homeQuick.tiles .ico {
+    font-size: 21px;
+  }
+  .homeIndexHead {
+    margin-bottom: 8px;
+  }
+  .homeIndexHead strong {
+    font-size: 17px;
+  }
+  .indexLine > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .indexLine a {
+    font-size: 13px;
+    padding: 0;
+    gap: 4px;
+  }
+  .indexLine .ico {
+    font-size: 16px;
+  }
+  body[data-skin='magazine'] .expandedHome .mag-hero {
+    padding-block: 17px 22px;
+  }
+  .B1.expandedHome:has(.top + .homeExtra) .hero > .art,
+  .B1.expandedHome:has(.top + .homeExtra) .hero:before {
+    max-height: calc(585rem + 175px);
+  }
+}
+@media (max-width: 365px) {
+  .indexLine > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .homeQuick > a {
+    font-size: 12px;
+  }
+}
+
+.layoutLab {
+  display: grid;
+  grid-template-columns: minmax(315px, 340px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.labView {
+  position: sticky;
+  top: 68px;
+  min-width: 0;
+}
+.labClip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  height: clamp(390px, 70dvh, 900px);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.labClip iframe {
+  position: absolute;
+  top: 0;
+  transform-origin: top left;
+  border: 0;
+}
+.labOptions,
+.labOptions .stack {
+  min-width: 0;
+}
+.labOptions.box {
+  padding: 16px;
+}
+.labOptions .flow {
+  align-items: end;
+  gap: 7px;
+}
+.labOptions .flow > .field {
+  flex: 1;
+  min-width: 120px;
+}
+.labOptions .soft,
+.labOptions .primary,
+.labView button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.labItem {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 22px 1fr repeat(3, 36px);
+  border: 1px solid var(--line);
+  padding: 5px 6px 5px 10px;
+  border-radius: 10px;
+  gap: 3px;
+  font-size: 14px;
+  background: var(--card);
+  cursor: grab;
+}
+.labItem .grab {
+  font-size: 18px;
+  color: var(--sub);
+}
+.labItem button {
+  font-size: 18px;
+  min-height: 37px;
+  border-radius: 7px;
+}
+.labItem button:hover,
+.labItem.over {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.labItem.over {
+  outline: 2px solid var(--accent);
+}
+.labList {
+  display: grid;
+  gap: 6px;
+}
+.labExtra {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.labExtra summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 6px 0 12px;
+}
+#layoutHint {
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .layoutLab {
+    display: flex;
+    flex-direction: column;
+  }
+  .labOptions,
+  .labView {
+    width: 100%;
+  }
+  .labView {
+    position: static;
+    order: -1;
+  }
+  .labClip {
+    height: clamp(260px, 42dvh, 490px);
+  }
+  .labItem {
+    grid-template-columns: 18px 1fr repeat(3, 38px);
+  }
+  .labItem button {
+    min-height: 40px;
+  }
+}
+
+.labItem .grab {
+  touch-action: none;
+  user-select: none;
+  padding: 9px 0;
+}
+@media (max-width: 760px) {
+  .B1.expandedHome:has(.top + .homeExtra) .hero:after {
+    display: none;
+  }
+  .B1.expandedHome:has(.top + .homeExtra) .hero > .art {
+    height: calc(610rem + 180px);
+    object-position: 73% center;
+    mask-image: linear-gradient(black 83%, transparent);
+  }
+  .B1.expandedHome:has(.top + .homeExtra) .hero:before {
+    height: calc(610rem + 180px);
+    background: linear-gradient(90deg, #071935a6, transparent);
+    mask-image: linear-gradient(black 83%, transparent);
+  }
+}
+
+.B1.insideHero .top {
+  background: #102241;
+}
+.B1.expandedHome.insideHero .hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.B1.expandedHome.insideHero .hero:after {
+  display: none;
+}
+.B1.expandedHome.insideHero .hero > .art,
+.B1.expandedHome.insideHero .hero:before {
+  height: 100% !important;
+  object-fit: cover;
+  object-position: 75% center;
+  mask-image: none;
+}
+.B1.expandedHome.insideHero .hero:before {
+  background: linear-gradient(90deg, #04142cc4, transparent);
+}

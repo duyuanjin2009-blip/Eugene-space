@@ -1,0 +1,242 @@
+import { $, S, app, esc, link, icon, names, on, phone } from './ui.js'
+export const categories = [
+  [
+    '消息与创作',
+    ['messages', 'rooms', 'assistant', 'studio', 'workshop', 'guest'],
+  ],
+  [
+    '作品与资源',
+    [
+      'works',
+      'projects',
+      'web',
+      'blog',
+      'files',
+      'links',
+      'photos',
+      'music',
+      'cinema',
+      'games',
+    ],
+  ],
+  [
+    '日常工具',
+    [
+      'tools',
+      'kits',
+      'qr',
+      'compress',
+      'convert',
+      'calc',
+      'count',
+      'memo',
+      'clip',
+      'drop',
+      'clock',
+    ],
+  ],
+  [
+    '项目动态',
+    [
+      'moments',
+      'timeline',
+      'updates',
+      'notice',
+      'roadmap',
+      'activity',
+      'event',
+      'experiments',
+      'hardware',
+      'models',
+      'firmware',
+    ],
+  ],
+  [
+    '个人与设置',
+    [
+      'mine',
+      'preferences',
+      'desk',
+      'diagnose',
+      'report',
+      'stats',
+      'about',
+      'admin',
+    ],
+  ],
+]
+export const privateKeys = [
+  'layout',
+  'publish',
+  'posts',
+  'clone',
+  'cost',
+  'control',
+  'journal',
+  'backup',
+  'library',
+  'storage',
+  'shares',
+  'records',
+  'languages',
+  'vault',
+]
+export const quickDefaults = [
+  'messages',
+  'rooms',
+  'studio',
+  'blog',
+  'files',
+  'music',
+  'mine',
+  'preferences',
+]
+export const titles = {
+  quick: '常用功能',
+  intro: '模板主视觉',
+  links: '模板原有快捷栏',
+  cards: '精选卡片',
+  newest: '最新文章',
+  feed: '近期更新',
+  directory: '全部功能',
+  note: '自定义文字',
+}
+export const baseDesign = () => ({
+  blocks: ['quick', 'intro', 'links', 'cards', 'directory'],
+  quick: [...quickDefaults],
+  look: 'line',
+  note: '',
+})
+const short = {
+  rooms: '聊天室',
+  studio: '创作台',
+  blog: '博客',
+  files: '资源库',
+  mine: '个人中心',
+  preferences: '设置',
+  messages: 'AI 消息',
+  music: '音乐',
+}
+const section = (cls, html) => {
+  const node = document.createElement('section')
+  node.className = 'homeExtra ' + cls
+  node.innerHTML = html
+  return node
+}
+const entry = (k, compact = false) =>
+  link(
+    k,
+    icon(k) + '<span>' + esc((compact && short[k]) || names[k]) + '</span>',
+  )
+const enabled = (k) => on(k) && (!privateKeys.includes(k) || S.admin)
+function quick(d) {
+  const list = d.quick.filter(enabled)
+  return list.length
+    ? section(
+        'homeQuick ' + (d.look === 'tiles' ? 'tiles' : 'line'),
+        list.map((k) => entry(k, true)).join(''),
+      )
+    : null
+}
+function directory() {
+  const groups = S.admin
+    ? [...categories, ['管理工具', privateKeys]]
+    : categories
+  return section(
+    'homeIndex',
+    '<div class="homeIndexHead"><strong>功能导航</strong>' +
+      link('preferences', icon('preferences') + ' 首页设置') +
+      '</div>' +
+      groups
+        .map(([title, ks]) => {
+          const keys = ks.filter(enabled)
+          return keys.length
+            ? '<div class="indexLine"><b>' +
+                title +
+                '</b><div>' +
+                keys.map((k) => entry(k)).join('') +
+                '</div></div>'
+            : ''
+        })
+        .join(''),
+  )
+}
+function recent(kind) {
+  const list = S.c.items
+    .filter(
+      (x) =>
+        !x.draft &&
+        on(x.type) &&
+        (kind === 'newest' ? x.type === 'blog' : x.updated),
+    )
+    .sort((a, b) => (b.updated || 0) - (a.updated || 0))
+    .slice(0, 5)
+  return section(
+    'homeIndex',
+    '<strong>' +
+      titles[kind] +
+      '</strong>' +
+      (list
+        .map((v) =>
+          link(
+            'item/' + v.id,
+            '<span>' + esc(v.title) + '</span>' + icon('arrow'),
+            'indexPost',
+          ),
+        )
+        .join('') || '<p>暂无内容</p>'),
+  )
+}
+export function arrange(mode) {
+  const version = S.previewDesign
+    ? 'new'
+    : localStorage.esHomeVersion || S.c.homeVersion || 'new'
+  if (version === 'original' && !S.preview) return
+  if (S.preview && S.c.homeVersion === 'original' && !S.previewDesign) return
+  const side = phone.matches ? 'mobile' : 'desktop'
+  const d = S.previewDesign || S.c.homeDesign?.[side] || baseDesign()
+  const host = mode === 'B2' ? $('.workspace', app) : app
+  const top = $(
+    mode === 'B2' ? '.bar2' : mode === 'M' ? '.mag-top-wrap' : '.top',
+    host,
+  )
+  if (!top || !Array.isArray(d.blocks) || !Array.isArray(d.quick)) return
+  const original =
+    mode === 'M'
+      ? { intro: '.mag-hero', cards: '.mag-section' }
+      : mode === 'B1'
+        ? { intro: '.hero', links: '.shortcuts', cards: '.rowcards' }
+        : mode === 'B2'
+          ? { intro: '.row2', links: '.frequent', cards: '.rowcards' }
+          : { intro: '.gallery' }
+  const items = {}
+  for (const [key, sel] of Object.entries(original)) items[key] = $(sel, host)
+  const edges = []
+  for (const key of d.blocks) {
+    const node =
+      items[key] ||
+      (key === 'quick'
+        ? quick(d)
+        : key === 'directory'
+          ? directory()
+          : key === 'feed' || key === 'newest'
+            ? recent(key)
+            : key === 'note' && d.note
+              ? section('homeIndex homeNote', esc(d.note))
+              : null)
+    if (node && !edges.includes(node)) edges.push(node)
+  }
+  if (!edges.length) return
+  for (const el of Object.values(items)) el?.remove()
+  if (
+    mode === 'B1' &&
+    items.intro &&
+    edges.indexOf(items.intro) > 0 &&
+    (edges.indexOf(items.intro) > 1 ||
+      !edges[0].classList.contains('homeQuick') ||
+      d.quick.length > 8)
+  )
+    app.classList.add('insideHero')
+  top.after(...edges)
+  app.classList.add('expandedHome')
+}

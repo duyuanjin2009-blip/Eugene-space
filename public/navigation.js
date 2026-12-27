@@ -47,6 +47,7 @@ export function enhance(k, id) {
     [
       'home',
       'admin',
+      'layout',
       'share',
       'vault',
       'desk',

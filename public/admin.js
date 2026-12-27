@@ -201,7 +201,7 @@ function overview() {
           headline('当前首页') +
             `<p>电脑端　${layouts[S.c.desktop]}<br>手机端　${layouts[S.c.mobile]}</p>` +
             group(
-              link('admin/appearance', '切换模板', 'primary') +
+              link('layout','首页编辑器 · Beta','soft') + link('admin/appearance', '切换模板', 'primary') +
                 link('admin/content', '发布中心', 'soft'),
             ),
         ),
@@ -231,6 +231,8 @@ function appearance(c) {
         two(
           stub(
             headline('默认模板') +
+              link('layout','首页编辑器 · Beta','soft') +
+              select('首页版本','homeVersion',c.homeVersion,{new:'新版首页 · 功能直达',original:'原版首页 · 保留原布局'}) +
               select('电脑端', 'desktop', c.desktop, layouts) +
               select('手机端', 'mobile', c.mobile, layouts) +
               tick('visitor', c.visitor, '允许访客在「更多」中选择个人模板') +
@@ -1266,6 +1268,7 @@ export async function adminClick(action, id, el) {
         'mobile',
         'visitor',
         'skin',
+        'homeVersion',
         'deskStyle',
         'theme',
         'holiday',
@@ -1493,6 +1496,7 @@ export async function adminSubmit(form, key, d) {
         'desktop',
         'mobile',
         'skin',
+        'homeVersion',
         'deskStyle',
         'theme',
         'accent',
@@ -1523,6 +1527,7 @@ export async function adminSubmit(form, key, d) {
       c.hidden = $$('[name^="show-"]', form)
         .filter((el) => !el.checked)
         .map((el) => el.name.slice(5))
+      delete localStorage.esHomeVersion
       delete localStorage.esHome
       delete localStorage.esTheme
       delete localStorage.esSkin

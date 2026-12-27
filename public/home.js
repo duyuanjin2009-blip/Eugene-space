@@ -80,6 +80,7 @@ export function chosen() {
     (S.c.visitor &&
       ['B1', 'B2', 'B3', 'M'].includes(localStorage.esHome) &&
       localStorage.esHome) ||
+    ((localStorage.esHomeVersion || S.c.homeVersion)!=='original' && S.c.homeDesign?.[phone.matches?'mobile':'desktop']?.template) ||
     (phone.matches ? S.c.mobile : S.c.desktop)
   )
 }
@@ -522,12 +523,14 @@ function magazine() {
     </div>
   </footer>`
 }
+import {arrange} from './layout.js'
 export function home(mode) {
   S.setSkin(mode)
   if (mode === 'M') {
     app.className = 'home magazine M'
     app.innerHTML = magazine() + foot()
     if (!$('.mag-grid').children.length) $('.mag-section').remove()
+    arrange(mode)
     audioSync()
     return
   }
@@ -536,5 +539,6 @@ export function home(mode) {
   const row = $('.rowcards')
   if (row) row.style.setProperty('--cards', row.children.length)
   if (mode === 'B2') weather()
+  arrange(mode)
   audioSync()
 }

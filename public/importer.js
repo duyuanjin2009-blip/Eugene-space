@@ -361,7 +361,7 @@ export async function compress(file, max, quality, format) {
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.round(bitmap.width * scale))
   c.height = Math.max(1, Math.round(bitmap.height * scale))
-  const ctx = c.getContext('2d')
+  const ctx = c.getContext('2d', {willReadFrequently:true})
   if (format === 'jpeg') {
     ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, c.width, c.height)

@@ -223,6 +223,19 @@ async function boot() {
   apply()
   await localize()
   await render()
+  if(embedded && location.search==='?layout-preview' && S.page==='home'){
+    const parent=window.parent
+    const preview=(e)=>{
+      if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='es-layout-preview')return
+      if(!['B1','B2','B3','M'].includes(e.data.mode)||!S.admin)return
+      S.previewDesign=e.data.design
+      home(e.data.mode)
+      app.inert=true
+    }
+    window.addEventListener('message',preview)
+    parent.postMessage({type:'es-layout-ready'},location.origin)
+    return
+  }
   if (S.popups?.length) (await import('./popups.js')).announcements(S.popups)
 }
 async function share(href = location.href, title = S.c.name) {

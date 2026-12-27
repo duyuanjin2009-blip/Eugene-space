@@ -64,6 +64,7 @@ const available = [
   'updates',
   'roadmap',
   'report',
+  'layout',
   'journal',
   'publish',
   'posts',
@@ -78,6 +79,7 @@ const available = [
   'languages',
 ]
 const ownerApps = new Set([
+  'layout',
   'journal',
   'publish',
   'posts',

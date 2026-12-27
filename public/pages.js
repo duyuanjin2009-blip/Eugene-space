@@ -195,7 +195,7 @@ const groupsForSite=()=>[
  ['资源',['files','drop','links']],
  ['工具',['assistant','studio','workshop','tools','kits','diagnose',...(S.admin?['clone','journal']:[])]],
  ['动态',['blog','moments','timeline','notice','activity','updates','roadmap']],
- ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
+ ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','layout','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
 ]
 export function menu() {
   const groups=groupsForSite()
