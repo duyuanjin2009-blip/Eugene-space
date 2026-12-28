@@ -1,3 +1,4 @@
+import {showWelcome,removeWelcome} from './welcome.js'
 import {kitName} from './tool-list.js'
 import { localize } from './languages.js'
 import { fileInfo } from './drive.js'
@@ -164,7 +165,9 @@ function error(e) {
 import {remember,enhance} from './navigation.js'
 async function render() {
   if (!S.c) return // boot renders the latest hash once site data is ready
+  const firstPage=!S.page
   remember()
+  removeWelcome()
   if (sheet.open) sheet.close()
   S.preview = null
   const raw=location.hash.slice(1).replace(/^\/+|\/+$/g,'')||'home'
@@ -199,6 +202,7 @@ async function render() {
     await showPage(k, id)
     if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
+  if(k==='home'&&S.page===k)showWelcome(firstPage&&!panel)
   if(S.page===k)enhance(k,id)
   if(panel&&S.page==='home')await click({dataset:{act:panel}})
 }

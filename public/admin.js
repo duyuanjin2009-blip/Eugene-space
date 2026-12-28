@@ -1,3 +1,4 @@
+import {welcomeFields,previewWelcome,welcomeSettings} from './welcome.js'
 import { publishPackage } from './importer.js'
 import {
   loginOptions,
@@ -60,7 +61,7 @@ import { webAdmin } from './web.js'
 const nav = {
   overview: '概览',
   appearance: '外观',
-  profile: '资料',
+  profile: '资料与首屏',
   content: '发布中心',
   web: '静态网页',
   works: '作品',
@@ -140,7 +141,7 @@ function authorise(setup) {
     (setup ? field('确认密码', 'repeat', '', 'password', strongPass) : '')
   wrap(
     setup ? '首次设置' : '管理登录',
-    `<div class="textbody">${stub(htmlForm('login', fields, setup ? '完成初始化' : '登录'))}</div>`,
+    `<div class="textbody">${stub(htmlForm('login', fields, setup ? '完成初始化' : '登录')+link('account','返回用户登录','soft'))}</div>`,
   )
 }
 async function persist(c) {
@@ -232,6 +233,7 @@ function appearance(c) {
         two(
           stub(
             headline('默认模板') +
+              link('admin/profile','编辑首屏 Logo 与联系方式','soft') +
               link('layout','首页编辑器 · Beta','soft') +
               select('首页版本','homeVersion',c.homeVersion,{new:'新版首页 · 功能直达',original:'原版首页 · 保留原布局'}) +
               select('电脑端', 'desktop', c.desktop, layouts) +
@@ -363,14 +365,10 @@ function profile(c) {
         field('网站名称', 'brand', c.brand, 'text', 'required maxlength=26'),
         field('显示姓名', 'name', c.name, 'text', 'required maxlength=24'),
       ) +
-        field('状态', 'status', c.status, 'text', 'maxlength=32') +
+        welcomeFields(c) +
         field('签名', 'tagline', c.tagline, 'text', 'maxlength=60') +
         field('个人介绍', 'bio', c.bio, 'area') +
         field('头像图片地址', 'avatar', c.avatar) +
-        two(
-          field('GitHub 地址', 'github', c.github, 'url'),
-          field('公开邮箱（留空则跳转留言墙）', 'mail', c.mail, 'email'),
-        ) +
         field('天气城市名称', 'city', c.city, 'text', req) +
         two(
           field(
@@ -388,7 +386,7 @@ function profile(c) {
             'min=-180 max=180 step=any required',
           ),
         ),
-      '保存资料',
+      '保存并发布资料与首屏',
     ),
   )
 }
@@ -938,6 +936,7 @@ export async function admin(k = 'overview') {
     jump.onchange = () => (location.hash = 'admin/' + jump.value)
     $('.section-title h1').after(jump)
   }
+  if (page === 'profile') previewWelcome($('[data-form=profile]'))
   if (page === 'files') $('#disk').replaceWith(drive(dash, true))
   if (page === 'overview') {
     const issues = c.items.filter(
@@ -1554,6 +1553,15 @@ export async function adminSubmit(form, key, d) {
         'lat',
       ])
         c[k] = d[k].trim()
+      if (c.github && !/^https:\/\//i.test(c.github)) throw Error('请使用 HTTPS 的 GitHub 地址')
+      c.welcome=welcomeSettings(d)
+      if(c.welcome.ink==='image'){
+        if(d.logoFile?.size){
+          if(!/^image\/(png|jpeg|webp)$/.test(d.logoFile.type)||d.logoFile.size>12*1024*1024)throw Error('请上传 12 MB 以内的 PNG、JPEG 或 WebP 图片')
+          c.welcome.image=fileUrl(await send(await compress(d.logoFile,2048,95,'webp'), {folder:'首屏', access:'staged'}))
+        }
+        if(!safe(c.welcome.image))throw Error('请设置 Logo 图片地址或上传图片')
+      }
       break
     case 'package': {
       const pack = entryPack

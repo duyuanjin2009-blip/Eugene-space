@@ -178,7 +178,8 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
       ? row(
           (o.mail ? b('tab:reset', '邮箱找回') : '') +
             b('tab:recovery', '恢复码找回') +
-            link('home', '继续浏览', 'soft'),
+            link('home', '继续浏览', 'soft') +
+            '<a href="#admin" class="soft adminAccess">管理员登录</a>',
         ) +
         (!o.mail
           ? '<small>邮箱服务尚未配置。' +
@@ -288,7 +289,7 @@ export async function accountPage(root, k, id) {
         ' · ' +
         roles[u.role] +
         '</small></div></div>' +
-        b('logout', '退出登录') +
+        row(`<a href="#admin" class="soft adminAccess">${S.admin?'进入后台':'管理员登录'}</a>` + b('logout', '退出登录')) +
         '</div><small>UID　' +
         esc(u.uid) +
         '</small><p>' +

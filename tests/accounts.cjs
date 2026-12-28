@@ -113,7 +113,9 @@ async function suite() {
     await acc('admin', null, 401)
     await api(a, 'login', { password: pass }, 403)
     await api(a, 'login', { password: pass, token: token('register') }, 403)
-    await go(a, 'admin', '[data-form=login] [name=code]')
+    await go(a, 'account', '.accountAuth .adminAccess')
+    await a.click('.accountAuth .adminAccess')
+    await a.waitForSelector('[data-form=login] [name=code]')
     await a.waitForSelector('.turn[data-scene=admin] input', {
       state: 'attached',
     })

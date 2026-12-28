@@ -2235,6 +2235,8 @@ async function route(req, env, ctx) {
         )
       }
       const refs = new Map()
+      const logo = String(d.data.welcome?.image || '').match(/^\/api\/file\/([a-f0-9-]{36})$/)?.[1]
+      if(logo && d.data.welcome.ink==='image' && d.data.welcome.enabled!==false) refs.set(logo,false)
       for (const a of d.data.items.filter((a) => !a.draft))
         for (const url of [
           a.url,

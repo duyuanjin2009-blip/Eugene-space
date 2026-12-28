@@ -153,7 +153,7 @@ export function announcements(list) {
     )
       return
     if (
-      document.querySelector('#launch,dialog[open]') ||
+      document.querySelector('#launch,dialog[open],body.onCover') ||
       transfers.some((x) => x.status === '上传中' || x.paused) ||
       document.hidden
     ) {

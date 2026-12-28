@@ -1,0 +1,293 @@
+/* Independent of the template and its scaled rem units. */
+.welcome {
+  --paper: #fff;
+  --type: #161618;
+  --soft: #f4f4f5;
+  --hint: #76767e;
+  overflow-anchor: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(48px + env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    calc(78px + env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  background: var(--paper);
+  color: var(--type);
+  text-align: center;
+  line-height: 1.4;
+  font-size: 16px;
+  isolation: isolate;
+}
+.welcome.w-night,
+body:not(.day) .welcome.w-auto {
+  --paper: #0d0f13;
+  --type: #fafafa;
+  --soft: #22252a;
+  --hint: #a8abb3;
+}
+.w-center {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.w-logo {
+  width: min(68vw, 990px, 144vh);
+  margin: clamp(12px, 6vh, 76px) auto clamp(54px, 10vh, 132px);
+  user-select: none;
+}
+.size-54 .w-logo {
+  width: min(54vw, 820px, 138vh);
+}
+.size-81 .w-logo {
+  width: min(81vw, 1190px, 165vh);
+}
+.w-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.w-logo img {
+  display: block;
+  width: 100%;
+  height: clamp(110px, 30vh, 370px);
+  object-fit: contain;
+}
+.w-status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-size: clamp(17px, 1.38vw, 21px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+.w-status i {
+  width: 8px;
+  height: 8px;
+  background: #24b781;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #24b78118;
+  flex: none;
+}
+.w-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  max-width: 100%;
+}
+.w-status + .w-links:not(:empty) {
+  margin-top: 30px;
+}
+.welcome .w-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 50px;
+  padding: 12px 22px;
+  border-radius: 28px;
+  max-width: 100%;
+  background: var(--soft);
+  color: var(--type);
+  font:
+    500 15px/1.35 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Arial,
+    sans-serif;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: transform 0.18s;
+}
+.welcome .w-links a[target] {
+  background: var(--type);
+  color: var(--paper);
+}
+.welcome .w-links .ico {
+  width: 19px;
+  height: 19px;
+}
+.welcome button {
+  position: absolute;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--hint);
+  cursor: pointer;
+}
+.welcome .w-down {
+  left: calc(50% - 23px);
+  font-size: 21px;
+}
+.welcome .w-control {
+  right: calc(18px + env(safe-area-inset-right));
+  font-size: 13px;
+}
+.welcome :is(button, a):focus-visible {
+  outline: 3px solid #278cde;
+  outline-offset: 4px;
+}
+#welcome + #app:focus {
+  outline: 0;
+}
+body.onCover :is(#miniplayer, #app .bottom) {
+  visibility: hidden;
+  pointer-events: none;
+}
+#launch.short.frontWait {
+  background: #fff;
+}
+#launch.short.frontWait:before {
+  content: '';
+  display: block;
+  position: static;
+  animation: none;
+  transform: none;
+  filter: none;
+  background: #20aaab;
+  box-shadow:
+    -18px 0 #f6b319,
+    18px 0 #9063bf;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+}
+@media (hover: hover) {
+  .welcome .w-links a:hover {
+    transform: translateY(-2px);
+  }
+  .welcome button:hover {
+    background: var(--soft);
+    color: var(--type);
+  }
+}
+@media (max-width: 720px) {
+  .welcome .w-logo {
+    width: 100%;
+    margin: 2vh auto clamp(50px, 9vh, 88px);
+  }
+  .welcome.size-54 .w-logo {
+    width: 84%;
+  }
+  .welcome.size-81 .w-logo {
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+  }
+  .w-center {
+    padding-top: 4vh;
+  }
+  .w-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .welcome .w-links a {
+    font-size: 14px;
+    padding: 12px 19px;
+    min-height: 48px;
+  }
+  .w-status + .w-links:not(:empty) {
+    margin-top: 26px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .welcome {
+    padding-block: 16px calc(50px + env(safe-area-inset-bottom));
+  }
+  .w-center {
+    padding-top: 0;
+  }
+  .welcome .w-logo {
+    width: min(68vw, 111vh);
+    margin: 0 auto 14px;
+  }
+  .w-status {
+    font-size: 15px;
+  }
+  .w-links {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .w-status + .w-links:not(:empty) {
+    margin-top: 14px;
+  }
+  .welcome .w-links a {
+    font-size: 13px;
+    min-height: 42px;
+    padding: 8px 13px;
+  }
+  .welcome button {
+    bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome .w-links a {
+    transition: none;
+  }
+}
+#wSample {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+#wSample .welcome {
+  min-height: 0;
+  padding: 30px 12px;
+}
+#wSample .w-center {
+  padding: 0;
+}
+#wSample .w-logo {
+  width: 65%;
+  margin: 10px auto 26px;
+}
+#wSample .size-54 .w-logo {
+  width: 54%;
+}
+#wSample .size-81 .w-logo {
+  width: 81%;
+}
+#wSample .w-logo img {
+  height: 114px;
+}
+#wSample .w-status {
+  font-size: 14px;
+}
+#wSample .w-links {
+  margin-top: 15px;
+  gap: 8px;
+}
+#wSample .w-links a {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 8px 12px;
+}
+#wSample .w-links svg {
+  width: 15px;
+  height: 15px;
+}
+html:has(body.onCover) {
+  scroll-padding-bottom: 0;
+}
+.welcome.w-wait .w-center,
+body.onCover #holiday {
+  visibility: hidden;
+}

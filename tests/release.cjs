@@ -76,6 +76,7 @@ function ok(test, name) {
     await p.click('#noticeEdit [type=submit]')
     await p.waitForSelector('[data-popup=edit]')
     await v.goto(base)
+    await v.click('.w-down')
     await v.waitForSelector('.newsCard strong', { timeout: 6000 })
     ok(
       (await v.textContent('.newsCard strong')) === 'hello',

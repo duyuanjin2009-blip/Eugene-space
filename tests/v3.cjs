@@ -18,6 +18,7 @@ const pass=(value,msg)=>{assert.ok(value,msg);console.log('PASS',msg)}
    page.setDefaultTimeout(8000)
    page.on('pageerror',e=>errors.push(e.message))
    await page.route('https://**',route=>route.abort())
+   await page.addInitScript(()=>{if(window===top&&!location.hash)sessionStorage.replay='1'})
    await page.goto(base)
   }
   await g.waitForSelector('#launch canvas')

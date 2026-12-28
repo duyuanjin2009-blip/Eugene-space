@@ -17,7 +17,9 @@ function record(result){
 }
 const setting=localStorage.introMode||'session',today=new Date().toDateString()
 const replay=sessionStorage.replay;delete sessionStorage.replay
-const quick=!replay&&(window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
+const front=window===parent&&(!location.hash||/^#\/?home\/?$/.test(location.hash))
+const quick=!replay&&((front&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
+if(front&&quick)launch.classList.add('frontWait')
 const speed=Number(localStorage.introSpeed)||1
 function exit(){
  if(!launch.isConnected||done)return
@@ -26,7 +28,7 @@ function exit(){
  clearTimeout(backup)
  document.removeEventListener('visibilitychange',visibility)
  launch.classList.add('end')
- setTimeout(()=>launch.remove(),quick?100:520)
+ setTimeout(()=>{launch.remove();window.dispatchEvent(new Event('esIntroEnd'))},quick?100:520)
 }
 window.readyIntro=()=>{loaded=true;if(quick)exit()}
 if(quick){launch.classList.add('short');setTimeout(exit,9600);return}

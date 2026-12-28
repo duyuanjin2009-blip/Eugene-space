@@ -10,6 +10,7 @@ const assert=require('node:assert/strict')
    await page.route('https://**',r=>r.abort())
    if(mode==='slow')await page.route('**/api/site?*',async r=>{await new Promise(resolve=>setTimeout(resolve,5200));await r.continue()})
    await page.addInitScript(mode=>{
+    if(window===top)sessionStorage.replay='1'
     if(mode==='stalled'){
       const frame=window.requestAnimationFrame
       window.requestAnimationFrame=cb=>cb.name==='tick'?0:frame.call(window,cb)

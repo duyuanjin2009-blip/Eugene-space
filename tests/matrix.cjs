@@ -42,7 +42,7 @@ const { chromium } = require('playwright'),
             localStorage.esTheme = theme
             s.apply()
             render(mode)
-            scrollTo(0, 0)
+            document.querySelector('#app').scrollIntoView({behavior:'instant'})
             await document.fonts.ready
             await new Promise((ok) =>
               requestAnimationFrame(() => requestAnimationFrame(ok)),
@@ -52,7 +52,7 @@ const { chromium } = require('playwright'),
               issues.push('overflow ' + document.documentElement.scrollWidth)
             if (!document.querySelector('.' + mode)) issues.push('mode')
             for (const el of document.querySelectorAll(
-              'a,button, .track,.pcaption strong',
+              '#app a,#app button, .track,.pcaption strong',
             )) {
               const r = el.getBoundingClientRect()
               if (!r.width || !r.height || el.closest('.previewbar')) continue
