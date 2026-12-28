@@ -855,6 +855,13 @@ export function monitorGame(
       )
       return
     }
+    if(preview&&['restricted-dependency','script-missing','runtime-error'].includes(event.data?.spaceGame)){
+      const note=document.querySelector('#trialNote')
+      if(note&&!note.dataset.issue){
+        note.dataset.issue='1'
+        onTimeout({'restricted-dependency':'游戏引用了受限的外部脚本或服务。若画面空白，请检查离线依赖。','script-missing':'脚本未载入。请检查压缩包中的文件是否完整及路径大小写。','runtime-error':'游戏脚本出现运行异常。请检查浏览器兼容性及 WebGL 支持。'}[event.data.spaceGame])
+      }
+    }
     if (event.data?.spaceGame === 'loaded') ready()
     // Optional scripts can fail inside the sandbox while the game keeps loading.
     // Only a verified graphics failure warrants an immediate blocking message.

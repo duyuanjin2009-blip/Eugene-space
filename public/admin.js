@@ -1338,14 +1338,14 @@ export async function adminClick(action, id, el) {
         : '/slick/'
       modal(
         (a.type === 'cinema' ? '预览 · ' : '试玩 · ') + a.title,
-        `<iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" src="${esc(src)}"></iframe>`,
+        `<div class="flow"><a class="soft" href="/play.html?preview=1&amp;id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">独立窗口试玩 ↗</a><small id="trialNote" role="status">正在装入游戏，试玩存档仅在本次页面内保留。</small></div><iframe title="游戏试玩" class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad" src="${esc(src)}"></iframe>`,
         'wide',
       )
       monitorGame(
         $('#sheet iframe'),
         a,
-        (msg) => toast(msg),
-        () => {},
+        (msg) => {const note=$('#trialNote');if(note)note.textContent=msg},
+        () => {const note=$('#trialNote');if(note&&!note.dataset.issue)note.textContent='已加载游戏页面 · 试玩不会公开作品'},
         true,
       )
       return

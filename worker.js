@@ -1856,6 +1856,14 @@ async function route(req, env, ctx) {
         )?.body || '{}',
       ),
     )
+  if(!post&&action==='game-trial'){
+    const site=(await get('site',true)).data
+    const item=site?.items?.find(a=>a.id===q.get('id')&&a.type==='games')
+    check(item,'游戏不存在',404)
+    const pkg=item.package?(await get('game:'+item.package)).data:null
+    check(item.id==='slick'||pkg?.preview,'找不到游戏包或预览授权，请重新导入游戏',404)
+    return json({item:{id:item.id,type:'games',title:item.title,package:item.package,entry:pkg?.entry||item.entry},token:pkg?.preview||''})
+  }
   if (!post && action === 'preview') {
     const pkg = await get('game:' + q.get('id'))
     check(pkg.data, '未找到该游戏包', 404)

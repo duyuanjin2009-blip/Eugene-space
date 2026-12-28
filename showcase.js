@@ -299,6 +299,24 @@ export default {
       headers,
       status: range ? 206 : 200,
     })
-    return gameHtml ? gameDocument(response) : response
+    if(!gameHtml)return response
+    // Resolve absolute file references only if the target is in this package.
+    const paths=new Set(pkg.index.map(row=>row[0]))
+    const folder=entry.slice(0,entry.lastIndexOf('/')+1)
+    const html=new HTMLRewriter()
+    for(const attr of ['src','href','poster']){
+      html.on('['+attr+']',{element(el){
+        const source=el.getAttribute(attr)
+        if(!source||!/^\/[^/]/.test(source))return
+        try{
+          const target=new URL(source,url)
+          const name=decodeURIComponent(target.pathname.slice(1))
+          const actual=paths.has(name)?name:folder+name
+          if(paths.has(actual)&&!excludedPath(actual))
+            el.setAttribute(attr,base+escapePath(actual)+target.search+target.hash)
+        }catch{}
+      }})
+    }
+    return gameDocument(html.transform(response))
   },
 }

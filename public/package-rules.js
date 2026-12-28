@@ -18,6 +18,38 @@ function sandboxGame() {
     if (window.parent !== window)
       window.parent.postMessage({ spaceGame: state }, '*')
   }
+  // Sandboxed games may use Web Storage before painting their first frame.
+  // These maps are isolated to one frame and disappear on reload.
+  for (const key of ['localStorage','sessionStorage']) {
+    try { if (window[key]) continue } catch {}
+    const entries=new Map()
+    const methods={
+      get length(){return entries.size},
+      key(i){return Array.from(entries.keys())[Number(i)]??null},
+      getItem(k){return entries.get(String(k))??null},
+      setItem(k,v){entries.set(String(k),String(v))},
+      removeItem(k){entries.delete(String(k))},
+      clear(){entries.clear()}
+    }
+    const temporary=new Proxy(methods,{
+      get(t,k){return k in t?t[k]:entries.get(k)},
+      set(t,k,v){methods.setItem(k,v);return true},
+      deleteProperty(t,k){methods.removeItem(k);return true},
+      ownKeys(){return [...entries.keys()]},
+      getOwnPropertyDescriptor(t,k){if(entries.has(k))return {configurable:true,enumerable:true,value:entries.get(k),writable:true}}
+    })
+    try{Object.defineProperty(window,key,{configurable:true,value:temporary})}catch{}
+  }
+  if(location.pathname.split('/')[1]?.includes('~')){
+    window.addEventListener('securitypolicyviolation',e=>{
+      if(/^(script|connect|worker)-src/.test(e.effectiveDirective))notify('restricted-dependency')
+    })
+    window.addEventListener('error',e=>{
+      if(e.target?.tagName==='SCRIPT')notify('script-missing')
+      else if(e.target===window)notify('runtime-error')
+    },true)
+    window.addEventListener('unhandledrejection',()=>notify('runtime-error'))
+  }
   // An engine can hide its progress bar even when there is no GPU context.
   // Ignore detached feature probes and WebGL 2 failures with a WebGL 1 fallback.
   let failedCanvas

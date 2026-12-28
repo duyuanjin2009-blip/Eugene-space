@@ -81,10 +81,17 @@ async function start() {
   S.admin = !!site.admin
   S.key = site.key
   $('#site-brand').textContent = S.c.brand
-  const item = S.c.items.find(
+  let item = S.c.items.find(
     (x) => x.id === id && !x.draft && ['games', 'cinema'].includes(x.type),
   )
-  if (!item || !on(item.type)) return problem('未找到该作品或尚未发布')
+  let preview=''
+  if(S.admin&&(!item||new URLSearchParams(location.search).has('preview'))){
+    const trial=await api('admin/game-trial?id='+encodeURIComponent(id))
+    item=trial.item
+    preview=trial.token
+    document.querySelector('#site-brand').textContent='管理员试玩 · '+item.title
+  }
+  if (!item || (!on(item.type)&&!S.admin)) return problem('未找到该作品或尚未发布')
   if (item.type === 'cinema') {
     if (item.package) return location.replace(packageUrl(item))
     if (item.id === 'orbit') return location.replace('/orbit.html')
@@ -96,7 +103,7 @@ async function start() {
     return problem('缺少游戏入口')
   }
   if (id === 'slick' && !item.package) scores()
-  const path = item.package ? packageUrl(item) : '/slick/'
+  const path = item.package ? packageUrl(item,preview) : '/slick/'
   frame.title = item.title
   frame.addEventListener(
     'load',
