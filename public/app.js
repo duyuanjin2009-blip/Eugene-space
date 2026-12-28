@@ -170,7 +170,7 @@ async function render() {
   removeWelcome()
   if (sheet.open) sheet.close()
   S.preview = null
-  const raw=location.hash.slice(1).replace(/^\/+|\/+$/g,'')||'home'
+  const raw=location.hash.slice(1).replace(/^\/+|\/+$/g,'')||document.querySelector('meta[name=space-route]')?.content||'home'
   const aliases={login:'account',register:'account/register',signup:'account/register',profile:'account',member:'account',preview:'preferences',screen:'cinema',ask:'assistant',settings:'preferences',chat:'rooms',album:'gallery',images:'gallery','admin/users':'users','admin/mailadmin':'mailadmin'}
   const panel=['more','search','contact'].includes(raw)?raw:''
   const dest=panel?'home':Object.hasOwn(aliases,raw)?aliases[raw]:raw
@@ -184,7 +184,7 @@ async function render() {
   if (k !== 'home') setSkin(null)
   document.body.dataset.page = k
   window.scrollTo(0, 0)
-  document.title =
+  if(location.hash||!document.querySelector('meta[name=space-route]'))document.title =
     (k === 'home' ? '' : ((k==='kits'&&kitName(id)) || names[k] || find(id)?.title || '页面') + ' · ') +
     S.c.brand
   if (k === 'projects' || (k === 'item' && (!find(id)||find(id)?.type === 'projects'))) {
@@ -193,7 +193,10 @@ async function render() {
     S.c = merge(full.data)
   }
   if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
-  if (k === 'home') home(chosen())
+  if (k==='seo'){
+    app.innerHTML='<main class="container ready"><div id="seo35" class="stack"></div></main>'
+    await (await import('./seo.js')).panel(document.getElementById('seo35'))
+  }else if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
     await (await loadAdmin()).admin(k === 'vault' ? 'vault' : id)
@@ -204,6 +207,24 @@ async function render() {
   }
   if(k==='home'&&S.page===k)showWelcome(firstPage&&!panel)
   if(S.page===k)enhance(k,id)
+  if(!location.hash&&k==='item'){
+    const more=document.querySelector('meta[name=space-related]')?.content
+    if(more){
+      const section=document.createElement('section')
+      section.className='box stack'
+      section.innerHTML='<h2>相关内容</h2>'
+      for(const [path,title] of JSON.parse(more)){
+        const a=document.createElement('a')
+        a.href=path
+        a.textContent=title
+        section.append(a)
+      }
+      app.querySelector('.container')?.append(section)
+    }
+    const alt=document.querySelector('meta[property="og:image:alt"]')?.content
+    const img=app.querySelector('.articlepic img,.textbody img')
+    if(img&&alt)img.alt=alt
+  }
   if(panel&&S.page==='home')await click({dataset:{act:panel}})
 }
 async function boot() {

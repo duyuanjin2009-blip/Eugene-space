@@ -1,3 +1,5 @@
+import {discover} from './discover.js'
+import {searchAdmin,notifySearch,maintenance} from './search-admin.js'
 import {pump} from './bulletin.js'
 import { galleryRoute, storageUsed } from './gallery.js'
 import { accountService } from './accounts.js'
@@ -586,7 +588,7 @@ async function route(req, env, ctx) {
   if (url.pathname === '/admin' || url.pathname === '/admin/')
     return Response.redirect(url.origin + '/#admin', 302)
   if (!url.pathname.startsWith('/api/'))
-    return new Response('Not found', { status: 404 })
+    return discover(req,env,ctx)
   const now = Date.now(),
     post = req.method === 'POST'
   check(
@@ -691,6 +693,7 @@ async function route(req, env, ctx) {
     )
   }
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(path==='seo')return searchAdmin({env,req,post,get,parse,check,json,all,isAdmin,protect,ctx,run})
   if(path==='gallery'||path.startsWith('gallery/'))return galleryRoute({cap,req,path,post,q,accounts,env,now,one,all,run,check,json,isAdmin,uuid,inc,throttle,parse})
   if(path.startsWith('account/'))return accounts.route(path.slice(8))
   if(path.startsWith('v4/')) return extensions({accounts,session,req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,inc,hash,enc,password,same,ctx})
@@ -2265,6 +2268,7 @@ async function route(req, env, ctx) {
           JSON.stringify([...live].filter(Boolean)),
         )
     }
+    if(d.id==='site')ctx.waitUntil(notifySearch(env,protect))
     return json({ rev: d.rev + 1 })
   }
   if (action === 'deleteFile') {
@@ -2383,6 +2387,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     if(event.cron==="*/5 * * * *") return pump(env,protect)
+    ctx.waitUntil(maintenance(env,protect))
+    ctx.waitUntil(notifySearch(env,protect))
     ctx.waitUntil(dailyReport(env,Date.now()))
     ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'delivery33:*' OR id GLOB 'event33:*') AND json_extract(data,'$.at')<?").bind(Date.now()-90*86400000).run())
     ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'chatSession:*' OR id GLOB 'otp33:*' OR id GLOB 'chatLink:*') AND json_extract(data,'$.expires')<=?").bind(Date.now()).run())

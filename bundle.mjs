@@ -28,3 +28,6 @@ for(const [name,contents] of Object.entries(extras))await build({stdin:{contents
 await build({entryPoints:['cover-frame.js'],outfile:outdir+'/cover-frame.js',format:'iife',bundle:true,platform:'browser',minify:true,legalComments:'inline'})
 
 writeFileSync(outdir+'/frame-clock.js','('+installFrameClock.toString()+')()')
+
+import {readFileSync} from 'node:fs'
+writeFileSync('shell35.js','export const shell='+JSON.stringify(readFileSync('public/index.html','utf8'))+',headers='+JSON.stringify(readFileSync('public/_headers','utf8'))+'\n')

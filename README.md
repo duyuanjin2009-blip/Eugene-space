@@ -1,5 +1,15 @@
 # Eugene Space · 个人空间
 
+## 3.5.0 搜索与分享
+
+后台 #seo 管理网页标题、分享图、搜索和 AI 爬虫规则。Google 需要 Search Console 资源的 OAuth 授权，长期使用需填写客户端 ID、密钥及刷新令牌。Bing 和百度使用各自站长平台凭据。IndexNow 通过公开密钥文件验证。管理员邮箱留空时不发送周报。统计依据来源标头及 User-Agent，非平台官方统计。公开页面设置 noindex 不代替访问控制。
+
+发布时运行 npm run build、node build-manifest.mjs 后打包 worker.js。静态资源清单排除 /index.html 和 /_headers，首页由 Worker 使用 shell35.js 输出。字形子集可用 node make-font.mjs 加额外字符更新，需 Inkscape 和 ImageMagick。无法匹配的字符使用栏目名称回退。
+
+## 3.4.4 手机首页
+
+增加可配置的首屏拨号、统一功能菜单图标和手机工具栏。
+
 ## 3.4.3 邮件中心
 
 后台「工作室」页脚支持管理友情链接。主、备用通道可一键设置 Gmail。后台「邮件服务 → 邮件中心」可以选择用户或角色，预览并试发 Markdown 公告。定时任务使用浏览器本地时间，Worker 增加 */5 * * * * 计划，每轮最多处理五人，失败最多尝试三次。暂停与取消只影响未开始的邮件。个人中心可退订。SMTP 已受理不代表已投递，退信须根据邮箱通知手动标记。
