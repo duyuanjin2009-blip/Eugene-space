@@ -139,13 +139,21 @@ async function page(e, d, from, to, c, hash) {
   for (const r of rows) {
     r.info = JSON.parse(r.info)
     r.actions = c.trail ? JSON.parse(r.actions) : []
-    r.ip = c.raw && r.ip ? await protect(e, JSON.parse(r.ip), true) : r.masked
+    r.ip =
+      c.raw && r.ip && r.at > Date.now() - 30 * day
+        ? await protect(e, JSON.parse(r.ip), true)
+        : r.masked
   }
   return rows
 }
 async function prune(e, c) {
   const cut = Date.now() - c.days * day
   await e.DB.batch([
+    q(
+      e,
+      'UPDATE visits354 SET ip=NULL WHERE ip IS NOT NULL AND at<?',
+      Date.now() - 30 * day,
+    ),
     q(e, 'DELETE FROM visits354 WHERE at<?', cut),
     q(e, 'DELETE FROM events354 WHERE at<?', cut),
     q(e, 'DELETE FROM queue354 WHERE due<?', cut),
@@ -220,11 +228,18 @@ export async function pulse({
   if (d.op === 'test') {
     const addresses = split(c.to)
     check(addresses.length, '请先填写并保存默认邮箱')
+    const hit = await q(
+      e,
+      "INSERT INTO limits VALUES('test354',1,?) ON CONFLICT(id) DO UPDATE SET expiry=excluded.expiry WHERE expiry<?",
+      now + 60000,
+      now,
+    ).run()
+    check(hit.meta.changes, '请等待一分钟再测试', 429)
     for (const addr of addresses)
       await deliver(e, await read(e, 'service33'), addr, {
         title: '通知中心测试 · Eugene Space',
         body: '已连接站点通知中心。此邮件由管理员手动触发。',
-      })
+      }).catch(() => check(false, '测试发送失败，请检查邮件服务日志', 502))
     return json({ ok: true })
   }
   if (d.op === 'save') {
@@ -241,7 +256,7 @@ export async function pulse({
       'insights',
     ])
       n[k] = !!d[k]
-    n.fullMail = n.fullMail && n.raw
+    n.fullMail = false
     n.days = [7, 30, 90, 180].includes(+d.days) ? +d.days : 30
     for (const [k, min, max] of [
       ['threshold', 5, 180],
@@ -268,6 +283,11 @@ export async function pulse({
     }
     n.to = valid(d.to)
     check(!n.enabled || n.to, '请填写默认收件邮箱')
+    if (n.enabled)
+      check(
+        (await read(e, 'service33')).primary,
+        '请先在邮件服务中心配置发信渠道',
+      )
     n.template = text(d.template, 850) || settings.template
     n.modes = {}
     n.routes = {}

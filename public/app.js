@@ -38,7 +38,7 @@ import {
 } from './ui.js'
 import { home, chosen, play, slideshow } from './home.js'
 import {
-  showPage,
+  wrap,showPage,
   userSubmit,
   menu,
   search,
@@ -194,7 +194,7 @@ async function render() {
     S.c = merge(full.data)
   }
   if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
-  if (k==='pulse'){app.innerHTML='<main class="container ready"><div id="pulse354"></div></main>';await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
+  if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     app.innerHTML='<main class="container ready"><div id="seo35" class="stack"></div></main>'
     await (await import('./seo.js')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())

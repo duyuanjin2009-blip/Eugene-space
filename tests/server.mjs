@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 const db = new DatabaseSync(':memory:')
 db.exec(
-  fs.readFileSync('schema.sql', 'utf8') + fs.readFileSync('status.sql', 'utf8'),
+  fs.readFileSync('schema.sql', 'utf8') + fs.readFileSync('status.sql', 'utf8') + fs.readFileSync('pulse.sql','utf8'),
 )
 const DB = {
   prepare(sql) {

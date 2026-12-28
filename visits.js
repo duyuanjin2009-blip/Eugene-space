@@ -104,6 +104,7 @@ export async function record({
     c = await conf(e)
   if (
     !c.track ||
+    req.headers.get('DNT') === '1' ||
     botName(req) ||
     req.headers.get('Sec-GPC') === '1' ||
     d.consent !== true ||
@@ -115,6 +116,8 @@ export async function record({
   const visitor = (await hash(e.PEPPER + 'v' + d.visitor)).slice(0, 20),
     sid = d.sid,
     now = Date.now()
+  if (!['page', 'pulse', 'action', 'close'].includes(d.op))
+    return json({ skip: true })
   if (d.op !== 'page') {
     if (d.op === 'action') {
       if (
@@ -126,7 +129,7 @@ export async function record({
       const entry = { at: now, type: d.action, label: trim(d.label, 52) }
       const r = await q(
         e,
-        "UPDATE visits354 SET actions=json_insert(actions,'$[#]',json(?)),last=? WHERE id=? AND visitor=? AND json_array_length(actions)<60",
+        "UPDATE visits354 SET actions=json_insert(actions,'$[#]',json(?)),last=? WHERE id=? AND visitor=? AND closed=0 AND json_array_length(actions)<60",
         JSON.stringify(entry),
         now,
         d.id,
@@ -141,9 +144,11 @@ export async function record({
           d.id,
         )
     } else {
+      if (!Number.isFinite(d.seconds) || d.seconds < 0 || d.seconds > 86400)
+        return json({ skip: true })
       const r = await q(
         e,
-        'UPDATE visits354 SET last=?,seconds=max(seconds,min(?,cast((?-at)/1000 AS INTEGER)+1)),closed=? WHERE id=? AND visitor=? AND (last<? OR ?=1)',
+        'UPDATE visits354 SET last=?,seconds=max(seconds,min(?,cast((?-at)/1000 AS INTEGER)+1)),closed=? WHERE id=? AND visitor=? AND closed=0 AND (last<? OR ?=1)',
         now,
         Math.max(0, Math.min(86400, +d.seconds || 0)),
         now,

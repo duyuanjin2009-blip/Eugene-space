@@ -1,4 +1,4 @@
-import { api, esc as h, blobDownload } from './ui.js'
+import { toast, api, esc as h, blobDownload } from './ui.js'
 import { groups, labels, modes, defaults, fmt, alertLevel } from './signals.js'
 import { world, china } from './geo354.js'
 const options = (obj, v) =>
@@ -19,18 +19,19 @@ const btn = (k, t) =>
 const day = 86400000,
   date = (t) => fmt(t).slice(0, 10)
 const empty = '<p>当前范围内暂无记录</p>'
-function overview(s) {
+function overview(s, c) {
   const cards = Object.entries({
-    在线: s.online,
+    当前在线: s.online,
     浏览量: s.agg.pv,
     访客: s.agg.uv,
     独立IP: s.agg.ips,
     新访客: s.agg.fresh,
     会话: s.agg.sessions,
     活跃分钟: Math.round(s.agg.duration / 60),
+    站点事件: s.types.reduce((n, x) => n + x.n, 0),
   })
     .map(
-      ([k, n]) => '<div class="box">' + k + '<strong>' + n + '</strong></div>',
+      ([k, n]) => '<div><span>' + k + '</span><strong>' + n + '</strong></div>',
     )
     .join('')
   const list = (k, t, v = s[k]) =>
@@ -78,10 +79,30 @@ function overview(s) {
       )
       .join('') +
     '</svg><small>按网络估算，仅展示有坐标的访问</small></div>'
-  return (
-    '<div class="cards354">' +
+  const top =
+    '<section class="box stack"><h2>访问概览</h2><div class="cards354">' +
     cards +
-    '</div><small>在线按最近 100 秒估算。统计仅含已同意的访问，明细到期后仅保留每日汇总。每日趋势按北京时间展示。</small><div class="grid354">' +
+    '</div><small>当前在线按最近 100 秒估算 · 北京时间<br>访客统计' +
+    (c.track ? '已开启，仅统计同意的访问' : '已关闭') +
+    (c.ignoreAdmin ? '，排除管理员' : '') +
+    '。明细保留 ' +
+    c.days +
+    ' 天，超期仅保留每日汇总。</small></section>'
+  if (!s.agg.pv && !s.trend.length)
+    return (
+      top +
+      '<section class="box stack"><h3>所选日期暂无访客记录</h3><p>旧版浏览量不会补成访客明细。' +
+      (c.track
+        ? '可用未登录的浏览器打开首页并允许统计，再回来刷新。'
+        : '请先在设置中开启访客统计。') +
+      '</p><div class="flow">' +
+      btn('settings', '检查采集设置') +
+      btn('events', '查看站点事件') +
+      '</div></section>'
+    )
+  return (
+    top +
+    '<div class="grid354">' +
     map(world, '-1810 -875 3620 1560', false) +
     map(china, '720 -550 660 410', true) +
     list(
@@ -167,7 +188,10 @@ function settings(info) {
     field('storage', '文件预警百分比 · 按 10 GB 参考线', 'number') +
     '</section><section class="box stack"><h2>访客隐私</h2>' +
     box('track', '访客同意后统计') +
-    box('raw', '加密保存完整 IP，关闭并保存将清除已存完整 IP') +
+    box(
+      'raw',
+      '加密保存完整 IP（最多 30 天，仅管理员可见），关闭并保存将清除已存完整 IP',
+    ) +
     box('trail', '保留浏览轨迹与点击，关闭后清除点击明细') +
     box('ignoreAdmin', '排除管理员') +
     box('bots', '单独记录爬虫事件') +
@@ -238,17 +262,18 @@ export async function panel(root) {
     tab = 'summary',
     filter = {},
     offset = 0,
+    dirty = false,
     seq = 0
   const tabs = {
     summary: '概览',
-    visits: '访客明细',
-    events: '事件日志',
-    queue: '邮件队列',
-    settings: '通知设置',
+    visits: '访客',
+    events: '事件',
+    queue: '队列',
+    settings: '设置',
   }
   root.className = 'stack'
   root.innerHTML =
-    '<style>#pulse354{overflow-wrap:anywhere;padding-bottom:90px}#pulse354 .grid354,#pulse354 .cards354{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;align-items:start}#pulse354 .cards354{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}#pulse354 strong{display:block;font-size:26px}#pulse354 summary{padding:12px 0;cursor:pointer;font-weight:600}#pulse354 .rule354,.bar354{display:flex;justify-content:space-between;gap:8px;align-items:start;border-bottom:1px solid #8993a530;padding:8px 0}#pulse354 .rule354 select{width:125px;flex:none}#pulse354 details{min-width:0}#pulse354 .bar354{background:linear-gradient(to right,#12b89a22 var(--w),transparent var(--w))}#pulse354 label{display:block;margin:9px 0}#pulse354 input[type=checkbox]{width:18px;height:18px;vertical-align:middle}#pulse354 .save354{position:sticky;bottom:72px;background:var(--bg,Canvas);z-index:3}#pulse354 [aria-current=true]{box-shadow:inset 0 -3px #16b79a}#pulse354 p{white-space:pre-wrap}#pulse354 input[type=date]{max-width:155px}</style><div class="flow"><a href="#admin">← 管理后台</a><h1>通知与访客</h1></div><nav class="flow">' +
+    '<nav class="tabs" aria-label="通知与访客栏目">' +
     Object.entries(tabs)
       .map(([k, t]) => btn(k, t))
       .join('') +
@@ -269,7 +294,7 @@ export async function panel(root) {
     '"><input type="date" value="' +
     date(Date.now()) +
     '">' +
-    btn('refresh', '查询') +
+    btn('refresh', '刷新') +
     '</div><div id="filters354" class="flow"></div><div role="status"></div><div class="stack" id="results354"></div>'
   const $ = (s) => root.querySelector(s),
     out = $('#results354'),
@@ -278,6 +303,8 @@ export async function panel(root) {
     [a, b] = dates.querySelectorAll('input'),
     f = $('#filters354')
   function range() {
+    if (!a.value || !b.value || a.value > b.value || a.value > date(Date.now()))
+      throw Error('请选择有效的起止日期')
     return {
       from: Date.parse(a.value + 'T00:00:00+08:00'),
       to: Date.parse(b.value + 'T00:00:00+08:00') + day,
@@ -289,12 +316,13 @@ export async function panel(root) {
         await fn(ev)
       } catch (e) {
         msg.textContent = e.message
-        alert(e.message)
+        toast(e.message)
       }
     }
   }
   dates.querySelector('select').onchange = guard(async (e) => {
     const n = +e.target.value
+    dates.classList.toggle('custom', !n)
     if (!n) return
     a.value = date(Date.now() - (n - 1) * day)
     b.value = date(Date.now() - (n === 2 ? day : 0))
@@ -329,11 +357,23 @@ export async function panel(root) {
         offset = 0
         await show()
       })
+    root
+      .querySelectorAll('input:not([type=checkbox]),select,textarea')
+      .forEach((el) => el.classList.add('entry'))
     msg.textContent = info.config.enabled
       ? '邮件通知已开启'
       : '邮件通知已关闭 · 仅记录事件'
     if (tab === 'settings') {
       out.innerHTML = settings(info)
+      out
+        .querySelectorAll('input:not([type=checkbox]),select,textarea')
+        .forEach((el) => el.classList.add('entry'))
+      out.querySelector('form').oninput = () => {
+        dirty = true
+      }
+      out.querySelector('form').onchange = () => {
+        dirty = true
+      }
       out.querySelectorAll('[data-group]').forEach(
         (el) =>
           (el.onchange = () => {
@@ -358,18 +398,43 @@ export async function panel(root) {
             if (l) d[k][l] = el.value
             else d[k] = el.type === 'checkbox' ? el.checked : el.value
           }
+        if (
+          ((info.config.raw && !d.raw) ||
+            (info.config.trail && !d.trail) ||
+            +d.days < info.config.days) &&
+          !confirm('保存后会清除部分历史明细，确定继续？')
+        )
+          return
         await call(d)
+        dirty = false
         info = await call()
         await show()
-        alert('设置已保存')
+        toast('设置已保存')
       })
       return
     }
     out.innerHTML = '正在读取…'
-    const rows = await call({ op: tab, ...range(), ...filter, offset })
+    let rows
+    try {
+      rows = await call({
+        op: tab,
+        ...(tab === 'queue' ? {} : range()),
+        ...filter,
+        offset,
+      })
+    } catch (e) {
+      if (s === seq)
+        out.innerHTML =
+          '<section class="box stack"><h3>读取失败</h3><p>' +
+          h(e.message) +
+          '</p>' +
+          btn('refresh', '重新读取') +
+          '</section>'
+      return
+    }
     if (s !== seq) return
     if (tab === 'summary') {
-      out.innerHTML = overview(rows)
+      out.innerHTML = overview(rows, info.config)
       return
     }
     const size = tab === 'events' ? 100 : 150
@@ -467,11 +532,16 @@ export async function panel(root) {
     if (!action) return
     const [k, v] = action.split(':')
     if (k === 'test') {
+      if (dirty) throw Error('请先保存设置再测试')
       await call({ op: 'test' })
-      alert('测试邮件已提交')
+      toast('测试邮件已提交')
       return
     }
     if (k === 'csv' || k === 'xlsx') {
+      if (
+        !confirm('导出当前筛选范围的访客明细，可能含完整 IP。请妥善保管文件。')
+      )
+        return
       const data = [
         [
           '时间',
@@ -542,10 +612,17 @@ export async function panel(root) {
     }
     if (k === 'retry') await call({ op: 'retry', id: +v })
     if (k in tabs) {
+      if (tab === 'settings' && dirty && !confirm('有未保存的修改，确定放弃？'))
+        return
+      dirty = false
       tab = k
       filter = {}
     }
-    if (k === 'find') filter = { search: f.firstChild.value.trim() }
+    if (
+      k === 'find' ||
+      (k === 'refresh' && tab === 'visits' && f.firstChild.value)
+    )
+      filter = { search: f.firstChild.value.trim() }
     if (k === 'clear') filter = {}
     if (['visitor', 'ipkey', 'sid'].includes(k)) {
       tab = 'visits'

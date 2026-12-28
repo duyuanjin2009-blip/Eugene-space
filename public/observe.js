@@ -24,7 +24,7 @@ function preference() {
     'position:fixed;inset:auto 12px max(16px,env(safe-area-inset-bottom));margin:0 auto;max-width:460px;width:calc(100% - 24px);border:1px solid #90999955;border-radius:20px;padding:20px;color:var(--text,inherit);background:var(--bg,Canvas);box-shadow:0 12px 55px #0003;z-index:9999'
   dialog.innerHTML =
     '<strong>允许访问统计吗？</strong><p style="font:14px/1.7 system-ui;margin:10px 0">用于分析访问来源和改进站点。经同意后记录' +
-    (policy.raw ? '完整公网 IP（加密）' : '脱敏 IP') +
+    (policy.raw ? '完整公网 IP（加密，最多 30 天）' : '脱敏 IP') +
     '、大致地区、浏览器、屏幕、来源域名、登录昵称、公开页面和停留时长' +
     (policy.trail ? '、浏览路径和功能点击' : '') +
     '，保存 ' +
