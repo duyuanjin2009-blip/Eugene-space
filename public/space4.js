@@ -57,7 +57,7 @@ export async function openSection(root, k, id) {
   if (k === 'publish' || k === 'posts')
     return (await import('./press.js'))[k](root, id)
   if (k === 'clone') return (await import('./capture.js')).clone(root)
-  if (k === 'kits') return (await import('./kits.js')).kits(root)
+  if (k === 'kits') return (await import('./kits.js')).kits(root,id)
   if (k === 'journal') return notes(root, id)
   if (k === 'cost') return costs(root)
   if (k === 'backup') return backups(root)

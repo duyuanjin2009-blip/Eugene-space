@@ -1,3 +1,4 @@
+import { galleryRoute, storageUsed } from './gallery.js'
 import { accountService } from './accounts.js'
 import { extensions, visible, budgetCheck, leaveRooms } from './extensions.js'
 import { services,dailyReport } from './hub.js'
@@ -108,6 +109,7 @@ const sections = {
   blog: '博客 文章',
   music: '音乐 歌曲',
   photos: '相册 照片 视频',
+  gallery:'公共图床 相册 图片上传 分享直链',
   files: '资源库 网盘 文件 下载',
   games: '游戏厅 游戏',
   cinema: '3D 放映厅 星环漫游',
@@ -688,6 +690,7 @@ async function route(req, env, ctx) {
     )
   }
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(path==='gallery'||path.startsWith('gallery/'))return galleryRoute({cap,req,path,post,q,accounts,env,now,one,all,run,check,json,isAdmin,uuid,inc,throttle,parse})
   if(path.startsWith('account/'))return accounts.route(path.slice(8))
   if(path.startsWith('v4/')) return extensions({accounts,session,req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,inc,hash,enc,password,same,ctx})
   if(path.startsWith('v3/')) return services({req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,safeTypes,inc,hash,enc})
@@ -1476,7 +1479,7 @@ async function route(req, env, ctx) {
   }
   if (action === 'space' && !post)
     return json({
-      used: (await one('SELECT COALESCE(sum(bytes),0) n FROM files')).n,
+      used: (await one('SELECT '+storageUsed+' AS n')).n,
       cap,
     })
   if (action === 'web') {
@@ -1885,7 +1888,7 @@ async function route(req, env, ctx) {
           "SELECT item,SUM(n) AS n FROM stats WHERE item NOT LIKE 'ai:%' GROUP BY item ORDER BY n DESC LIMIT 100",
         )
     const used = needs('files', 'overview')
-      ? (await one('SELECT sum(bytes) n FROM files')).n || 0
+      ? (await one('SELECT '+storageUsed+' AS n')).n || 0
       : 0
     const entrants = !needs('event')
       ? []
@@ -1961,7 +1964,7 @@ async function route(req, env, ctx) {
     const days = Number(q.get('days') || 0)
     check(Number.isInteger(days) && days >= 0 && days <= 3650)
     const r = await run(
-      'INSERT INTO files(id,name,folder,mime,bytes,access,pin,expiry,created) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COALESCE(sum(bytes),0) FROM files)+?<=?',
+      'INSERT INTO files(id,name,folder,mime,bytes,access,pin,expiry,created) SELECT ?,?,?,?,?,?,?,?,? WHERE '+storageUsed+'+?<=?',
       id,
       name,
       clean(q.get('folder'), 240),

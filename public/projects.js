@@ -76,7 +76,7 @@ export function details(a) {
     picked = rels.find((r) => r.tag === a.version)
   const release = (r) =>
     `<div class="stack"><small>${r.pre ? '预发行版' : '正式版'}　${date(r.date)}</small><p class="copy">${esc(r.notes)}</p>${r.assets.map(downloadRow).join('') || '<small>没有附加安装包</small>'}<div class="flow">${external(r.link, r.total > r.assets.length ? '查看全部 ' + r.total + ' 个附件' : '在 GitHub 查看版本')}${external(repoUrl(g) + '/archive/refs/tags/' + encodeURIComponent(r.tag) + '.zip', '源码 ZIP')}</div></div>`
-  return `<div class="stack project"><section class="box stack"><div class="spread"><strong>${esc(meta(a))}</strong>${btn('share', '分享', 'soft')}</div><small>${esc(facts(g))}</small><p class="copy">${esc(a.body || a.subtitle)}</p><div class="flow">${g.repo ? external(repoUrl(g), 'GitHub 仓库') + external(repoUrl(g) + '/archive/refs/heads/' + encodeURIComponent(g.branch) + '.zip', '分支源码') : ''}${external(a.url, '打开演示')}${btn('ask', '✦ 问问这个项目', 'soft')}</div></section>
+  return `<div class="stack project"><section class="box stack"><div class="spread"><strong>${esc(meta(a))}</strong>${btn('share', '分享', 'soft')}</div><small>${esc(facts(g))}</small><p class="copy">${esc(a.body || a.subtitle)}</p><div class="flow">${g.repo ? external(repoUrl(g), 'GitHub 仓库') + (g.branch?external(repoUrl(g) + '/archive/refs/heads/' + encodeURIComponent(g.branch) + '.zip', '分支源码'):'') : ''}${external(a.url, '打开演示')}${btn('ask', '✦ 问问这个项目', 'soft')}</div></section>
  ${a.attachments?.length ? '<section class="box stack"><h2>站内发布</h2>' + a.attachments.map(downloadRow).join('') + '</section>' : ''}
  ${picked ? '<section class="box stack"><h2>' + esc(picked.tag) + '</h2>' + release(picked) + '</section>' : ''}
  ${rels
@@ -91,7 +91,7 @@ export function details(a) {
        '</details>',
    )
    .join('')}
- ${g.repo ? '<section class="box stack"><small>同步于 ' + date(g.checked) + ' · ' + esc(g.repo) + ' / ' + esc(g.branch) + '</small>' + (!rels.length ? '<p>仓库暂无公开发行版，可查看源码。</p>' : '') + (g.readme ? '<details><summary>README 摘录</summary><p class="copy">' + esc(g.readme) + '</p></details>' : '') + '<details><summary>仓库根目录</summary><p class="copy">' + esc(g.rootFiles.join('\n')) + '</p></details><button type="button" class="soft" id="clone">复制 Git 克隆命令</button></section>' : ''}</div>`
+ ${g.repo ? '<section class="box stack"><small>同步于 ' + date(g.checked) + ' · ' + esc(g.repo) + ' / ' + esc(g.branch) + '</small>' + (!rels.length ? '<p>仓库暂无公开发行版，可查看源码。</p>' : '') + (g.readme ? '<details><summary>README 摘录</summary><p class="copy">' + esc(g.readme) + '</p></details>' : '') + '<details><summary>仓库根目录</summary><p class="copy">' + esc(g.rootFiles?.join('\n')||'暂无目录信息') + '</p></details><button type="button" class="soft" id="clone">复制 Git 克隆命令</button></section>' : ''}</div>`
 }
 export function projects(wrap) {
   const items = list('projects')

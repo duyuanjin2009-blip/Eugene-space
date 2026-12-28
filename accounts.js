@@ -745,8 +745,15 @@ export function accountService(x) {
           uid,
         ))
           await env.MEDIA.delete('members/' + uid + '/' + JSON.parse(f.data).id)
+        for (const pic of await all(
+          "SELECT data FROM config WHERE id GLOB 'gallery34:*' AND json_extract(data,'$.uid')=?",
+          uid,
+        )) {
+          const key=JSON.parse(pic.data).id
+          await Promise.all(['large','small'].map(folder=>env.MEDIA.delete('public-gallery/'+folder+'/'+key)))
+        }
         await run(
-          "DELETE FROM config WHERE (id GLOB 'file33:*' OR id GLOB 'submit33:*' OR id GLOB 'comment33:*') AND json_extract(data,'$.uid')=?",
+          "DELETE FROM config WHERE (id GLOB 'gallery34:*' OR id GLOB 'file33:*' OR id GLOB 'submit33:*' OR id GLOB 'comment33:*') AND json_extract(data,'$.uid')=?",
           uid,
         )
         const remove = [

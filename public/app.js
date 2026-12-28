@@ -1,3 +1,4 @@
+import {kitName} from './tool-list.js'
 import { localize } from './languages.js'
 import { fileInfo } from './drive.js'
 import {
@@ -166,7 +167,12 @@ async function render() {
   remember()
   if (sheet.open) sheet.close()
   S.preview = null
-  const [k, id] = (location.hash.slice(1) || 'home').split('/')
+  const raw=location.hash.slice(1).replace(/^\/+|\/+$/g,'')||'home'
+  const aliases={login:'account',register:'account/register',signup:'account/register',profile:'account',member:'account',preview:'preferences',screen:'cinema',ask:'assistant',settings:'preferences',chat:'rooms',album:'gallery',images:'gallery','admin/users':'users','admin/mailadmin':'mailadmin'}
+  const panel=['more','search','contact'].includes(raw)?raw:''
+  const dest=panel?'home':Object.hasOwn(aliases,raw)?aliases[raw]:raw
+  if(location.hash&&dest!==location.hash.slice(1))history.replaceState(null,'','#'+dest)
+  const [k,id]=dest.split('/')
   if (k === 'desk' && window.parent !== window) {
     location.replace('#home')
     return
@@ -176,9 +182,9 @@ async function render() {
   document.body.dataset.page = k
   window.scrollTo(0, 0)
   document.title =
-    (k === 'home' ? '' : (names[k] || find(id)?.title || '页面') + ' · ') +
+    (k === 'home' ? '' : ((k==='kits'&&kitName(id)) || names[k] || find(id)?.title || '页面') + ' · ') +
     S.c.brand
-  if (k === 'projects' || (k === 'item' && find(id)?.type === 'projects')) {
+  if (k === 'projects' || (k === 'item' && (!find(id)||find(id)?.type === 'projects'))) {
     const full = await api('site')
     if (S.page !== k) return
     S.c = merge(full.data)
@@ -194,6 +200,7 @@ async function render() {
     if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
   if(S.page===k)enhance(k,id)
+  if(panel&&S.page==='home')await click({dataset:{act:panel}})
 }
 async function boot() {
   try {
@@ -279,6 +286,13 @@ function shareCard() {
 async function click(el) {
   const [action, id] = el.dataset.act.split(':')
   switch (action) {
+    case 'memberMenu':
+      return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('account','个人中心 · 账号与安全','primary')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
+    case 'memberLogout':
+      await api('account/logout',{})
+      try{localStorage.esMemberChanged=Date.now()}catch{}
+      location.reload()
+      break
     case 'ask': {
       const query = $('#query')?.value || ''
       if (sheet.open) sheet.close()
@@ -551,6 +565,11 @@ phone.addEventListener('change', () => {
   }
 })
 window.addEventListener('storage', e=>{
+  if(e.key==='esMemberChanged'&&S.c){
+    if(['home','desk','mine','account','gallery','rooms','messages'].includes(S.page))location.reload()
+    else api('site?lite').then(v=>{S.member=v.member||null}).catch(()=>{})
+    return
+  }
   if(e.key!=='esTheme'||!S.c)return
   apply()
   if(S.page==='home') home(chosen())

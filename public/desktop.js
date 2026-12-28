@@ -16,7 +16,7 @@ import {
   toast,
   phone,
 } from './ui.js'
-import { tile, player, weather, themeButton } from './home.js'
+import { tile, player, weather, themeButton, accountEntry } from './home.js'
 const available = [
   'works',
   'projects',
@@ -29,7 +29,7 @@ const available = [
   'tools',
   'files',
   'music',
-  'photos',
+  'photos','gallery',
   'blog',
   'links',
   'guest',
@@ -151,7 +151,7 @@ export function desktop() {
     `url("${safe(pref.wall || S.c.background) || '/media/alpine.webp'}")`,
   )
   app.replaceChildren(os)
-  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space</b>${mobile ? '' : btn('restore', '个人名片')}${themeButton()}${button('settings', icon('admin') + ' 设置')}</div>
+  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space</b>${mobile ? '' : btn('restore', '个人名片')}${themeButton()}${button('settings', icon('admin') + ' 设置')}${accountEntry()}</div>
  <div class="ospages"></div><div class="osdots"></div><div id="windows"></div>
  <div class="ostask">${button('start', icon('grid'), 'start')}<div class="ospins"></div><div class="osrunning"></div>${button('tasks', icon('list'), 'recent')}${button('home', mobile ? '<i></i>' : '返回桌面', 'oshome')}<time></time></div>`
   const q = (s) => $(s, os)

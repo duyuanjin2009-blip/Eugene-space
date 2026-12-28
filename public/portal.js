@@ -1,4 +1,5 @@
 import {$,$$,S,esc,api,names,link,field,select,toast,merge,date,copy,safe,external,fileUrl,size,blobDownload,modal,sheet,list,on} from './ui.js'
+import {kitName} from './tool-list.js'
 import {challenges} from './pages.js'
 import {en,translated} from './languages.js'
 import {markdown} from './rich.js'
@@ -49,11 +50,13 @@ const languages={auto:'跟随浏览器 · Auto','zh-CN':'简体中文','zh-TW':'
 export async function route(k,id,wrap){
  if(adminPages.includes(k)&&!S.admin)return wrap(names[k],link('admin','管理登录','primary'))
  const nav=['layout','publish','users','mailadmin'].includes(k)?'':adminPages.includes(k)?'<div class="adminStrip4">'+tabs([...adminPages,'admin'])+'</div>':kinds.includes(k)||k==='timeline'?tabs([...kinds,'timeline']):''
- wrap(names[k]||'分享',`<div class="stack v3">${nav}<div id="portal" class="stack"></div></div>`)
+ const tool=k==='kits'&&kitName(id)
+ wrap(tool||names[k]||'分享',`<div class="stack v3">${nav}<div id="portal" class="stack"></div></div>`,tool?'tools':'home')
  const root=$('#portal')
  const activeTab=$('.adminStrip4 .primary')
  if(activeTab)activeTab.parentElement.scrollLeft=activeTab.offsetLeft-activeTab.parentElement.offsetLeft-12
  if(['mine','messages','rooms','clone','posts','publish','kits','journal','cost','backup'].includes(k))return (await import('./space4.js')).openSection(root,k,id)
+ if(k==='gallery')return (await import('./gallery.js')).gallery(root,id)
  if(['account','member','users','mailadmin'].includes(k))return (await import('./accounts.js')).accountPage(root,k,id)
  if(k==='layout')return (await import('./layout-editor.js')).editor(root)
  if(k==='preferences'){
@@ -74,7 +77,7 @@ export async function route(k,id,wrap){
    submit(root,async d=>{await api('v3/report',{...d,token:d['cf-turnstile-response']});root.textContent='谢谢，问题已提交。'})
  }else{
    const items=(k==='timeline'?S.c.items.filter(x=>on(x.type)):list(k)).map(translated).sort((a,b)=>(b.updated||0)-(a.updated||0))
-   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.3.0</small><h2>统一账号与个人中心</h2><p>支持用户名注册和邮箱验证。登录后可管理资料、设备和云端副本。管理员可配置发信服务和人机验证。</p>'+link('account','打开个人中心','soft'))+box('<small>2026.12.28　/　3.2.0</small><h2>首页功能直达</h2><p>新版首页提供常用功能和分类导航。偏好设置可切换原版。站主可以使用首页编辑器 Beta 分别调整手机和电脑布局。</p>')+box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
+   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.4.0</small><h2>首页登录、公共图床与工具箱</h2><p>各版首页右上角可登录。图床支持批量发布照片、滑动浏览和复制直链。十项实用工具可从工具箱直接打开。导入单个 HTML 游戏时可预览截图作为封面。</p>'+row(link('gallery','公共图床','soft')+link('tools','工具箱','soft')))+box('<small>2026.12.28　/　3.3.0</small><h2>统一账号与个人中心</h2><p>支持用户名注册和邮箱验证。登录后可管理资料、设备和云端副本。管理员可配置发信服务和人机验证。</p>'+link('account','打开个人中心','soft'))+box('<small>2026.12.28　/　3.2.0</small><h2>首页功能直达</h2><p>新版首页提供常用功能和分类导航。偏好设置可切换原版。站主可以使用首页编辑器 Beta 分别调整手机和电脑布局。</p>')+box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
     (items.length?`<div class="vgrid">${items.map(x=>link('item/'+x.id,`<small>${esc([names[x.type],x.version,x.updated&&date(x.updated)].filter(Boolean).join(' · '))}</small>${safe(x.cover)?'<img class="vcov" src="'+esc(safe(x.cover))+'" alt="">':''}<h2>${esc(x.title)}</h2><p>${esc(x.subtitle||x.body?.slice(0,100))}</p>${progress(x)}`,'box stack vbox')).join('')}</div>`:k==='updates'?'':'<p class="empty">暂无内容</p>')
  }
 }

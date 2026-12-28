@@ -943,3 +943,92 @@ body[data-skin='magazine'] .expandedHome .mag-hero {
 .account33 .accountAuth > .spread + .flow {display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr))}
 .account33 .accountAuth > .spread + .flow button {padding-inline:6px}
 @media(max-width:540px){.account33 .accountAuth > .spread + .flow{grid-template-columns:1fr 1fr}}
+
+/* Shared account control */
+#app .accountEntry{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid color-mix(in srgb,currentColor 19%,transparent);background:color-mix(in srgb,currentColor 7%,transparent);color:var(--fg);border-radius:100px;min-height:34px;padding:6px 13px;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;flex:none}
+#app .accountEntry:hover,#app .accountEntry:focus-visible{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
+#app .accountEntry svg{font-size:17px;width:1.1em;height:1.1em}
+#app .accountEntry.signed{padding:4px 12px 4px 5px}
+.accountAvatar{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff)}
+.accountName{max-width:6em;overflow:hidden;text-overflow:ellipsis}
+.home .right{gap:19rem}
+.home .top nav{gap:33rem;left:47%}
+.home .top .brand,.home .bar2 .brand{min-width:0;overflow:hidden;white-space:nowrap}
+.home .top .brand{max-width:28vw}
+.mag-actions,.mag-nav,.home .right{flex:none}
+#app .osbar .accountEntry{color:inherit;min-height:30px;padding-block:3px}
+@media(min-width:761px) and (max-width:1180px){
+ #app .accountEntry .joinLabel,#app .accountEntry .accountName,.home .top .deskbtn{display:none}
+ #app .accountEntry.signed{padding:3px}
+ .home .top nav{left:48%}
+ body[data-skin=magazine] .mag-status-pill{display:none}
+}
+@media(max-width:760px){
+ #app .accountEntry .accountName,#app .accountEntry .joinLabel{display:none}
+ #app .accountEntry{min-height:34px;font-size:14px;padding:6px 10px;gap:4px}
+ #app .accountEntry.signed{padding:3px}
+ .home .top .brand{max-width:none}
+ .home .right{gap:22rem}
+ .home.B2 .bar2{grid-template-columns:minmax(0,1fr) repeat(4,auto);column-gap:20rem}
+ .home.B2 .bar2 .searchbox{grid-column:1/-1}
+ #app .osbar b{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #app .osbar{gap:6px;padding-inline:10px}
+ #app .osbar>*:not(b){flex-shrink:0}
+}
+@media(max-width:510px){
+ body[data-skin=magazine] .mag-actions .mag-ai{min-width:32px;padding-inline:4px}
+ body[data-skin=magazine] .mag-actions .mag-ai span{display:none}
+ body[data-skin=magazine] .mag-top .mag-brand{display:block;overflow:hidden;text-overflow:ellipsis}
+ #app .mag-top .mag-actions{gap:3px}
+ .home .top .brand,.home .bar2 .brand{font-size:min(35rem,16px)}
+}
+@media(max-width:370px){#app .accountEntry:not(.signed) svg{display:none}.home .right{gap:18rem}.osbar b{display:none}}
+
+
+.album34{gap:16px}.albumBar,.albumBar .flow{flex-wrap:wrap;gap:8px}
+.album34 .albumBar :is(a,button){font-size:14px;padding:9px 14px}
+#album34 h2{font-size:clamp(17px,2vw,22px);margin:24px 0 12px}
+#album34 h2 small{font-size:13px;font-weight:400;color:var(--sub);margin-left:6px}
+.albumGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dense .albumGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+.albumGrid button,.film34 button{aspect-ratio:1;overflow:hidden;border-radius:9px;position:relative;background:var(--line);padding:0}
+.albumGrid img,.film34 img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .2s}
+.albumGrid button:hover img{transform:scale(1.04)}
+.albumEmpty{padding:clamp(44px,9vw,110px) 15px;text-align:center;color:var(--sub);border-radius:22px;border:1px dashed var(--line);background:color-mix(in srgb,var(--fg) 3%,transparent)}
+.albumEmpty>div{display:grid;place-items:center;margin:auto;background:var(--bg);border:1px solid var(--line);width:74px;height:74px;border-radius:20px;box-shadow:5px -5px var(--line),10px -10px var(--line);transform:rotate(-6deg)}
+.albumEmpty .ico{font-size:35px;color:var(--accent)}.albumEmpty h2{color:var(--fg)}
+.albumEmpty p,#staging34 p,.albumDialog p{font-size:14px;line-height:1.7;margin:12px 0 20px;color:var(--sub)}
+.film34{display:flex;overflow:auto;gap:8px}.film34 button{flex:0 0 92px;width:92px}.film34 i{position:absolute;right:4px;top:4px;background:#0009;color:white;border-radius:50%;width:23px}
+.viewer34{display:grid;place-items:center;position:relative;border-radius:14px;overflow:hidden;background:#08090a;min-height:200px;touch-action:pinch-zoom pan-y}
+.viewer34 img{max-width:100%;max-height:63dvh;object-fit:contain}
+.viewer34 button{position:absolute;top:50%;transform:translateY(-50%);font-size:28px;color:white;background:#0008;border-radius:50%;width:40px;height:40px}
+.photoPrev{left:9px}.photoNext{right:9px}
+@media(max-width:760px){.albumGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.dense .albumGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.albumGrid button{border-radius:4px}.albumBar .flow{gap:5px}.album34 .albumBar :is(a,button){padding:9px 10px;font-size:13px}.viewer34 img{width:100%}}
+
+
+.gameStage{position:relative;background:#10131a;width:100%;overflow:hidden;border-radius:14px}
+.gameStage iframe{position:absolute;left:50%;top:0;border:0;max-width:none;max-height:none;transform-origin:top center;background:#fff}
+.gameShot{display:grid;justify-items:start;gap:10px}
+.gameShot img{max-width:100%;max-height:330px;object-fit:contain;border-radius:12px}
+#gameCover .gameControls{flex-wrap:wrap}
+
+
+@media(min-width:761px) and (max-width:1120px){.home.B2 .bar2{height:38px}}
+@media(max-width:450px){
+ body[data-skin=magazine] .mag-top .mag-brand{font-size:clamp(14px,4.1vw,18px)}
+ body[data-skin=magazine] .mag-top{padding-inline:8px}
+ body[data-skin=magazine] .mag-icon-btn{width:32px;height:32px}
+ #app .mag-top .accountEntry{padding-inline:8px}
+ #app .mag-top .signed{padding-inline:3px}
+}
+@media(max-width:375px){#app .mag-top .accountEntry:not(.signed) svg{display:none}body[data-skin=magazine] .mag-top-wrap{padding-inline:9px}}
+
+
+#toolFind{width:100%;margin:2px 0 18px}
+.grid.toolGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.toolGrid a{min-width:0;gap:12px}
+.toolGrid .toolpic :is(.ico,.tileicon){flex:none;width:48px;height:48px;border-radius:13px}
+.toolGrid .toolpic .ico{padding:10px;color:color-mix(in srgb,var(--accent) 70%,var(--fg));background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.toolGrid p{font-size:14px;line-height:1.55;margin:0}
+@media(max-width:900px){.grid.toolGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.grid.toolGrid{gap:10px}.toolGrid a.box{padding:15px 12px;gap:8px}.toolGrid .toolpic{font-size:16px;align-items:flex-start;flex-direction:column;gap:9px}.toolGrid .toolpic :is(.ico,.tileicon){width:40px;height:40px}.toolGrid p{font-size:13px}}

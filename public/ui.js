@@ -1,3 +1,4 @@
+import {kitName} from './tool-list.js'
 export const $ = (s, r = document) => r.querySelector(s)
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 export const app = $('#app'),
@@ -27,7 +28,7 @@ export const size = (n) =>
       : (n / 1e9).toFixed(2) + ' GB'
 export const phone = matchMedia('(max-width: 760px)')
 export const S = { c: null, admin: false, rev: 0, key: '', track: 0, slide: 0 }
-export const additions={account:'用户账号',users:'用户管理',mailadmin:'邮件服务中心',member:'个人主页',layout:'首页编辑器',mine:'个人中心',messages:'AI 消息',rooms:'公共聊天室',clone:'网页复刻',publish:'写文章',posts:'文章管理',cost:'费用控制中心',kits:'实用工具',journal:'云笔记与待办',backup:'备份与检查',studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
+export const additions={gallery:'公共图床',account:'用户账号',users:'用户管理',mailadmin:'邮件服务中心',member:'个人主页',layout:'首页编辑器',mine:'个人中心',messages:'AI 消息',rooms:'公共聊天室',clone:'网页复刻',publish:'写文章',posts:'文章管理',cost:'费用控制中心',kits:'实用工具',journal:'云笔记与待办',backup:'备份与检查',studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
 export const names = {
   ...additions,
   home: '首页',
@@ -163,13 +164,14 @@ export const glyphs = {
     'M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7 0-.7 0-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 2 2.9 1.4 3.5 1.1.1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0c2.3-1.5 3.2-1.2 3.2-1.2.7 1.7.3 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.1c0 .3.2.7.8.6A11.6 11.6 0 0 0 12 .7',
 }
 export function icon(k) {
+  if (k === 'gallery') k = 'photos'
   if (k === 'projects') k = 'github'
   if (k === 'assistant') k = 'star'
   const solid = ['github', 'play', 'prev', 'next', 'pause', 'star'].includes(k)
   return `<svg class="ico i-${esc(k)}" viewBox="0 0 24 24" aria-hidden="true" fill="${solid ? 'currentColor' : 'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${k === 'github' ? 0 : k === 'more' ? 3.5 : 1.75}"><path d="${glyphs[k] || glyphs.arrow}"/></svg>`
 }
 export const link = (k, html, cls = '') =>
-  `<a class="${cls}" ${k === 'cinema' || k.startsWith('screen/') || (k.startsWith('item/') && find(k.slice(5))?.type === 'cinema') ? 'target="_blank" rel="noopener noreferrer"' : ''} href="#${esc(k)}"  aria-label="${esc(names[k] || k)}">${html ?? esc(names[k] || k)}</a>`
+  `<a class="${cls}" ${k === 'cinema' || k.startsWith('screen/') || (k.startsWith('item/') && find(k.slice(5))?.type === 'cinema') ? 'target="_blank" rel="noopener noreferrer"' : ''} href="#${esc(k)}"  aria-label="${esc((k.startsWith('kits/')&&kitName(k.slice(5)))||names[k]||k)}">${html ?? esc(names[k] || k)}</a>`
 export const btn = (k, html, cls = '', label = '') =>
   `<button type="button" data-act="${esc(k)}" class="${cls}" aria-label="${esc(label || names[k] || k)}">${html}</button>`
 export const defaultSettings = {

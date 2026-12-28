@@ -24,3 +24,4 @@ for(const [k,v] of Object.entries(entries))writeFileSync('tmp/entries/'+k+'.js',
 await build({entryPoints:Object.keys(entries).map(k=>'tmp/entries/'+k+'.js'),outdir,format:'esm',splitting:true,chunkNames:'deps/[name]-[hash]',bundle:true,platform:'browser',minify:true,legalComments:'eof',loader:{'.woff2':'file','.woff':'file','.ttf':'file'}})
 copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',outdir+'/pdf.worker.js')
 for(const [name,contents] of Object.entries(extras))await build({stdin:{contents,resolveDir:process.cwd()},outfile:outdir+'/'+name+'.js',format:'esm',bundle:true,platform:'browser',minify:true,legalComments:'eof'})
+await build({entryPoints:['cover-frame.js'],outfile:outdir+'/cover-frame.js',format:'iife',bundle:true,platform:'browser',minify:true,legalComments:'inline'})

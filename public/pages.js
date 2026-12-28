@@ -1,3 +1,4 @@
+import {kitTools} from './tool-list.js'
 import { drive, receive } from './drive.js'
 import {
   $,
@@ -194,7 +195,7 @@ const groupsForSite=()=>[
  ['消息',['messages','rooms']],
  ['作品',['works','projects','experiments','hardware','firmware','models','web']],
  ['娱乐',['games','cinema','photos','music','event']],
- ['资源',['files','drop','links']],
+ ['资源',['gallery','files','drop','links']],
  ['工具',['assistant','studio','workshop','tools','kits','diagnose',...(S.admin?['clone','journal']:[])]],
  ['动态',['blog','moments','timeline','notice','activity','updates','roadmap']],
  ['更多',['preferences','guest','report','stats',...(S.admin?['vault','control','users','mailadmin','layout','publish','posts','cost','backup','library','shares','storage','records','languages']:[]),'admin']]
@@ -230,8 +231,9 @@ export function search(query = '') {
   let filter=0,limit=32,phonetic
   import('./vendor/pinyin.js').then(m=>{if(q.isConnected){phonetic=m.pinyin;q.oninput()}}).catch(()=>{})
   const entries = [
+    ...(on('kits')?kitTools.map(([key,t,d])=>({k:'kits/'+key,t,d})):[]),
     ...[['@theme','切换明暗主题'],['diagnose','网站诊断'],['preferences','切换语言 · 启动动画'],['report','反馈问题'],['studio','编写网页 · AI 写作'],...(S.admin?[['admin/files','上传文件'],['admin/web','创建网页'],['admin/popups','发布弹窗公告'],['storage','查看 R2 用量'],['languages','翻译管理'],['admin/content','发布内容'],['shares','创建分享链接'],['admin/system','检查版本']]:[])].filter(([k])=>on(k)).map(([k,t])=>({k,t,kind:5})),
-    ...[...groupsForSite().flatMap(x=>x[1]).filter(k=>Object.hasOwn(additions,k)),
+    ...[...groupsForSite().flatMap(x=>x[1]).filter(k=>Object.hasOwn(additions,k)||['desk','about','stats','clock','activity','home'].includes(k)),
       'works',
       'games',
       'tools',
@@ -251,7 +253,7 @@ export function search(query = '') {
       ...S.c.tools,
     ]
       .filter(on)
-      .map((k) => ({ k, t: names[k], d: toolDescriptions[k] })),
+      .map((k) => ({ k, t: names[k], d: k==='account'?'登录 注册 个人资料 密码 邮箱':k==='gallery'?'公共相册 图片上传 分享直链':toolDescriptions[k] })),
     ...S.c.items
       .filter((a) => on(a.type))
       .map((a) => ({
@@ -391,19 +393,21 @@ export async function showPage(k, id) {
     return
   }
   if (k === 'tools') {
-    wrap(
-      names.tools,
-      `<div class="flow vlinks">${["studio","messages","workshop","kits","diagnose"].filter(on).map(x=>link(x,names[x],"soft")).join("")}</div><div class="grid">${c.tools
-        .filter(on)
-        .map((x) =>
-          link(
-            x,
-            `<div class="toolpic">${tile(x)}${names[x]}</div><p class="muted">${toolDescriptions[x]}</p>`,
-            'box stack',
-          ),
-        )
-        .join('')}</div>`,
-    )
+    const cards=c.tools.filter(x=>on(x)&&Object.hasOwn(toolDescriptions,x)).map(x=>[x,names[x],toolDescriptions[x],tile(x)])
+    if(on('kits'))for(const [key,label,detail,path] of kitTools)cards.push(['kits/'+key,label,detail,'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'])
+    wrap(names.tools,
+      '<div class="flow vlinks">'+['studio','messages','workshop','diagnose'].filter(on).map(x=>link(x,names[x],'soft')).join('')+'</div>'+
+      '<input type="search" id="toolFind" aria-label="搜索工具" class="entry" placeholder="搜索工具名称或用途">'+
+      '<div class="grid toolGrid">'+cards.map(([key,title,desc,glyph])=>link(key,'<div class="toolpic">'+glyph+esc(title)+'</div><p class="muted">'+esc(desc)+'</p>','box stack')).join('')+'</div><p id="noTool" hidden>没有符合条件的工具</p>')
+    $('#toolFind').oninput=e=>{
+      const words=e.target.value.trim().toLowerCase().split(/\s+/)
+      let shown=0
+      $$('.toolGrid a').forEach((a,i)=>{
+        a.hidden=!words.every(w=>cards[i].slice(0,3).join(' ').toLowerCase().includes(w))
+        if(!a.hidden)shown++
+      })
+      $('#noTool').hidden=!!shown
+    }
   } else if (toolDescriptions[k]) {
     metric('tool:' + k)
     const v = localStorage['guest-' + k] || ''
@@ -497,6 +501,7 @@ export async function showPage(k, id) {
             : empty('还没有发布内容')),
       ),
     )
+    if(k==='photos'&&on('gallery'))$('.section-title').insertAdjacentHTML('afterend',link('gallery',icon('gallery')+' 公共图床 · 上传与分享','soft'))
     if (k==='blog'&&S.admin) $('.section-title').insertAdjacentHTML('afterend','<div class="flow">'+link('publish','＋ 写文章','primary')+link('posts','文章管理','soft')+'</div>')
     if (k === 'games' && entries.length) {
       const recent = entries.find((e) => e.id === localStorage.lastGame)
@@ -788,7 +793,9 @@ export async function showPage(k, id) {
       ),
     )
     await weather()
-  } else wrap('页面不存在', link('home', '返回首页', 'primary'))
+  } else if(['item','screen','play','receive'].includes(k)){
+    wrap('内容暂不可用',stub('<p>内容可能已下架、未公开或链接不完整。</p>'+group(link(k==='screen'?'cinema':k==='play'?'games':k==='receive'?'drop':'activity','浏览可用内容','primary')+btn('search','全站搜索','soft'))))
+  } else wrap('页面不存在', group(link('home', '返回首页', 'primary')+btn('more','查看全部功能','soft')))
 }
 export function packageUrl(item, token = '') {
   const pkg = item.package + (token ? '~' + token : '')

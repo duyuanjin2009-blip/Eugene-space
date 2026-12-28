@@ -86,6 +86,11 @@ export function chosen() {
 }
 export const brand = () =>
   link('home', `<img src="${esc(safe(S.c.symbol)||"/symbol.svg")}" alt="">${esc(S.c.brand)}`, 'brand')
+export function accountEntry(){
+  const m=S.member
+  if(!m)return '<a href="#account" class="accountEntry" aria-label="登录 / 注册">'+icon('account')+'<span>登录<span class="joinLabel"> / 注册</span></span></a>'
+  return btn('memberMenu','<span class="accountAvatar">'+esc(m.avatar||[...m.nick][0])+'</span><span class="accountName">'+esc(m.nick)+'</span>','accountEntry signed','账号菜单 · '+m.nick)
+}
 export function header(inner = false) {
   return `<header class="top">${brand()}<nav>${[
     'home',
@@ -105,7 +110,7 @@ export function header(inner = false) {
       ),
     )
     .join('')}${btn('more', '更多' + icon('down'))}</nav>
- <div class="right">${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}</div></header>`
+ <div class="right">${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${btn('search', icon('search'))}${themeButton()}${on('desk') ? link('desk', icon('desk') + '桌面模式', 'deskbtn') : ''}${inner?'':accountEntry()}</div></header>`
 }
 export const themeButton = () =>
   btn(
@@ -347,7 +352,7 @@ function b2() {
     .join(
       '',
     )}</div><div>${on('desk') ? link('desk', icon('desk') + '桌面模式') : ''}${btn('more', icon('more') + '更多')}</div></aside>
- <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${themeButton()}${link('activity', icon('activity'))}</div>
+ <div class="workspace"><div class="bar2">${brand()}${btn('search', icon('search') + '搜索工具、作品和文章<kbd>⌘ K</kbd>', 'searchbox')}${on('assistant') ? btn('ask', icon('star'), 'aiStar') : ''}${themeButton()}${link('activity', icon('activity'))}${accountEntry()}</div>
  <div class="row2"><section class="card hero">${art('alpine')}${identity('B2')}</section>${link('clock', clock(), 'card timebox')}</div>
  <section class="card frequent"><div><b>常用工具</b>${link('tools', '全部工具 ' + icon('arrow'))}</div>${shortcuts(S.c.tools.slice(0, 6))}</section>
  <div class="rowcards">${rowItems(phone.matches)}</div></div>`
@@ -464,6 +469,7 @@ function magazine() {
         ${btn('search', icon('search'), 'mag-icon-btn', '搜索')}
         ${btn('theme', icon(isDay ? 'sun' : 'moon'), 'mag-icon-btn', '切换明暗主题')}
         ${on('desk') ? link('desk', icon('desk') + '桌面模式', 'mag-desk-btn') : `<span class="mag-year">${new Date().getFullYear()}</span>`}
+        ${accountEntry()}
       </div>
     </header>
   </div>

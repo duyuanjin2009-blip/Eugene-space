@@ -32,40 +32,12 @@ function pages(s, n) {
   }
   return a
 }
-export async function kits(root) {
-  const modes = [
-    '文本处理',
-    'PDF 处理',
-    '文件校验',
-    '文档提取',
-    '日期计算',
-    '随机抽取',
-    '番茄钟',
-    '颜色转换',
-    '在线白板',
-    '单位换算',
-  ]
-  root.innerHTML =
-    row(modes.map((x, i) => b('tool:' + i, x)).join('')) +
-    '<div id="kit4"></div>' +
-    row(
-      ['compress', 'qr', 'calc', 'convert', 'count', 'workshop']
-        .map((k) =>
-          link(
-            k,
-            {
-              workshop: '图像转换与 Markdown',
-              qr: '二维码',
-              calc: '计算器',
-              convert: '进制转换',
-              compress: '图片压缩',
-              count: '字数统计',
-            }[k],
-            'soft',
-          ),
-        )
-        .join(''),
-    )
+import {kitTools} from './tool-list.js'
+export async function kits(root,id) {
+  const modes=kitTools.map(x=>x[1])
+  const selected=kitTools.findIndex(x=>x[0]===id)
+  root.innerHTML=(selected<0?row(modes.map((x,i)=>b('tool:'+i,x)).join('')):'')+
+    '<div id="kit4"></div>'+ (selected<0?link('tools','打开完整工具箱','soft'):'')
   const panel = $('#kit4')
   let timer
   addEventListener('hashchange', () => clearInterval(timer), { once: true })
@@ -164,9 +136,7 @@ export async function kits(root) {
       ),
     ]
     panel.innerHTML = box(
-      '<h2>' +
-        modes[i] +
-        '</h2>' +
+      (selected<0?'<h2>'+modes[i]+'</h2>':'') +
         form(inputs[i], i === 8 ? '保存 PNG' : i === 6 ? '开始计时' : '处理') +
         '<pre class="copy" id="result4" aria-live="polite"></pre>' +
         row(b('copy', '复制结果') + b('export', '导出文本')),
@@ -379,5 +349,5 @@ export async function kits(root) {
   bind(root, (a, i) => {
     if (a === 'tool') open(+i)
   })
-  open(0)
+  open(Math.max(0,selected))
 }

@@ -13,7 +13,7 @@ export const categories = [
       'blog',
       'files',
       'links',
-      'photos',
+      'photos','gallery',
       'music',
       'cinema',
       'games',

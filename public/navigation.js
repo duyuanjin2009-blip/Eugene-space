@@ -1,3 +1,4 @@
+import {kitName} from './tool-list.js'
 import { $, $$, S, find, names, esc, link, toast, on } from './ui.js'
 let here = ''
 const positions = new Map()
@@ -72,9 +73,11 @@ export function enhance(k, id) {
     localStorage.esPrivate === '1'
   )
     return
-  const title = a?.title || names[k]
+  const tool=k==='kits'&&kitName(id)
+  const title = a?.title || tool || names[k]
   if (!title || !on(a?.type || k)) return
-  const path = a ? here : k
+  if(k==='member'&&!id)return
+  const path = a || tool || k==='member' ? here : k
   const rec = { path, title, at: Date.now(), kind: a?.type || k }
   saveList(
     'recent',
@@ -160,7 +163,7 @@ export function personal(root) {
       '</section>'
     root.innerHTML =
       '<div class="spread box"><strong>'+esc(S.member?.nick||'游客')+'</strong>'+link('account',S.member?'账号与安全':'登录 / 注册','primary')+'</div><div class="flow">' +
-      ['account','preferences', 'messages', 'rooms', 'notice', 'updates', 'kits']
+      ['gallery','preferences', 'messages', 'rooms', 'notice', 'updates', 'kits']
         .filter(on)
         .map((k) => link(k, names[k], 'soft'))
         .join('') +

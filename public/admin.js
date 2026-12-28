@@ -117,6 +117,7 @@ const strongPass =
   'minlength=12 maxlength=128 required autocomplete="new-password"'
 const heading = (k, tools) =>
   `<div class="spread">${headline(k)}${group(tools)}</div>`
+import {coverControls,setupCover} from './game-cover.js'
 let dash, page, entryPack, scanUrl
 function authorise(setup) {
   const fields =
@@ -319,7 +320,7 @@ function appearance(c) {
                   'games',
                   'projects',
                   'files',
-                  'photos',
+                  'photos','account','gallery',
                   'music',
                   'tools',
                   'assistant',
@@ -330,7 +331,7 @@ function appearance(c) {
               headline('显示栏目') +
               group(
                 [
-                  ...defaultSettings.shortcuts,
+                  ...defaultSettings.shortcuts,'gallery',
                   'about',
                   'assistant',
                   ...c.tools,
@@ -1151,7 +1152,8 @@ function inspect(entry) {
       ) +
       (scanUrl
         ? `<img id="scanPreview" class="filepreview" src="${scanUrl}" alt="识别出的封面">`
-        : '<small>未检测到封面，可另选图片。</small>') +
+        : '<small>未检测到封面，可自行选择。</small>') +
+      (page==='games'&&entryPack.count===1?coverControls():'') +
       coverPicker +
       field(
         '替换封面（随作品发布）',
@@ -1163,6 +1165,7 @@ function inspect(entry) {
       '<div class="progress muted"></div>' +
       save('上传并保存为草稿'),
   )
+  if($('#gameCover'))setupCover($('#gameCover'),entryPack,entry)
   const picker = $('#coverChoices')
   if (picker) {
     picker.onclick = (ev) => {
@@ -1521,7 +1524,7 @@ export async function adminSubmit(form, key, d) {
             d[side + 'Pins']
               .split(',')
               .map((x) => x.trim())
-              .filter((x) => Object.hasOwn(names, x)),
+              .filter((x) => Object.hasOwn(names, x)&&!['screen','member'].includes(x)),
           ),
         ].slice(0, 8)
         if (pins.join(',') === (cfg().shortcuts || []).join(','))

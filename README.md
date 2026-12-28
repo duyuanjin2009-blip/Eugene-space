@@ -1,5 +1,13 @@
 # Eugene Space · 个人空间
 
+## 3.4.0 首页、图床和工具箱
+
+- 四套首页和桌面右上角提供用户登录。用户头像菜单可前往个人中心或退出用户账号，管理后台保持独立登录。
+- [公共图床](https://duyuanjin2009.site/#gallery) 支持多选、按日分组、滑动查看、下载和直链。登录后发布的图片和昵称向所有人公开。浏览器将静态照片重绘为长边不超过 4096 像素的分享图及 480 像素缩略图。图床占用 R2，计入站内 9 GB 文件额度。图片作者和站主可删除，账号注销时删除其图床图片。删除后他人已保存的副本仍可能存在。
+- [工具箱](https://duyuanjin2009.site/#tools) 支持按名称或用途搜索。原有实用工具入口及书签仍可使用。
+- [游戏管理](https://duyuanjin2009.site/#admin/games) 导入单个 HTML 时，选择「预览游戏并截图」，可以操作后截取整屏或画布。预览在隔离框架中运行，依赖联网资源、跨域内容或特殊图形效果的游戏可另选封面。保存草稿前只在本机生成预览。
+- 本地运行 `npm test`。构建时由 `bundle.mjs` 生成隔离预览所需的 `public/vendor/cover-frame.js`。Worker 打包保留 `cloudflare:sockets` 为外部模块。
+
 ## 3.3.0 账号与邮件
 
 [用户登录和注册](https://duyuanjin2009.site/#account) · [用户管理](https://duyuanjin2009.site/#users) · [注册选项](https://duyuanjin2009.site/#users/register) · [邮件服务](https://duyuanjin2009.site/#mailadmin) · [人机验证](https://duyuanjin2009.site/#users/guard)

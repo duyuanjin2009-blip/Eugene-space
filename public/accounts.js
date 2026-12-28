@@ -54,6 +54,7 @@ const authTitle = {
 const avatar = (u) =>
   '<span class="face33">' + esc(u.avatar || [...u.nick][0]) + '</span>'
 function refresh() {
+  try{localStorage.esMemberChanged=Date.now()}catch{}
   if (location.hash !== '#account') history.replaceState(null, '', '#account')
   location.reload()
 }
@@ -218,8 +219,9 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
       toast('账号正在等待管理员审核')
       return
     }
-    if (returnRoom) {
-      history.replaceState(null, '', '#rooms')
+    if (returnRoom&& !reset) {
+      try{localStorage.esMemberChanged=Date.now()}catch{}
+      history.replaceState(null, '', '#'+returnRoom)
       location.reload()
     } else refresh()
   })
@@ -255,7 +257,7 @@ export async function accountPage(root, k, id) {
             : 'login'
         : 'login',
       '',
-      id === 'rooms',
+      ['rooms','gallery'].includes(id)?id:'',
     )
   const safeId = encodeURIComponent(u.uid)
   const store = 'member4:' + u.uid + '-ai'
@@ -295,6 +297,7 @@ export async function accountPage(root, k, id) {
         row(
           link('member/' + safeId, '公开主页', 'soft') +
             link('mine', '收藏和历史', 'soft') +
+            link('gallery/mine','我的图床','soft')+
             link('rooms', '公共聊天室', 'soft') +
             link('messages', 'AI 消息', 'soft') +
             link('preferences', '偏好设置', 'soft'),
@@ -426,7 +429,7 @@ export async function accountPage(root, k, id) {
             : '更新恢复码',
         form(
           (a === 'delete'
-            ? '<p>将删除账户、云端副本和私人文件。已发布的公共发言和文章可能保留。此操作无法撤销。</p>'
+            ? '<p>将删除账户、云端副本、私人文件和图床照片。已发布的公共发言和文章可能保留。此操作无法撤销。</p>'
             : '') +
             password('请输入当前密码', 'current') +
             (a === 'password' ? password('新密码', 'pass', true) : ''),
