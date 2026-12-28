@@ -77,6 +77,7 @@ function welcomeHTML(c, preview = false) {
     theme = ['day', 'night', 'black', 'auto'].includes(w.theme)
       ? w.theme
       : 'auto'
+  const phone=(w.phone??'+44 7522 626063').trim()
   const git = safe(c.github),
     mail = (c.mail || '').trim()
   const style = ['prism', 'ocean', 'mono', 'image'].includes(w.ink)
@@ -91,6 +92,7 @@ function welcomeHTML(c, preview = false) {
  <div class="w-center">
  <div class="w-logo">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><div hidden>${mark}</div>` : mark}</div>
  ${c.status ? `<p class="w-status"><i aria-hidden="true">★</i><span>${esc(c.status)}</span></p>` : ''}
+ ${/^\+?[0-9 ()-]{6,25}$/.test(phone)?`<a class="w-phone" href="tel:${phone.replace(/[^0-9+]/g,'')}" translate="no"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3h4l2 5-3 3q2 4 6 6l3-3 5 2v4q0 2-3 2Q4 20 2 6q0-3 2-3Z"/></svg>${esc(phone)}</a>`:''}
  <div class="w-links" translate="no">${contact(w, 'git', git)}${contact(w, 'email', mail)}</div></div>
  ${preview ? '' : `<button type="button" class="w-down" aria-label="向下浏览主页">${icon('down')}</button><button type="button" class="w-control" hidden aria-label="暂停书写">${icon('pause')}</button>`}
  </section>`
@@ -244,6 +246,7 @@ export function welcomeSettings(d) {
     theme: d.frontTheme,
     gitMode: d.gitMode,
     gitText: (d.gitText || '').trim(),
+    phone:(d.frontPhone??'+44 7522 626063').trim(),
     emailMode: d.emailMode,
     emailText: (d.emailText || '').trim(),
     ink: d.frontInk,
@@ -309,6 +312,7 @@ export function welcomeFields(c) {
       loop: '循环书写',
       still: '静态显示',
     }) +
+    field('公开电话 · 留空隐藏','frontPhone',w.phone??'+44 7522 626063','tel','maxlength=25')+
     field('状态', 'status', c.status, 'text', 'maxlength=32') +
     pair(
       field('GitHub 地址', 'github', c.github, 'url', 'maxlength=256'),

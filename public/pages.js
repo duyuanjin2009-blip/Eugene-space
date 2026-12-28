@@ -204,7 +204,7 @@ export function menu() {
   const groups=groupsForSite()
   modal(
     '探索空间',
-    `<div class="stack"><input class="entry" id="navFind" placeholder="查找功能" type="search">${groups
+    `<div class="stack explore35"><input class="entry" id="navFind" placeholder="查找功能" type="search">${groups
       .map(
         ([title, keys]) =>
           '<small>' +
@@ -212,7 +212,7 @@ export function menu() {
           '</small><div class="quick">' +
           keys
             .filter(on)
-            .map((k) => link(k, tile(k) + names[k]))
+            .map((k) => link(k, icon(k) + names[k]))
             .join('') +
           '</div>',
       )

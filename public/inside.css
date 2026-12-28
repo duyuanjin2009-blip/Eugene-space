@@ -956,3 +956,10 @@ select.entry {
 .quick .tileicon {
   mask-image: radial-gradient(ellipse 75% 65%, black 76%, transparent);
 }
+
+.explore35 .quick a .ico, .explore35 .soft .ico {
+  color:inherit !important;
+  width:26px;height:26px;flex:none;
+  background:transparent;filter:none;
+}
+.explore35 .quick a:not(:hover){color:inherit}
