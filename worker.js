@@ -1,5 +1,6 @@
+import {landing,webmaster} from './webmaster.js'
 import {discover} from './discover.js'
-import {searchAdmin,notifySearch,maintenance} from './search-admin.js'
+import {searchAdmin,notifySearch,maintenance,firstSync} from './search-admin.js'
 import {pump} from './bulletin.js'
 import { galleryRoute, storageUsed } from './gallery.js'
 import { accountService } from './accounts.js'
@@ -700,6 +701,11 @@ async function route(req, env, ctx) {
     )
   }
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(!post&&['webmaster/google','webmaster/bing'].includes(path))return landing()
+  if(post&&path==='webmaster'){
+    const result=await webmaster({env,req,session,isAdmin,check,json,parse,protect,onConnected:()=>ctx.waitUntil(firstSync(env,protect))})
+    return result
+  }
   if(path==='seo')return searchAdmin({env,req,post,get,parse,check,json,all,isAdmin,protect,ctx,run})
   if(path==='gallery'||path.startsWith('gallery/'))return galleryRoute({cap,req,path,post,q,accounts,env,now,one,all,run,check,json,isAdmin,uuid,inc,throttle,parse})
   if(path.startsWith('account/'))return accounts.route(path.slice(8))

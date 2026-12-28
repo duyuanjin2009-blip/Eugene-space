@@ -1,7 +1,15 @@
+import { connections, bearer, bingAPI } from './webmaster.js'
 import { read, put, pages, origin } from './discover.js'
 import { mailValid, sendMail } from './mail.js'
 import { safe } from './public/letter.js'
-const fields = ['token', 'refresh', 'clientSecret', 'bingKey', 'baiduToken']
+const fields = [
+  'token',
+  'refresh',
+  'clientSecret',
+  'bingSecret',
+  'bingKey',
+  'baiduToken',
+]
 const prop = (c) => encodeURIComponent(c.property || origin + '/')
 const google = 'https://www.googleapis.com/webmasters/v3/sites/'
 const inspect =
@@ -38,7 +46,9 @@ async function access(env, c, protect) {
   throw Error('Google 未授权')
 }
 async function googleAPI(env, c, protect) {
-  const token = await access(env, c, protect)
+  const auth = await bearer(env, c, 'google', protect)
+  if (auth) c.property = (await read(env, 'webmaster:google')).site
+  const token = auth || (await access(env, c, protect))
   return (url, data, method = 'POST') =>
     request(url, {
       method,
@@ -92,7 +102,24 @@ export async function notifySearch(env, protect, force = false) {
       })
       return r.status || '已受理'
     })
-  if (c.token || c.refresh)
+  const oauth = await connections(env, c)
+  if (oauth.bing.connected)
+    report.bing = await status(async () => {
+      const token = await bearer(env, c, 'bing', protect)
+      await request(bingAPI + 'SubmitFeed', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          siteUrl: oauth.bing.site,
+          feedUrl: origin + '/sitemap.xml',
+        }),
+      })
+      return '已提交站点地图'
+    })
+  if (c.token || c.refresh || oauth.google.connected)
     report.google = await status(async () => {
       const g = await googleAPI(env, c, protect)
       await g(
@@ -121,7 +148,11 @@ export async function notifySearch(env, protect, force = false) {
       )
       return v.success != null ? '受理 ' + v.success : '未确认'
     })
-  if ([report.indexNow, report.google, report.baidu].some((v) => v?.error))
+  if (
+    [report.indexNow, report.google, report.bing, report.baidu].some(
+      (v) => v?.error,
+    )
+  )
     report.hashes = old.hashes || {}
   await put(env, 'seo35:last', report)
   return report
@@ -206,6 +237,12 @@ export async function maintenance(env, protect) {
   const c = await read(env, 'seo35'),
     site = await read(env, 'site'),
     list = pages(site, c)
+  await dbClean(env)
+  const oauth = await connections(env, c)
+  if (oauth.google.connected || oauth.bing.connected) {
+    const results = await traffic(env, c, protect, 30)
+    await put(env, 'seo35:sync', { at: Date.now(), results })
+  }
   const log = await links(env, site, list)
   if (now.getUTCDay() !== 1 || !mailValid(c.weekly)) return
   const cfg = await read(env, 'service33'),
@@ -282,6 +319,8 @@ export async function searchAdmin({
     delete last.hashes
     return json({
       settings,
+      oauth: await connections(env, c),
+      sync: await read(env, 'seo35:sync'),
       rev: record.rev,
       list: list.map(({ body, ...p }) => ({ ...p, body: body.slice(0, 1300) })),
       last,
@@ -326,41 +365,7 @@ export async function searchAdmin({
   }
   if (d.op === 'traffic') {
     const n = [7, 30, 90].includes(d.n) ? d.n : 7
-    const result = {}
-    if (c.token || c.refresh)
-      result.google = await status(async () => {
-        const g = await googleAPI(env, c, protect)
-        const query = async (dim) =>
-          (
-            await g(google + prop(c) + '/searchAnalytics/query', {
-              startDate: day(n),
-              endDate: day(1),
-              dimensions: [dim],
-              rowLimit: 100,
-            })
-          ).rows || []
-        return { days: await query('date'), terms: await query('query') }
-      })
-    if (c.bingKey)
-      result.bing = await status(async () => {
-        const key = await protect(env, c.bingKey, true)
-        const query = async (op) =>
-          (
-            await request(
-              'https://ssl.bing.com/webmaster/api.svc/json/' +
-                op +
-                '?siteUrl=' +
-                encodeURIComponent(origin + '/') +
-                '&apikey=' +
-                encodeURIComponent(key),
-            )
-          ).d || []
-        return {
-          days: await query('GetRankAndTrafficStats'),
-          terms: (await query('GetQueryStats')).slice(0, 50),
-        }
-      })
-    return json(result)
+    return json(await traffic(env, c, protect, n))
   }
   check(d.rev === record.rev, '配置有更新，请刷新', 409)
   if (d.op === 'settings') {
@@ -370,6 +375,7 @@ export async function searchAdmin({
       'baidu',
       'profiles',
       'clientId',
+      'bingId',
       'weekly',
       'property',
     ])
@@ -419,4 +425,60 @@ export async function searchAdmin({
   check(write.meta.changes, '配置冲突，请刷新', 409)
   ctx.waitUntil(notifySearch(env, protect, d.op === 'settings'))
   return json({ ok: true })
+}
+
+async function traffic(env, c, protect, n) {
+  const oauth = await connections(env, c)
+  const result = {}
+  if (c.token || c.refresh || oauth.google.connected)
+    result.google = await status(async () => {
+      const g = await googleAPI(env, c, protect)
+      const query = async (dim) =>
+        (
+          await g(google + prop(c) + '/searchAnalytics/query', {
+            startDate: day(n),
+            endDate: day(1),
+            dimensions: [dim],
+            rowLimit: 100,
+          })
+        ).rows || []
+      return { days: await query('date'), terms: await query('query') }
+    })
+  if (c.bingKey || oauth.bing.connected)
+    result.bing = await status(async () => {
+      const token = oauth.bing.connected
+        ? await bearer(env, c, 'bing', protect)
+        : null
+      const key = token ? '' : await protect(env, c.bingKey, true)
+      const query = async (op) =>
+        (
+          await request(
+            bingAPI +
+              op +
+              '?siteUrl=' +
+              encodeURIComponent(token ? oauth.bing.site : origin + '/') +
+              (token ? '' : '&apikey=' + encodeURIComponent(key)),
+            token ? { headers: { Authorization: 'Bearer ' + token } } : {},
+          )
+        ).d || []
+      return {
+        days: await query('GetRankAndTrafficStats'),
+        terms: (await query('GetQueryStats')).slice(0, 50),
+      }
+    })
+  return result
+}
+async function dbClean(env) {
+  await env.DB.prepare(
+    "DELETE FROM config WHERE id GLOB 'oauth35:*' AND data->>'$.expires'<=?",
+  )
+    .bind(Date.now())
+    .run()
+}
+
+export async function firstSync(env, protect) {
+  const c = await read(env, 'seo35')
+  const results = await traffic(env, c, protect, 30)
+  await put(env, 'seo35:sync', { at: Date.now(), results })
+  await notifySearch(env, protect, true)
 }

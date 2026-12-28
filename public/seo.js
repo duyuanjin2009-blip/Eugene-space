@@ -50,7 +50,8 @@ export async function panel(root, selected = '/') {
     token: 'Google OAuth 访问令牌',
     clientSecret: 'Google OAuth 客户端密钥',
     refresh: 'Google 刷新令牌',
-    bingKey: 'Bing Webmaster API Key',
+    bingSecret: 'Bing OAuth 客户端密钥',
+    bingKey: 'Bing Webmaster API Key · 手动接入',
     baiduToken: '百度普通收录 Token',
   }
   const indexed = list.filter(
@@ -81,12 +82,55 @@ export async function panel(root, selected = '/') {
         date(last.at) +
         ' · ' +
         esc(
-          ['indexNow', 'google', 'baidu']
+          ['indexNow', 'google', 'bing', 'baidu']
             .filter((k) => last[k])
             .map((k) => k + ' ' + (last[k]?.error || last[k]))
             .join(' / ') || '未接入提交服务',
         ) +
         '</small>',
+    ) +
+    box(
+      '<h2>站长账号授权</h2><small>首次接入请先在下方保存应用 ID 和密钥。连接后将自动匹配当前域名，每天同步近 30 天数据。</small>' +
+        Object.entries(d.oauth)
+          .map(([k, v]) => {
+            const name =
+              k === 'google' ? 'Google Search Console' : 'Bing Webmaster'
+            return (
+              '<section class="stack"><h3>' +
+              name +
+              '</h3><p>' +
+              esc(
+                v.issue ||
+                  (v.connected
+                    ? '已连接 · ' + v.site
+                    : v.configured
+                      ? '等待授权'
+                      : '尚未配置应用'),
+              ) +
+              '</p>' +
+              (v.connected
+                ? '<small>访问令牌到期时间 ' +
+                  date(v.expires) +
+                  ' · 使用时自动刷新</small>'
+                : '') +
+              '<small>回调地址</small><code style="white-space:normal;overflow-wrap:anywhere">' +
+              esc(v.callback) +
+              '</code>' +
+              row(
+                button('copy-' + k, '复制回调地址') +
+                  (v.configured
+                    ? button(
+                        'start-' + k,
+                        v.connected ? '重新授权' : '连接 ' + name,
+                      )
+                    : button('setup-' + k, '配置应用')) +
+                  (v.site ? button('disconnect-' + k, '解除绑定') : ''),
+              ) +
+              '</section>'
+            )
+          })
+          .join('') +
+        '<small>授权失效时在此提醒。填写周报邮箱后也会发送失效通知。</small>',
     ) +
     details(
       '站长验证与周报',
@@ -104,6 +148,7 @@ export async function panel(root, selected = '/') {
             c.property || 'https://duyuanjin2009.site/',
           ) +
           field('Google OAuth 客户端 ID', 'clientId', c.clientId) +
+          field('Bing OAuth 客户端 ID', 'bingId', c.bingId) +
           Object.entries(secrets)
             .map(
               ([k, v]) =>
@@ -235,6 +280,15 @@ export async function panel(root, selected = '/') {
     $('#remote35').innerHTML = ''
   }
   local()
+  if (d.sync.at)
+    $('#remote35').innerHTML =
+      '<small>自动同步 · 近 30 天 · ' +
+      date(d.sync.at) +
+      '</small>' +
+      Object.entries(d.sync.results)
+        .filter(([k]) => d.oauth[k]?.connected)
+        .map(([k, v]) => '<h3>' + esc(k) + '</h3>' + remote(v, 30))
+        .join('')
   const editor = $('#edit35')
   const edit = () => {
     selected = $('[name=which]').value
@@ -313,6 +367,33 @@ export async function panel(root, selected = '/') {
     const k = el.dataset.seo
     el.disabled = true
     try {
+      if (/^(copy|setup|start|disconnect)-(google|bing)$/.test(k)) {
+        const [op, provider] = k.split('-')
+        if (op === 'copy') {
+          await navigator.clipboard.writeText(d.oauth[provider].callback)
+          toast('已复制')
+          return
+        }
+        if (op === 'setup') {
+          const input = root.querySelector(
+            '[name=' + (provider === 'google' ? 'clientId' : 'bingId') + ']',
+          )
+          input.closest('details').open = true
+          input.focus()
+          return
+        }
+        if (
+          op === 'disconnect' &&
+          !confirm(
+            '清除本站保存的授权？平台的授权记录可在对应账号中撤销，手动密钥仍保留。',
+          )
+        )
+          return
+        const result = await api('webmaster', { op, provider })
+        if (result.url) location.assign(result.url)
+        else await panel(root, selected)
+        return
+      }
       if (k.startsWith('days')) {
         n = +k.slice(4)
         local()
@@ -361,7 +442,15 @@ export async function panel(root, selected = '/') {
             .join('') || '请先配置站长平台授权。'
         return
       }
-      if (k === 'notify' && !c.key && !c.token && !c.refresh && !c.baiduToken)
+      if (
+        k === 'notify' &&
+        !c.key &&
+        !c.token &&
+        !c.refresh &&
+        !c.baiduToken &&
+        !d.oauth.google.connected &&
+        !d.oauth.bing.connected
+      )
         throw Error('请先启用 IndexNow 或填写平台授权')
       await call({ op: k === 'notify' ? 'submit' : k })
       await panel(root, selected)
