@@ -83,7 +83,21 @@ const base = 'http://localhost:8888/'
       assert.equal((await r).status(), 200)
       await f.locator('button[type=submit]:enabled').waitFor()
     }
-    await f.locator('[name=frontTheme]').selectOption('night')
+    assert.equal(await f.locator('[name=frontTheme]').inputValue(), 'auto')
+    for (const [theme, color] of Object.entries({
+      day: 'rgb(245, 244, 239)',
+      black: 'rgb(0, 0, 0)',
+      night: 'rgb(13, 16, 15)',
+    })) {
+      await f.locator('[name=frontTheme]').selectOption(theme)
+      assert.equal(
+        await f
+          .locator('#wSample .welcome')
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+        color,
+      )
+    }
+    console.log('PASS magazine light, dark and black preview')
     await f.locator('[name=frontInk]').selectOption('ocean')
     await f.locator('[name=mail]').fill('hello@example.org')
     await f.locator('[name=status]').fill('Test preview')

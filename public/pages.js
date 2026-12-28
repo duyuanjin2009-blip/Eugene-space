@@ -814,6 +814,7 @@ export function packageUrl(item, token = '') {
       .join('/')
   )
 }
+import {pacePanel} from './pace.js'
 export function monitorGame(
   frame,
   item,
@@ -821,6 +822,7 @@ export function monitorGame(
   onReady = () => {},
   preview = false,
 ) {
+  if(!preview && item.type==='games')pacePanel(frame,item)
   let seen = false,
     startupWarning = false
   const cleanup = () => {

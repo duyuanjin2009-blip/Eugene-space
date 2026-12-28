@@ -1,9 +1,20 @@
 /* Independent of the template and its scaled rem units. */
 .welcome {
-  --paper: #fff;
-  --type: #161618;
-  --soft: #f4f4f5;
-  --hint: #76767e;
+  --paper: #f5f4ef;
+  --type: #141716;
+  --soft: #fff;
+  --hint: #58605c;
+  --edge: #1c201e;
+  --mint: var(--accent, #10c981);
+  --stamp: var(--sticker-bg, #10c981);
+  --shadow: 2px 3px 0 var(--mint);
+  --tilt: rotate(3.5deg);
+  --tag-radius: 10px;
+  --tag-ink: var(--sticker-ink, #071d14);
+  --tag-edge: color-mix(in srgb, var(--tag-ink) 20%, transparent);
+  --tag-shadow: 0 6px 18px color-mix(in srgb, var(--mint) 24%, transparent);
+  font-family: var(--mag-sans);
+  color-scheme: light;
   overflow-anchor: none;
   position: relative;
   display: grid;
@@ -23,11 +34,34 @@
   isolation: isolate;
 }
 .welcome.w-night,
+.welcome.w-black,
 body:not(.day) .welcome.w-auto {
-  --paper: #0d0f13;
-  --type: #fafafa;
-  --soft: #22252a;
-  --hint: #a8abb3;
+  color-scheme: dark;
+  --paper: #0d100f;
+  --type: #f2f4f0;
+  --soft: #19201d;
+  --hint: #9ea8a2;
+  --edge: #242d29;
+  --shadow: none;
+  --tilt: none;
+  --tag-radius: 999px;
+  --tag-ink: var(--mint);
+  --stamp: color-mix(in srgb, var(--mint) 12%, transparent);
+  --tag-edge: color-mix(in srgb, var(--mint) 28%, transparent);
+  --tag-shadow: none;
+}
+.welcome.w-black {
+  --paper: #000;
+  --soft: #141616;
+  --edge: #303432;
+}
+.welcome.w-day {
+  --mint: #10c981;
+  --stamp: #10c981;
+  --tag-ink: #071d14;
+}
+.welcome:is(.w-night, .w-black) {
+  --mint: #2ce59b;
 }
 .w-center {
   width: 100%;
@@ -60,23 +94,35 @@ body:not(.day) .welcome.w-auto {
   object-fit: contain;
 }
 .w-status {
-  display: flex;
-  gap: 12px;
+  display: inline-flex;
   align-items: center;
+  gap: 7px;
   justify-content: center;
-  max-width: 100%;
-  font-size: clamp(17px, 1.38vw, 21px);
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  max-width: 96%;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
   overflow-wrap: anywhere;
+  padding: 8px 16px;
+  border-radius: var(--tag-radius);
+  background: var(--stamp);
+  color: var(--tag-ink);
+  transform: var(--tilt);
+  border: 1.5px solid var(--tag-edge);
+  box-shadow: var(--tag-shadow);
 }
 .w-status i {
-  width: 8px;
-  height: 8px;
-  background: #24b781;
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px #24b78118;
+  font-style: normal;
   flex: none;
+}
+.w-night .w-status i,
+.w-black .w-status i,
+body:not(.day) .w-auto .w-status i {
+  font-size: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .w-links {
   display: flex;
@@ -93,26 +139,33 @@ body:not(.day) .welcome.w-auto {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  min-height: 50px;
-  padding: 12px 22px;
-  border-radius: 28px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
   max-width: 100%;
   background: var(--soft);
   color: var(--type);
-  font:
-    500 15px/1.35 -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Arial,
-    sans-serif;
+  border: 1.5px solid var(--edge);
+  box-shadow: var(--shadow);
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 650;
   text-decoration: none;
   overflow-wrap: anywhere;
   transition: transform 0.18s;
 }
-.welcome .w-links a[target] {
-  background: var(--type);
-  color: var(--paper);
+.welcome .w-links a span:first-of-type {
+  min-width: 0;
+}
+.welcome .w-links a span:last-child {
+  font-weight: 650;
+  flex: none;
+}
+@media (max-width: 370px) {
+  .welcome .w-links a span:last-child {
+    display: none;
+  }
 }
 .welcome .w-links .ico {
   width: 19px;
@@ -152,7 +205,10 @@ body.onCover :is(#miniplayer, #app .bottom) {
   pointer-events: none;
 }
 #launch.short.frontWait {
-  background: #fff;
+  background: #0d100f;
+}
+body.day #launch.short.frontWait {
+  background: #f5f4ef;
 }
 #launch.short.frontWait:before {
   content: '';
@@ -171,7 +227,8 @@ body.onCover :is(#miniplayer, #app .bottom) {
 }
 @media (hover: hover) {
   .welcome .w-links a:hover {
-    transform: translateY(-2px);
+    transform: translate(-1px, -1px);
+    border-color: var(--mint);
   }
   .welcome button:hover {
     background: var(--soft);
@@ -290,4 +347,15 @@ html:has(body.onCover) {
 .welcome.w-wait .w-center,
 body.onCover #holiday {
   visibility: hidden;
+}
+@media (max-width: 370px) {
+  .welcome .w-links a {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .welcome .w-links .ico {
+    width: 17px;
+    height: 17px;
+  }
 }

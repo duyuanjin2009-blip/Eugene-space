@@ -1,3 +1,4 @@
+import {installFrameClock} from './public/frame-clock.js'
 import {build} from 'esbuild'
 import {mkdirSync,rmSync,writeFileSync,copyFileSync} from 'node:fs'
 const outdir='public/vendor'
@@ -25,3 +26,5 @@ await build({entryPoints:Object.keys(entries).map(k=>'tmp/entries/'+k+'.js'),out
 copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',outdir+'/pdf.worker.js')
 for(const [name,contents] of Object.entries(extras))await build({stdin:{contents,resolveDir:process.cwd()},outfile:outdir+'/'+name+'.js',format:'esm',bundle:true,platform:'browser',minify:true,legalComments:'eof'})
 await build({entryPoints:['cover-frame.js'],outfile:outdir+'/cover-frame.js',format:'iife',bundle:true,platform:'browser',minify:true,legalComments:'inline'})
+
+writeFileSync(outdir+'/frame-clock.js','('+installFrameClock.toString()+')()')

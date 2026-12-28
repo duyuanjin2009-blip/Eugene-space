@@ -1,3 +1,4 @@
+import {installFrameClock} from './frame-clock.js'
 // The same publication rules apply to drag and drop, ZIPs and the server index.
 export function excludedPath(name) {
   return (
@@ -86,7 +87,7 @@ function sandboxGame() {
     })
   }
 }
-export const bootstrap = '<script>(' + sandboxGame.toString() + ')()</script>'
+export const bootstrap = '<script>(' + installFrameClock.toString() + ')();(' + sandboxGame.toString() + ')()</script>'
 export async function gameDocument(response) {
   // Cloudflare can stream even a large single-file HTML package.
   if (typeof HTMLRewriter !== 'undefined') {

@@ -57,7 +57,7 @@ function signature(palette, id) {
 }
 function welcomeHTML(c, preview = false) {
   const w = c.welcome || {},
-    theme = ['day', 'night', 'auto'].includes(w.theme) ? w.theme : 'day'
+    theme = ['day', 'night', 'black', 'auto'].includes(w.theme) ? w.theme : 'auto'
   const git = safe(c.github),
     mail = (c.mail || '').trim()
   const style = ['prism', 'ocean', 'mono', 'image'].includes(w.ink)
@@ -71,10 +71,10 @@ function welcomeHTML(c, preview = false) {
   return `<section class="welcome w-${theme} size-${width}" aria-label="${esc(c.name)} 的首页封面" ${preview ? 'inert' : 'id="welcome"'}>
  <div class="w-center">
  <div class="w-logo">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><div hidden>${mark}</div>` : mark}</div>
- ${c.status ? `<p class="w-status"><i aria-hidden="true"></i><span>${esc(c.status)}</span></p>` : ''}
+ ${c.status ? `<p class="w-status"><i aria-hidden="true">★</i><span>${esc(c.status)}</span></p>` : ''}
  <div class="w-links" translate="no">
- ${git ? `<a href="${esc(git)}" rel="noopener noreferrer" target="_blank">${icon('github')}<span>${esc(git.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span></a>` : ''}
- ${/^[^\s@?#%]+@[^\s@?#%]+$/.test(mail) ? `<a href="mailto:${esc(mail)}">${icon('contact')}<span>${esc(mail)}</span></a>` : ''}
+ ${git ? `<a href="${esc(git)}" rel="noopener noreferrer" target="_blank">${icon('github')}<span>${esc(git.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><span aria-hidden="true">→</span></a>` : ''}
+ ${/^[^\s@?#%]+@[^\s@?#%]+$/.test(mail) ? `<a href="mailto:${esc(mail)}">${icon('contact')}<span>${esc(mail)}</span><span aria-hidden="true">→</span></a>` : ''}
  </div></div>
  ${preview ? '' : `<button type="button" class="w-down" aria-label="向下浏览主页">${icon('down')}</button><button type="button" class="w-control" hidden aria-label="暂停书写">${icon('pause')}</button>`}
  </section>`
@@ -242,10 +242,11 @@ export function welcomeFields(c) {
         on: '显示整屏 Logo',
         off: '直接进入原主页',
       }),
-      select('首屏背景', 'frontTheme', w.theme || 'day', {
-        day: '纯白',
-        night: '夜色',
+      select('首屏主题', 'frontTheme', w.theme || 'auto', {
         auto: '跟随网站明暗',
+        day: '浅色 · 杂志暖白',
+        night: '暗色 · 杂志深灰',
+        black: '深色 · 纯黑',
       }),
     ) +
     pair(

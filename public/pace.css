@@ -1,0 +1,225 @@
+.gamebox:not(.maxgame) {
+  position: relative;
+}
+.paceDock {
+  --paper: #161825;
+  --ink: #f8f8ff;
+  --panel: #222534;
+  --edge: #ffffff21;
+  --sub: #b2b7ce;
+  --mint: #28d99c;
+  --glow: #afa1ff;
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  color: var(--ink);
+  color-scheme: dark;
+  font:
+    500 14px/1.45 system-ui,
+    'Noto Sans SC',
+    sans-serif;
+}
+.paceDock.standalone {
+  position: fixed;
+  z-index: 9998;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: calc(
+    100% - 24px - env(safe-area-inset-right) - env(safe-area-inset-left)
+  );
+}
+body.day .paceDock,
+.paceDock.day {
+  color-scheme: light;
+  --paper: #f9f8fe;
+  --panel: #eeedf5;
+  --edge: #241b4c21;
+  --ink: #201e32;
+  --sub: #5c5a73;
+  --mint: #35d4a2;
+  --glow: #7159de;
+}
+.paceDock.black {
+  --paper: #030404;
+  --panel: #141616;
+  --edge: #303432;
+}
+.paceDock [hidden] {
+  display: none !important;
+}
+.paceDock button,
+.paceDock a {
+  appearance: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  color: inherit;
+  padding: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.paceDock :is(a, button):focus-visible {
+  outline: 3px solid var(--glow);
+  outline-offset: 2px;
+}
+.paceDock svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.paceDock .paceToggle,
+.paceSheet {
+  background: var(--paper);
+  box-shadow: 0 5px 22px #03091d33;
+}
+.paceDock .paceToggle {
+  color: var(--ink);
+  padding: 0 12px;
+  height: 40px;
+  min-width: 40px;
+  border: 1.5px solid var(--glow);
+  border-radius: 30px;
+  font-size: 13px;
+}
+.paceDock .paceToggle svg:first-child,
+.paceHead strong svg {
+  color: #ffb831;
+}
+.paceToggle .i-down {
+  transform: rotate(180deg);
+  width: 14px;
+  height: 14px;
+}
+.paceToggle[aria-expanded='true'] .i-down {
+  transform: none;
+}
+.paceDock.compact .paceToggle {
+  padding: 0;
+}
+.paceDock.compact .paceToggle :is(b, .i-down) {
+  display: none;
+}
+.paceSheet {
+  width: 328px;
+  max-width: 100%;
+  max-height: calc(
+    100dvh - 122px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 15px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+}
+.paceHead,
+.paceFoot,
+.paceHead strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.paceHead strong {
+  font-size: 16px;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.paceHead output {
+  margin-left: auto;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.paceDock .paceClose {
+  font-size: 20px;
+  line-height: 1;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+}
+.paceModes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 14px 0 12px;
+}
+.paceModes button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 2px;
+  min-height: 61px;
+}
+.paceModes span {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.paceModes button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #062f23;
+  border-color: var(--mint);
+}
+.paceModes button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.paceSheet p {
+  margin: 4px 0;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.paceSheet .paceNote {
+  color: var(--sub);
+}
+.paceFoot {
+  border-top: 1px solid var(--edge);
+  margin-top: 13px;
+  padding-top: 13px;
+}
+.paceFoot > * {
+  flex: 1;
+  min-height: 40px;
+}
+.paceFoot a {
+  background: linear-gradient(115deg, #7050d9, #9344d4);
+  color: white;
+}
+@media (hover: hover) {
+  .paceDock :is(button, a):hover {
+    border-color: var(--glow);
+  }
+}
+@media (max-height: 500px) {
+  .paceSheet {
+    padding: 9px 12px;
+  }
+  .paceModes {
+    margin: 7px 0;
+  }
+  .paceFoot {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .paceModes button {
+    min-height: 45px;
+    padding: 4px;
+  }
+  .paceHead strong {
+    font-size: 14px;
+  }
+}
