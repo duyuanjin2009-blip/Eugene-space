@@ -1032,3 +1032,83 @@ body[data-skin='magazine'] .expandedHome .mag-hero {
 .toolGrid p{font-size:14px;line-height:1.55;margin:0}
 @media(max-width:900px){.grid.toolGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.grid.toolGrid{gap:10px}.toolGrid a.box{padding:15px 12px;gap:8px}.toolGrid .toolpic{font-size:16px;align-items:flex-start;flex-direction:column;gap:9px}.toolGrid .toolpic :is(.ico,.tileicon){width:40px;height:40px}.toolGrid p{font-size:13px}}
+
+/* Keep the member list beside the caret without growing the chat grid. */
+.messenger {
+  width:100%;
+  max-width:1100px;
+  margin-inline:auto;
+  min-width:0;
+  min-height:0;
+  height:min(820px,max(55dvh,calc(100dvh - 248px)));
+  grid-template-rows:minmax(0,1fr);
+}
+.messenger > nav { overflow:auto }
+.dialog4 { min-height:0; grid-template-columns:minmax(0,1fr) }
+.dialog4 footer { position:relative; min-width:0 }
+.dialog4 #send4 { max-height:min(120px, max(44px, calc(var(--visual-height, 100dvh) * .19))); resize:none; overflow:auto }
+.dialog4 #quote4 { max-height:min(48px,10dvh); overflow-wrap:anywhere }
+.dialog4 #plus4 { max-height:min(145px,calc(var(--visual-height, 100dvh) * .20)) }
+.dialog4 .payload4 { max-width:100%; overflow-x:auto }
+.dialog4 .payload4 :is(video,img) { max-height:min(42dvh,420px); object-fit:contain }
+.dialog4 .payload4 audio { width:min(300px,100%) }
+.dialog4 .bubble4>div+div { overflow-wrap:anywhere }
+.atList4 {
+  position:absolute;
+  z-index:4;
+  bottom:calc(100% + 3px);
+  inset-inline-start:10px;
+  width:min(360px,calc(100% - 20px));
+  max-height:min(270px,calc(var(--visual-height,100dvh)*.42));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--line);
+  background:var(--bg);
+  border-radius:16px;
+  box-shadow:0 10px 32px #0002;
+  padding:5px;
+}
+.atList4 button {display:flex;align-items:center;text-align:left;gap:10px;color:var(--fg);width:100%;padding:7px 10px;border-radius:11px;min-height:46px;font-size:15px}
+.atList4 button[aria-selected=true],.atList4 button:hover {background:var(--active)}
+.atList4 span {background:var(--panel2);border-radius:10px;width:32px;height:32px;display:grid;place-items:center;overflow:hidden;flex:none}
+.atList4 b {flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.atList4 small {color:var(--sub);font-size:12px;padding:4px;display:block}
+.at4 {color:var(--fg);background:var(--active);border-radius:5px;font-weight:600}
+.at4.mine4 {background:var(--fg);color:var(--bg);padding:2px 4px}
+@media(min-width:761px) and (max-width:900px) {
+ .messenger {grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(190px,27%) minmax(0,1fr)}
+}
+@media(max-width:760px), (max-height:500px) and (max-width:1024px) {
+ .messenger {height:max(52dvh,calc(100dvh - 218px));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .messenger>nav {flex-direction:row;flex-wrap:nowrap;gap:4px;padding:6px}
+ .messenger>nav a {flex:1;white-space:nowrap;padding:4px;font-size:13px}
+ .messenger[data-phone=list] .dialog4,.messenger[data-phone=chat]>:is(nav,aside){display:none}
+ .messenger[data-phone=chat] {
+   position:fixed;
+   z-index:710;
+   inset:var(--visual-top,0px) 0 auto;
+   width:100%;
+   max-width:100%;
+   height:min(100dvh,var(--visual-height,100dvh));
+   min-height:0;
+   border:0;border-radius:0;
+   grid-template-rows:minmax(0,1fr);
+   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ }
+ body:has(.messenger[data-phone=chat]) {overflow:hidden}
+ body:has(.messenger[data-phone=chat]) :is(.bottom,#miniplayer) {display:none!important}
+ .container.ready:has(.messenger){animation:none}
+ .dialog4 header [data-do=back] {display:inline-flex}
+ .dialog4 :is(header,footer) {padding:8px;gap:6px}
+ .dialog4 header button,.compose4 button {padding-inline:11px}
+ .dialog4 #hint4 {padding:0 10px 6px;max-height:46px;overflow-wrap:anywhere}
+ .dialog4 .bubble4 {margin-bottom:12px}
+ .dialog4 #log4 {padding:10px}
+ .dialog4 .payload4 {font-size:15px;line-height:1.55;padding:8px 11px}
+}
+.messenger.short4 .dialog4 :is(header,footer){padding:4px 8px}
+.messenger.short4 #hint4{display:none}
+.messenger.short4 .dialog4 {grid-template-rows:auto minmax(0,1fr) auto}
+.messenger.short4 .dialog4 header button{min-height:34px}
+.messenger.short4 .atList4{max-height: min(180px,calc(var(--visual-height,100dvh) * .39))}
+

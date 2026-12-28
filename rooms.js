@@ -1,4 +1,4 @@
-import {fire} from './events.js'
+import { fire } from './events.js'
 // Only reachable over the main Worker's private Durable Object binding.
 export class OrbitRoom {
   constructor(ctx, env) {
@@ -98,6 +98,56 @@ export class OrbitRoom {
       pinned: (await this.storage.get('pinned')) || '',
     })
   }
+  async mentions(text, tags, prior = []) {
+    if (!text.includes('@')) return []
+    const online = this.users(),
+      known = new Map(online.map((m) => [m.uid, m]))
+    const out = []
+    for (const t of (Array.isArray(tags) ? tags : []).slice(0, 20)) {
+      if (!Number.isInteger(t?.at) || t.at < 0 || typeof t.uid !== 'string')
+        continue
+      let m = known.get(t.uid) || prior.find((x) => x.uid === t.uid)
+      if (
+        !m &&
+        typeof t.source === 'string' &&
+        /^[0-9]{13}-[a-f0-9-]{36}$/.test(t.source)
+      )
+        m = await this.storage.get('m:' + t.source)
+      if (
+        !m ||
+        m.deleted ||
+        m.uid !== t.uid ||
+        !text.startsWith('@' + m.nick, t.at)
+      )
+        continue
+      out.push({ at: t.at, uid: m.uid, nick: m.nick })
+    }
+    for (const match of text.matchAll(/@/g)) {
+      if (out.length >= 20) break
+      const at = match.index
+      if (
+        (at && /[a-zA-Z0-9_.+-]/.test(text[at - 1])) ||
+        out.some((x) => x.at === at)
+      )
+        continue
+      const hits = online.filter(
+        (m) =>
+          text.startsWith(m.nick, at + 1) &&
+          (!text[at + m.nick.length + 1] ||
+            /[\s，。！？、：；,.!?]/u.test(text[at + m.nick.length + 1])),
+      )
+      if (hits.length === 1)
+        out.push({ at, uid: hits[0].uid, nick: hits[0].nick })
+    }
+    let end = 0
+    return out
+      .sort((a, b) => a.at - b.at)
+      .filter((x) => {
+        if (x.at < end) return false
+        end = x.at + x.nick.length + 1
+        return true
+      })
+  }
   async webSocketMessage(ws, raw) {
     const state = ws.deserializeAttachment(),
       { me, settings, last, expires } = state
@@ -112,7 +162,8 @@ export class OrbitRoom {
       return
     }
     if (!d?.op) return
-    const admin = me.admin || me.moderator || (await this.storage.get('mod:' + me.uid))
+    const admin =
+      me.admin || me.moderator || (await this.storage.get('mod:' + me.uid))
     if (d.op === 'history' && /^[0-9a-f-]+$/.test(d.id))
       return this.history(ws, d.id)
     if (d.op === 'moderate' && admin && /^[0-9a-f-]{36}$/.test(d.uid)) {
@@ -146,7 +197,7 @@ export class OrbitRoom {
           uid: msg.uid,
           nick: msg.nick,
         })
-      if(msg)fire(this.ctx,this.env,'report','有新的举报')
+      if (msg) fire(this.ctx, this.env, 'report', '有新的举报')
       return this.send(ws, { info: '已提交给管理员' })
     }
     if (d.op === 'reports' && admin)
@@ -196,6 +247,7 @@ export class OrbitRoom {
         mod: !!admin,
         text,
       }
+      msg.mentions = await this.mentions(text, d.mentions)
       if (d.file && !settings.noFiles && /^[a-f0-9-]{36}$/.test(d.file.id)) {
         const obj = await this.env.MEDIA.head(
           'chat/' + settings.id + '/' + d.file.id,
@@ -216,7 +268,7 @@ export class OrbitRoom {
         msg.poll = d.poll.slice(0, 10).map((s) => String(s).slice(0, 70))
       ws.serializeAttachment({ ...state, last: now })
       await this.storage.put('m:' + msg.id, msg)
-      fire(this.ctx,this.env,'chat','收到新消息')
+      fire(this.ctx, this.env, 'chat', '收到新消息')
       this.broadcast({ msg })
       return
     }
@@ -231,9 +283,11 @@ export class OrbitRoom {
     if (d.op === 'remove' && (admin || msg.uid === me.uid)) {
       if (msg.file)
         await this.env.MEDIA.delete('chat/' + settings.id + '/' + msg.file.id)
-      for (const k of ['poll', 'counts', 'file', 'quote', 'text']) delete msg[k]
+      for (const k of ['poll', 'counts', 'file', 'quote', 'text', 'mentions'])
+        delete msg[k]
       msg.deleted = true
     } else if (d.op === 'edit' && msg.uid === me.uid && text && !msg.poll) {
+      msg.mentions = await this.mentions(text, d.mentions, msg.mentions)
       msg.text = text
       msg.edited = true
     } else if (

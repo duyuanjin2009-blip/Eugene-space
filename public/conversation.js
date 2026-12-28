@@ -1,3 +1,4 @@
+import {picker,mentionText} from './mentions.js'
 import {
   $,
   $$,
@@ -52,7 +53,8 @@ function shell(root, human) {
     const update = () => {
       if (vv.scale !== 1) return
       const near = log.scrollHeight - log.clientHeight - log.scrollTop < 45
-      main.style.setProperty('--visual-height', vv.height + 'px')
+      main.classList.toggle('short4', vv.height<480)
+      main.style.setProperty('--visual-height', Math.floor(vv.height) + 'px')
       main.style.setProperty('--visual-top', vv.offsetTop + 'px')
       if (near) requestAnimationFrame(end)
     }
@@ -180,6 +182,7 @@ export async function messages(root) {
     attachment = '',
     pending = '',
     memory = data.memory || ''
+  const bots=picker(input,()=>chat?.members.length>1?chat.members.map((m,i)=>({uid:String(i),nick:m.name,status:'AI 成员'})):null)
   const save = () =>
     set(key, data).catch(() =>
       toast('本机对话保存失败，请检查浏览器存储空间或导出会话'),
@@ -267,6 +270,7 @@ export async function messages(root) {
     if (!c.temp && !data.chats.includes(c)) data.chats.unshift(c)
     main.dataset.phone = 'chat'
     input.value = ''
+    bots.reset();input.oninput()
     pending = attachment = quote.textContent = ''
     paint()
   }
@@ -295,7 +299,7 @@ export async function messages(root) {
   async function run(value) {
     if (control || !value) return
     const c = chat,
-      chosen = c.members.filter((m) => value.includes('@' + m.name))
+      tagged=bots.selected(),chosen = c.members.filter((m,i) => tagged.length?tagged.some(x=>x.uid===String(i)):value.includes('@' + m.name))
     const members = chosen.length ? chosen : c.members
     const base = pending + value,
       docs = attachment
@@ -311,6 +315,7 @@ export async function messages(root) {
     control = new AbortController()
     const abort = control
     pending = attachment = quote.textContent = input.value = ''
+    bots.reset()
     input.oninput()
     plus.hidden = true
     c.rows.push({ text: base, user: true, at: Date.now() })
@@ -617,6 +622,18 @@ export async function rooms(root, id) {
     alive = true,
     attempts = 0,
     editing = ''
+  input.placeholder='输入消息，@ 提及成员'
+  const mentions=picker(input,()=>{
+    const seen=new Set([me.uid]),list=[]
+    const add=(m,status)=>{
+      if(!m?.uid||!m.nick||seen.has(m.uid)||m.deleted)return
+      seen.add(m.uid)
+      list.push({...m,status:status+' · '+m.uid.slice(0,6)})
+    }
+    for(const m of users)add(m,'在线')
+    for(let n=sorted.length-1;n>=0;n--)add(sorted[n],'最近')
+    return list
+  })
   const marks = 'room-stars:' + me.uid
   const send = (d) => {
     if (ws?.readyState !== 1) throw Error('请先连接房间')
@@ -721,7 +738,7 @@ export async function rooms(root, id) {
                 : '') +
               media(m) +
               '<span>' +
-              esc(m.text) +
+              mentionText(m,me.uid) +
               '</span>' +
               (m.poll
                 ? row(
@@ -807,6 +824,7 @@ export async function rooms(root, id) {
       }
       if (d.users) {
         users = d.users
+        mentions.refresh()
         heading.textContent = room.title + ' · ' + users.length + ' 人'
         return
       }
@@ -820,8 +838,8 @@ export async function rooms(root, id) {
         if (idx >= 0) sorted[idx] = d.msg
         else sorted.push(d.msg)
         if (
-          d.msg.uid !== me.uid &&
-          d.msg.text?.includes('@' + me.nick) &&
+          idx<0 && d.msg.uid !== me.uid &&
+          d.msg.mentions?.some(x=>x.uid===me.uid) &&
           !localStorage['quiet:' + room.id]
         )
           toast(d.msg.nick + ' 提到了你')
@@ -863,6 +881,7 @@ export async function rooms(root, id) {
       more = false
       reset()
       input.value = ''
+      mentions.reset();input.oninput()
       main.dataset.phone = 'chat'
       draw()
       paint()
@@ -999,9 +1018,11 @@ export async function rooms(root, id) {
           .join('') || '暂无收藏',
       )
     if (a === 'send') {
-      const text = input.value.trim(),
+      const text = input.value.trim(),tags=mentions.selected(),
         roomAt = room.id
       if (!text && !selectedFile) return
+      if(tags.length>20)throw Error('每条消息最多提及 20 次')
+      if(text.length>4000)throw Error('消息最多 4000 个字符')
       let file
       if (selectedFile) {
         if (room.noFiles) throw Error('附件已关闭')
@@ -1022,9 +1043,10 @@ export async function rooms(root, id) {
         id: editing,
         text,
         file,
-        quote: mention,
+        quote: mention,mentions:tags,
       })
       input.value = ''
+      mentions.reset()
       input.oninput()
       reset()
       plus.hidden = true
@@ -1066,8 +1088,7 @@ export async function rooms(root, id) {
           return toast('已收藏到本机')
         }
         if (act === 'mention') {
-          input.value += '@' + m.nick + ' '
-          input.focus()
+          mentions.insert(m)
           return
         }
         if (act === 'edit' || act === 'quote') {
@@ -1075,6 +1096,7 @@ export async function rooms(root, id) {
           if (act === 'edit') {
             editing = m.id
             input.value = m.text
+            mentions.reset(m.mentions);input.oninput()
           } else mention = m.id
           quote.textContent = title(m.text) + ' · 点击取消'
           input.focus()
@@ -1092,6 +1114,7 @@ export async function rooms(root, id) {
       })
     }
     if (a === 'options') {
+      const roster=users.slice()
       modal(
         room.title,
         box(
@@ -1113,14 +1136,14 @@ export async function rooms(root, id) {
                   : ''),
             ) +
             '<strong>在线成员</strong>' +
-            users
-              .map((m, i) => b('at:' + i, m.nick + ' · ' + m.uid.slice(0, 6)))
+            roster
+              .map((m, i) => b('at:' + i, esc(m.nick + ' · ' + m.uid.slice(0, 6))))
               .join(''),
         ),
       )
       bind($('.sheetbody'), async (act, n) => {
         sheet.close()
-        if (act === 'at') input.value += '@' + users[n].nick + ' '
+        if (act === 'at') mentions.insert(roster[n])
         if (act === 'reports') send({ op: 'reports' })
         if (act === 'invite') await copy(location.origin + '/#rooms/' + room.id)
         if (act === 'quiet') {
@@ -1171,7 +1194,7 @@ export async function rooms(root, id) {
   if (id && items.some((x) => x.id === id))
     await enter(items.find((x) => x.id === id))
   else if (
-    !matchMedia('(max-width:760px)').matches &&
+    !matchMedia('(max-width:760px), (max-height:500px) and (max-width:1024px)').matches &&
     available &&
     items.some((r) => !r.locked && !r.closed)
   )
