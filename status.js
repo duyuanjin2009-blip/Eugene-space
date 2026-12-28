@@ -1,3 +1,4 @@
+import {watch} from './watch.js'
 // Independent status worker. Only scheduled runs write measurements.
 const origin = 'https://duyuanjin2009.site'
 const day = (t) => new Date(t + 28800000).toISOString().slice(0, 10)
@@ -79,6 +80,7 @@ export async function measure(env, t = Date.now()) {
     q('DELETE FROM samples WHERE stamp<?', t - 86400000),
     q('DELETE FROM daily WHERE day<?', day(t - 89 * 86400000)),
   ])
+  await watch(env,items,readings,t).catch(()=>console.error('monitor delivery'))
 }
 const esc = (v) =>
   String(v ?? '').replace(/[<>&"']/g, (c) => '&#' + c.charCodeAt(0) + ';')

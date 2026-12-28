@@ -1,3 +1,8 @@
+import {pulse,denied,hook,tick} from './pulse.js'
+import {record as recordVisit} from './visits.js'
+import {conf} from './events.js'
+import {protect} from './seal.js'
+import {fire,changes,outcome} from './events.js'
 import {landing,webmaster} from './webmaster.js'
 import {discover} from './discover.js'
 import {searchAdmin,notifySearch,maintenance,firstSync} from './search-admin.js'
@@ -145,32 +150,6 @@ const aiDefaults = {
   vision: false,
   guestVision: false,
 }
-async function protect(env, value, read = false) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    await crypto.subtle.digest('SHA-256', enc.encode('ai-v2|' + env.PEPPER)),
-    'AES-GCM',
-    false,
-    ['encrypt', 'decrypt'],
-  )
-  const iv = read
-    ? Uint8Array.from(atob(value.iv), (c) => c.charCodeAt(0))
-    : crypto.getRandomValues(new Uint8Array(12))
-  const op = { name: 'AES-GCM', iv }
-  if (read)
-    return new TextDecoder().decode(
-      await crypto.subtle.decrypt(
-        op,
-        key,
-        Uint8Array.from(atob(value.box), (c) => c.charCodeAt(0)),
-      ),
-    )
-  const box = await crypto.subtle.encrypt(op, key, enc.encode(value))
-  return {
-    iv: btoa(String.fromCharCode(...iv)),
-    box: btoa(String.fromCharCode(...new Uint8Array(box))),
-  }
-}
 const clamp = (v, min, max, alt) =>
   Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : alt
 async function provider(env, p, prev) {
@@ -240,11 +219,13 @@ function modelProblem(e) {
   if (e instanceof SyntaxError || e?.message === 'provider') return ['format','模型未返回可识别的回答，请检查接口格式']
   return ['connection','暂时无法连接模型，请稍后重试']
 }
-async function modelStream(env, cfg, messages, run) {
+async function modelStream(env, cfg, messages, run,ctx) {
+  fire(ctx,env,'ask','AI 助手')
   let problem
   const attempts=[...cfg.providers]
   for (const p of attempts) {
     try {
+      fire(ctx,env,'model',p.model)
       const args = {
         messages,
         stream: true,
@@ -335,11 +316,13 @@ async function modelStream(env, cfg, messages, run) {
               )
             } else {
               await meter()
+              fire(ctx,env,'answer',p.model+' · '+(usage?.completion_tokens??'未知')+' 输出 tokens')
               controller.enqueue(enc.encode('data: [DONE]\n\n'))
               controller.close()
             }
           } catch (e) {
             await meter().catch(()=>{})
+            fire(ctx,env,'interrupt',p.model)
             const [code, message]=modelProblem(e)
             await run("INSERT INTO stats VALUES(?,'ai:partial',1) ON CONFLICT(day,item) DO UPDATE SET n=n+1",dateKey()).catch(()=>{})
             controller.enqueue(enc.encode('data: ' + JSON.stringify({error:true,code,message}) + '\n\n'))
@@ -353,6 +336,7 @@ async function modelStream(env, cfg, messages, run) {
       })
     } catch (e) {
       problem=e
+      fire(ctx,env,e.message==='503'?'unavailable':e.message==='429'?'rate':/Timeout|Abort/.test(e.name)?'timeout':'failure',p.model)
       if(e.message==='503'&&attempts.length===1&&!(e.retry>5)){
         await new Promise(resolve=>setTimeout(resolve,(e.retry||1.5)*1000))
         attempts.push(p)
@@ -595,6 +579,7 @@ async function route(req, env, ctx) {
     q = url.searchParams
   if (url.pathname === '/admin' || url.pathname === '/admin/')
     return Response.redirect(url.origin + '/#admin', 302)
+  if(req.method==='POST'&&/^\/api\/hooks\/(gh|cf)$/.test(url.pathname))return hook(env,req,ctx,path.slice(6),check,json,same)
   if (!url.pathname.startsWith('/api/'))
     return discover(req,env,ctx)
   const now = Date.now(),
@@ -701,6 +686,9 @@ async function route(req, env, ctx) {
     )
   }
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
+  if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
+  if(path==='observe'&&post)return recordVisit({env,req,ctx,check,json,parse,hash,isAdmin,accounts,throttle})
   if(!post&&['webmaster/google','webmaster/bing'].includes(path))return landing()
   if(post&&path==='webmaster'){
     const result=await webmaster({env,req,session,isAdmin,check,json,parse,protect,onConnected:()=>ctx.waitUntil(firstSync(env,protect))})
@@ -756,6 +744,7 @@ async function route(req, env, ctx) {
       ai = { ...aiDefaults, ...(await get('ai')).data }
     return json({
       ...record,
+      analytics:await conf(env).then(({track,ignoreAdmin,raw,days,trail,fullMail})=>({track:track&&!(admin&&ignoreAdmin),raw,days,trail,fullMail})),
       popups: ((await get('popups')).data || []).filter(
         (x) => x.state === 'live' && x.start <= now && (!x.end || x.end > now),
       ),
@@ -896,6 +885,7 @@ async function route(req, env, ctx) {
       clean(d.body, 500),
       now,
     )
+    fire(ctx,env,d.section==='guest'?'guest':'comment','收到新留言 · 待审核')
     if(user)await run('INSERT INTO config(id,data) VALUES(?,?)','comment33:'+commentId,JSON.stringify({uid:user.uid}))
     return json({ ok: true })
   }
@@ -909,6 +899,7 @@ async function route(req, env, ctx) {
     )
     if (r.meta.changes)
       await run('UPDATE board SET likes=likes+1 WHERE id=?', d.id)
+    if(r.meta.changes)fire(ctx,env,'like','评论收到点赞')
     return json({ added: !!r.meta.changes })
   }
   if (path === 'ranking') {
@@ -1167,7 +1158,7 @@ async function route(req, env, ctx) {
     await inc(owner ? 'ai:owner' : 'ai:guest')
     if(!owner){const {user}=await accounts.current();if(user)await inc('memberAI:'+user.uid)}
     try {
-      const stream = await modelStream(env, cfg, messages, run)
+      const stream = await modelStream(env, cfg, messages, run,ctx)
       check(stream?.getReader)
       const { readable, writable } = new TransformStream()
       const writer = writable.getWriter()
@@ -1404,6 +1395,7 @@ async function route(req, env, ctx) {
     headers['Content-Length'] = String(part?.length ?? file.size)
     if (part?.offset > 0)
       return new Response(file.body, { status: 206, headers })
+    if (!inline && req.method !== 'HEAD'&&f.access==='public')fire(ctx,env,'download','公开文件下载')
     if (!inline && req.method !== 'HEAD')
       ctx.waitUntil(
         run('UPDATE files SET downloads=downloads+1 WHERE id=?', id),
@@ -2289,6 +2281,7 @@ async function route(req, env, ctx) {
           JSON.stringify([...live].filter(Boolean)),
         )
     }
+    if(d.id==='site')changes(ctx,env,previous.data,output)
     if(d.id==='site')ctx.waitUntil(notifySearch(env,protect))
     return json({ rev: d.rev + 1 })
   }
@@ -2353,6 +2346,8 @@ async function route(req, env, ctx) {
         d.shown ? 1 : 0,
         d.id,
       )
+    fire(ctx,env,d.remove?'remove':'approve',d.remove?'已删除':d.shown?'已公开':'已隐藏')
+    if(!d.remove&&d.reply)fire(ctx,env,'reply','已保存回复')
   } else if (action === 'removeScore') {
     await run('DELETE FROM scores WHERE id=?', d.id)
   } else if (action === 'draw') {
@@ -2395,9 +2390,10 @@ function validSite(s) {
 export default {
   async fetch(req, env, ctx) {
     try {
-      return await route(req, env, ctx)
+      const r=await route(req, env, ctx);outcome(ctx,env,req,r);return r
     } catch (e) {
-      if (e instanceof Response) return e
+      if (e instanceof Response){outcome(ctx,env,req,e);return e}
+      fire(ctx,env,/D1|SQLITE/.test(e.message)?'db':'api','HTTP 500')
       console.error(
         'request failed',
         e.name,
@@ -2407,6 +2403,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
     if(event.cron==="*/5 * * * *") return pump(env,protect)
     ctx.waitUntil(maintenance(env,protect))
     ctx.waitUntil(notifySearch(env,protect))

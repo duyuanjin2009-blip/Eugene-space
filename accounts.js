@@ -1,3 +1,5 @@
+import {fire,conf} from './events.js'
+import {mirror} from './watch.js'
 import { center } from './bulletin.js'
 import { memberTools } from './account-tools.js'
 import { channel, sendMail, mailValid, templates } from './mail.js'
@@ -131,8 +133,11 @@ export function accountService(x) {
     )
     check(r.meta.changes, '信息已变动，请刷新后重试', 409)
   }
-  const track = async (kind, uid = '') =>
-    put('event33:' + now + ':' + uuid(), { kind, uid, at: now })
+  const track = async (kind, uid = '') =>{
+    const k=({'登录':'signin','注册':'signup','密码找回':'reset','注销':'deleteUser'})[kind]||(/人机/.test(kind)?'challenge':/管理/.test(kind)?'manage':/邮箱|mail|bind/.test(kind)?'bind':/配置/.test(kind)?'security':'profile')
+    fire(ctx,env,k,kind)
+    return put('event33:' + now + ':' + uuid(), { kind, uid, at: now })
+  }
   const current = () => userSession(x)
   const guard = async (action, d, candidate) => {
     const c = await config()
@@ -362,6 +367,7 @@ export function accountService(x) {
       accountKey(u.uid),
     )
     await track('登录', u.uid)
+    if(!seen)fire(ctx,env,'device','新设备登录')
     if (!seen && !recovery && c.alerts && u.email)
       ctx.waitUntil(sendMail(x, c, u.email, 'login').catch(() => {}))
     return json({ ok: true, recovery }, 200, sessionCookie(raw, seconds))
@@ -526,6 +532,7 @@ export function accountService(x) {
         409,
       )
     await track('配置 · ' + d.part)
+    ctx.waitUntil(conf(env).then(v=>mirror(env,v)))
     return json({ ok: true })
   }
   async function admin(action, c) {

@@ -899,7 +899,7 @@ export async function admin(k = 'overview') {
     nav[page],
     `<nav class="adminnav">${Object.entries(nav)
       .map(([x, t]) => link('admin/' + x, t, x === page ? 'active' : ''))
-      .join('')}</nav><div class="flow vlinks">${["control","seo","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
+      .join('')}</nav><div class="flow vlinks">${["control","pulse","seo","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
   )
   $('.container').classList.add('console')
   const navLabels = {

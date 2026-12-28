@@ -1,3 +1,4 @@
+import {observe} from './observe.js'
 import { $, S, api, merge, on, safe } from './ui.js'
 import { packageUrl, challenges, monitorGame } from './pages.js'
 
@@ -92,6 +93,7 @@ async function start() {
     document.querySelector('#site-brand').textContent='管理员试玩 · '+item.title
   }
   if (!item || (!on(item.type)&&!S.admin)) return problem('未找到该作品或尚未发布')
+  if(!preview)observe(site.analytics,'play',id)
   if (item.type === 'cinema') {
     if (item.package) return location.replace(packageUrl(item))
     if (item.id === 'orbit') return location.replace('/orbit.html')

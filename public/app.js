@@ -1,3 +1,4 @@
+import {observe} from './observe.js'
 import {showWelcome,removeWelcome} from './welcome.js'
 import {kitName} from './tool-list.js'
 import { localize } from './languages.js'
@@ -193,7 +194,7 @@ async function render() {
     S.c = merge(full.data)
   }
   if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
-  if (k==='seo'){
+  if (k==='pulse'){app.innerHTML='<main class="container ready"><div id="pulse354"></div></main>';await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     app.innerHTML='<main class="container ready"><div id="seo35" class="stack"></div></main>'
     await (await import('./seo.js')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
@@ -206,7 +207,7 @@ async function render() {
     if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
   if(k==='home'&&S.page===k)showWelcome(firstPage&&!panel)
-  if(S.page===k)enhance(k,id)
+  if(S.page===k){enhance(k,id);observe(S.analytics,k,id)}
   if(!location.hash&&k==='item'){
     const more=document.querySelector('meta[name=space-related]')?.content
     if(more){
@@ -243,7 +244,7 @@ async function boot() {
     S.ai = data.ai
     S.models=data.models||[]
     S.vision = data.vision
-    S.admin = data.admin
+    S.admin = data.admin;S.analytics=data.analytics
     S.member = data.member || null
     S.key = data.key
     S.rev = data.rev

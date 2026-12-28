@@ -1,0 +1,203 @@
+export const groups = {
+  访问与浏览: {
+    first: '首次访问',
+    visit: '新会话',
+    page: '进入页面',
+    leave: '访问结束与浏览轨迹',
+    bot: '搜索引擎与疑似爬虫',
+    frequent: '高频访问',
+    blocked: '命中 IP 黑名单',
+    tool: '工具使用',
+    play: '游戏启动',
+    endplay: '游戏结束',
+    out: '外链与友情链接',
+    contact: '电话、邮箱和 GitHub 点击',
+    pageError: '页面或游戏加载错误',
+  },
+  社区互动: {
+    comment: '新评论',
+    guest: '留言墙留言',
+    reply: '管理员回复',
+    approve: '评论审核与隐藏',
+    remove: '删除评论',
+    like: '评论点赞',
+    feedback: '访客反馈',
+    report: '聊天室举报',
+    chat: '聊天室发言',
+    roomAdmin: '聊天室管理',
+    contribute: '新投稿',
+    review: '稿件审核',
+    score: '游戏成绩',
+    event: '报名与表单提交',
+    draw: '抽奖结果',
+  },
+  'AI 助手': {
+    ask: '发起 AI 请求',
+    model: '调用模型服务',
+    answer: 'AI 回答完成',
+    failure: '模型响应失败',
+    unavailable: 'HTTP 503',
+    timeout: '模型超时',
+    interrupt: '回答中断',
+    rate: '模型限流',
+    limit: '额度不足或预警',
+    aiChange: 'AI 配置修改',
+  },
+  用户与安全: {
+    signup: '新用户注册',
+    signin: '用户登录',
+    device: '新设备登录',
+    bind: '绑定或更换邮箱',
+    reset: '密码重设',
+    deleteUser: '用户注销',
+    manage: '用户审核与权限变动',
+    profile: '资料变更',
+    login: '管理员登录',
+    denied: '登录失败',
+    brute: '连续登录失败',
+    security: '安全设置修改',
+    challenge: '人机验证拦截',
+  },
+  发布与文件: {
+    create: '新增内容',
+    edit: '更新作品',
+    publish: '发布作品',
+    hide: '下架作品',
+    deleteItem: '删除内容',
+    game: '游戏包导入',
+    gameLive: '游戏发布或下架',
+    web: '网页发布与修改',
+    upload: '文件上传',
+    download: '公开文件下载',
+    share: '分享与权限',
+    trash: '回收站操作',
+    deleteFile: '文件删除',
+    gallery: '图床操作',
+    storage: '存储空间预警',
+    backup: '导出站点备份',
+    restore: '加载历史快照',
+  },
+  运维与集成: {
+    deploy: '站点版本上线',
+    cloud: 'Cloudflare 平台事件',
+    domain: '域名、DNS 和路由',
+    deployFail: '部署失败',
+    rollback: '版本回滚',
+    push: 'GitHub 推送',
+    repo: 'GitHub 同步与仓库事件',
+    api: 'API 异常',
+    db: '数据库异常',
+    outage: '独立监控故障',
+    slow: '独立监控延迟',
+    recover: '独立监控恢复',
+    seo: 'SEO 提交与检查',
+    index: 'Google 收录变化',
+    oauth: '站长授权变动',
+    authFail: '站长授权失效',
+    mail: '邮件服务与公告操作',
+    settings: '站点设置与后台操作',
+  },
+  运营报告: {
+    daily: '每日运营报告',
+    weekly: '每周趋势报告',
+    monthly: '每月趋势报告',
+  },
+}
+export const labels = Object.assign({}, ...Object.values(groups))
+export const modes = {
+  off: '仅记日志',
+  now: '立即',
+  5: '每 5 分钟',
+  30: '每 30 分钟',
+  60: '每小时',
+  1440: '每日汇总',
+}
+export const periodic = ['daily', 'weekly', 'monthly']
+export const monitors = ['outage', 'slow', 'recover']
+export const alertLevel = (k) =>
+  ['brute', 'deployFail', 'outage', 'db', 'rollback'].includes(k)
+    ? '紧急'
+    : [
+          'failure',
+          'rate',
+          'timeout',
+          'slow',
+          'storage',
+          'pageError',
+          'unavailable',
+          'authFail',
+          'denied',
+          'blocked',
+          'api',
+          'limit',
+          'frequent',
+          'interrupt',
+        ].includes(k)
+      ? '警告'
+      : periodic.includes(k)
+        ? '统计'
+        : '普通'
+export const defaults = (k) =>
+  [
+    'signup',
+    'comment',
+    'guest',
+    'report',
+    'contribute',
+    'deploy',
+    'login',
+    'device',
+    'recover',
+    'security',
+    'bind',
+    'deleteUser',
+  ].includes(k) ||
+  alertLevel(k) === '紧急' ||
+  periodic.includes(k)
+    ? 'now'
+    : alertLevel(k) === '警告'
+      ? '5'
+      : [
+            'page',
+            'ask',
+            'model',
+            'answer',
+            'chat',
+            'bot',
+            'tool',
+            'out',
+            'play',
+            'endplay',
+            'like',
+            'contact',
+            'download',
+            'score',
+            'visit',
+            'leave',
+            'first',
+          ].includes(k)
+        ? '60'
+        : '30'
+export const settings = {
+  enabled: false,
+  to: '',
+  raw: true,
+  fullMail: false,
+  days: 30,
+  ignoreAdmin: true,
+  track: true,
+  bots: true,
+  trail: true,
+  threshold: 40,
+  storage: 85,
+  hour: 8,
+  allow: '',
+  deny: '',
+  routes: {},
+  modes: {},
+  templates: {},
+  template: '{{事件}}\n{{详情}}\n{{时间}}',
+  insights: false,
+}
+export const fmt = (t) =>
+  new Date(t + 28800000).toISOString().slice(0, 19).replace('T', ' ')

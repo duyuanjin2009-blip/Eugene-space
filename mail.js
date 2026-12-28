@@ -201,7 +201,7 @@ export async function sendMail(
       .replaceAll('{{minutes}}', String(cfg.minutes))
       .replaceAll('{{site}}', 'Eugene Space')
   const subject = fill(title).replace(/[\r\n]/g, ' ')
-  const html = letter(subject, fill(body), code, kind === 'notice')
+  const html = letter(subject, fill(body), code, kind === 'notice',kind==='system')
   const name = cfg.sender || 'Eugene Space'
   let reason = '请先配置邮件服务'
   const channels = [cfg.primary, cfg.backup].filter(Boolean)

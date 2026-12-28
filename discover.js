@@ -1,3 +1,4 @@
+import {bot as recordBot} from './visits.js'
 import { sections, cleanPath } from './public/paths.js'
 import { kitTools } from './public/tool-list.js'
 import { safe as esc } from './public/letter.js'
@@ -180,6 +181,7 @@ export async function discover(req, env, ctx) {
       'Applebot',
       'YandexBot',
     ].find((a) => ua.toLowerCase().includes(a.toLowerCase()))
+  if(bot)ctx.waitUntil(recordBot(env,req,url.pathname,ctx))
   if (bot && !p.ai && agents.includes(bot))
     return txt('Forbidden', 'text/plain', 403)
   if (image) return card(p)

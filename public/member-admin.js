@@ -48,6 +48,7 @@ const labels = {
   login: '新设备登录提醒',
   ban: '封禁通知',
   notice: '自定义通知',
+  system:'系统通知',
   test: '测试邮件',
 }
 const part = (title, html) => box('<h2>' + title + '</h2>' + html)
@@ -334,7 +335,7 @@ export async function manage(root, page, id) {
     main.innerHTML = part(
       '邮件模板',
       form(
-        select('邮件用途', 'kind', 'signup', labels) +
+        select('邮件用途', 'kind', 'signup', Object.fromEntries(Object.entries(labels).filter(([k])=>k!=='system'))) +
           field('邮件标题', 'title', '', 'text', 'required maxlength=100') +
           field(
             'HTML 正文',

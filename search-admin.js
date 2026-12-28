@@ -1,3 +1,4 @@
+import {signal,fire} from './events.js'
 import { connections, bearer, bingAPI } from './webmaster.js'
 import { read, put, pages, origin } from './discover.js'
 import { mailValid, sendMail } from './mail.js'
@@ -155,6 +156,7 @@ export async function notifySearch(env, protect, force = false) {
   )
     report.hashes = old.hashes || {}
   await put(env, 'seo35:last', report)
+  await signal(env,'seo','站点提交 · '+['indexNow','google','bing','baidu'].filter(k=>report[k]).map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
   return report
 }
 function audit(list) {
@@ -353,7 +355,9 @@ export async function searchAdmin({
         }),
       )
       const info = v.inspectionResult?.indexStatusResult
+      if(!info&&v.error)fire(ctx,env,'authFail','请检查站长授权与资源标识')
       if (!info) return json({ error: v.error || '检查失败' }, 400)
+      if(result[p.path]?.verdict!==info.verdict)fire(ctx,env,'index',p.path+' · '+info.verdict)
       result[p.path] = {
         at: Date.now(),
         verdict: info.verdict,

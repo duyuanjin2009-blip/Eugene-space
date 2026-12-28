@@ -31,6 +31,7 @@ export const phone = matchMedia('(max-width: 760px)')
 export const S = { c: null, admin: false, rev: 0, key: '', track: 0, slide: 0 }
 export const additions={gallery:'公共图床',account:'用户账号',users:'用户管理',mailadmin:'邮件服务中心',member:'个人主页',layout:'首页编辑器',mine:'个人中心',messages:'AI 消息',rooms:'公共聊天室',clone:'网页复刻',publish:'写文章',posts:'文章管理',cost:'费用控制中心',kits:'实用工具',journal:'云笔记与待办',backup:'备份与检查',studio:'AI 创作台',experiments:'创意实验室',hardware:'硬件档案',models:'模型展厅',firmware:'固件中心',moments:'随手记',updates:'更新日志',roadmap:'未来计划',timeline:'时间线',diagnose:'网站诊断',workshop:'在线工坊',preferences:'偏好设置',report:'问题反馈',control:'管理中心',shares:'分享与收件',library:'内容管理',storage:'存储分析',records:'活动记录',languages:'翻译管理'}
 export const names = {
+  pulse:'通知与访客',
   seo:'SEO 管理中心',
   ...additions,
   home: '首页',
@@ -82,6 +83,7 @@ export const glyphs = {
   list:'M4 6h.2M4 12h.2M4 18h.2M9 6h12M9 12h12M9 18h12',
   messages:'M4 4h16v13h-9l-6 4v-4H3V5zM8 10h.3M12 10h.3M16 10h.3',
   rooms:'M3 3h14v11H9l-5 4v-4H3zM20 8h1v11h-2v3l-4-3h-5M7 8h6',
+  pulse:'M2 12h5l3-9 4 18 3-9h5',
   seo:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M6 12l3-4 3 2 2-3',
   studio:'m5 19 12-12 3 3L8 22zm9-9 3 3M6 2v6M3 5h6M19 16v5m-2.5-2.5h5',
   workshop:'M2 9l3-6h14l3 6M4 12v9h16v-9M2 9q2 6 5 0 2 6 5 0 2 6 5 0 3 6 5 0M9 21v-6h6v6',

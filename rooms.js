@@ -1,3 +1,4 @@
+import {fire} from './events.js'
 // Only reachable over the main Worker's private Durable Object binding.
 export class OrbitRoom {
   constructor(ctx, env) {
@@ -145,6 +146,7 @@ export class OrbitRoom {
           uid: msg.uid,
           nick: msg.nick,
         })
+      if(msg)fire(this.ctx,this.env,'report','有新的举报')
       return this.send(ws, { info: '已提交给管理员' })
     }
     if (d.op === 'reports' && admin)
@@ -214,6 +216,7 @@ export class OrbitRoom {
         msg.poll = d.poll.slice(0, 10).map((s) => String(s).slice(0, 70))
       ws.serializeAttachment({ ...state, last: now })
       await this.storage.put('m:' + msg.id, msg)
+      fire(this.ctx,this.env,'chat','收到新消息')
       this.broadcast({ msg })
       return
     }
