@@ -107,7 +107,7 @@ export async function record({
     req.headers.get('DNT') === '1' ||
     botName(req) ||
     req.headers.get('Sec-GPC') === '1' ||
-    d.consent !== true ||
+    (d.consent !== true && !(d.consent === 'default' && !c.askConsent)) ||
     !id(d.id) ||
     !id(d.visitor) ||
     !id(d.sid)
@@ -195,6 +195,7 @@ export async function record({
   const member = (await accounts.current()).user
   const info = {
     ...client(req),
+    permission: d.consent === 'default' ? '默认允许' : '主动同意',
     user: member ? trim(member.nick || member.name) : '',
     lang: trim(d.lang, 16),
     screen: trim(d.screen, 26),

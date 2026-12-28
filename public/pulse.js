@@ -83,7 +83,7 @@ function overview(s, c) {
     '<section class="box stack"><h2>访问概览</h2><div class="cards354">' +
     cards +
     '</div><small>当前在线按最近 100 秒估算 · 北京时间<br>访客统计' +
-    (c.track ? '已开启，仅统计同意的访问' : '已关闭') +
+    (c.track ? '已开启' : '已关闭') +
     (c.track ? (c.askConsent ? '，自动询问已开启' : '，自动询问已关闭') : '') +
     (c.ignoreAdmin ? '，排除管理员' : '') +
     '。明细保留 ' +
@@ -94,7 +94,7 @@ function overview(s, c) {
       top +
       '<section class="box stack"><h3>所选日期暂无访客记录</h3><p>旧版浏览量不会补成访客明细。' +
       (c.track
-        ? '访客可在偏好设置中选择允许统计。'
+        ? '访客可在偏好设置中更改统计选择。'
         : '请先在设置中开启访客统计。') +
       '</p><div class="flow">' +
       btn('settings', '检查采集设置') +
@@ -188,9 +188,9 @@ function settings(info) {
     box('insights', '使用站点 AI 分析报表汇总数字') +
     field('storage', '文件预警百分比 · 按 10 GB 参考线', 'number') +
     '</section><section class="box stack"><h2>访客隐私</h2>' +
-    box('track', '访客同意后统计') +
+    box('track', '开启访客统计') +
     box('askConsent', '进入网站时询问统计许可') +
-    '<small>默认关闭。开启访客统计和此开关后，未选择的访客才会看到弹窗。关闭弹窗后仍可在偏好设置中主动选择，已同意或拒绝的选择保留。</small>' +
+    '<small>弹窗默认关闭，未选择时默认允许统计。若开启弹窗，首次访问须选择后才开始。拒绝统计或启用隐私保护的访客不计入本模块。</small>' +
     box(
       'raw',
       '加密保存完整 IP（最多 30 天，仅管理员可见），关闭并保存将清除已存完整 IP',
@@ -463,6 +463,7 @@ export async function panel(root) {
               h(
                 [
                   v.title,
+                  v.permission || '主动同意',
                   v.new ? '首次访问' : '回访或继续浏览',
                   v.region,
                   v.net,

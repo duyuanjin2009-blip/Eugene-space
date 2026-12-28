@@ -101,6 +101,7 @@ export async function summary(e, from, to) {
   out.trend = [
     ...new Map([...out.trend, ...recent].map((x) => [x.day, x])).values(),
   ].sort((a, b) => a.day.localeCompare(b.day))
+  out.agg.pv = out.trend.reduce((n, x) => n + x.pv, 0)
   out.types = await query(
     e,
     'SELECT kind,count(*) n FROM events354 WHERE at>=? AND at<? GROUP BY kind ORDER BY n DESC',

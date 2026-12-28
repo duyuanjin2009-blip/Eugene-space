@@ -3,7 +3,9 @@ let current,
   policy,
   shown = false
 const can = () =>
-  localStorage.es354Consent === 'yes' &&
+  ((localStorage.es354Consent === 'yes' &&
+    localStorage.es354Terms === signature()) ||
+    (!localStorage.es354Consent && policy?.askConsent === false)) &&
   localStorage.esPrivate !== '1' &&
   !navigator.globalPrivacyControl &&
   navigator.doNotTrack !== '1'
@@ -11,7 +13,10 @@ function post(data) {
   return fetch('/api/observe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Space': '1' },
-    body: JSON.stringify({ ...data, consent: true }),
+    body: JSON.stringify({
+      ...data,
+      consent: localStorage.es354Consent === 'yes' ? true : 'default',
+    }),
     keepalive: true,
   })
     .then((r) => r.json())
@@ -23,7 +28,7 @@ function preference() {
   dialog.style.cssText =
     'position:fixed;inset:auto 12px max(16px,env(safe-area-inset-bottom));margin:0 auto;max-width:460px;width:calc(100% - 24px);border:1px solid #90999955;border-radius:20px;padding:20px;color:var(--text,inherit);background:var(--bg,Canvas);box-shadow:0 12px 55px #0003;z-index:9999'
   dialog.innerHTML =
-    '<strong>允许访问统计吗？</strong><p style="font:14px/1.7 system-ui;margin:10px 0">用于分析访问来源和改进站点。经同意后记录' +
+    '<strong>允许访问统计吗？</strong><p style="font:14px/1.7 system-ui;margin:10px 0">用于分析访问来源和改进站点。开启统计时记录' +
     (policy.raw ? '完整公网 IP（加密，最多 30 天）' : '脱敏 IP') +
     '、大致地区、浏览器、屏幕、来源域名、登录昵称、公开页面和停留时长' +
     (policy.trail ? '、浏览路径和功能点击' : '') +
@@ -46,6 +51,8 @@ function preference() {
           current = null
         }
         dialog.remove()
+        for (const b of document.querySelectorAll('[data-privacy354]'))
+          b.textContent = caption()
         if (i) start()
       }),
   )
@@ -53,16 +60,19 @@ function preference() {
 }
 const signature = () =>
   [policy.raw, policy.days, policy.trail, policy.fullMail].join(':')
+const caption = () =>
+  '访问统计 · ' +
+  (localStorage.es354Consent === 'no'
+    ? '已拒绝'
+    : localStorage.es354Consent === 'yes' && can()
+      ? '已同意'
+      : policy.askConsent
+        ? '待选择'
+        : '默认允许') +
+  ' · 更改'
 let route = ''
 function start() {
-  if (
-    !policy?.track ||
-    !can() ||
-    !route ||
-    current ||
-    localStorage.es354Terms !== signature()
-  )
-    return
+  if (!policy?.track || !can() || !route || current) return
   const visitor = policy.trail
     ? (localStorage.es354Visitor ||= crypto.randomUUID())
     : crypto.randomUUID()
@@ -177,21 +187,34 @@ export function observe(options, k, id) {
       ['item', 'play', 'guest', 'kits', 'gallery', 'activity'].includes(k)
         ? k + (id && /^[\w-]{1,80}$/.test(id) ? '/' + id : '')
         : ''
-    if (k === 'mine' || k === 'preferences') {
+    if (['mine', 'preferences', 'home'].includes(k)) {
+      document.querySelector('[data-privacy354]')?.remove()
       const b = document.createElement('button')
+      b.dataset.privacy354 = ''
+      b.type = 'button'
       b.className = 'soft'
-      b.textContent = '访问统计与隐私选择'
+      b.textContent = caption()
       b.onclick = preference
-      document.querySelector('.container')?.append(b)
+      if (k === 'home') {
+        const note = document.createElement('div')
+        note.style.cssText =
+          'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:18px 16px 95px;font:13px/1.6 system-ui'
+        const label = document.createElement('span')
+        label.textContent =
+          '统计开启时记录' +
+          (policy.raw ? '完整 IP（加密，最多 30 天）' : '脱敏 IP') +
+          '、设备及页面访问情况，可随时退出。'
+        note.append(label, b)
+        document.querySelector('#app')?.append(note)
+      } else document.querySelector('.container')?.prepend(b)
     }
     if (!route) return
-    if (
-      !localStorage.es354Consent ||
-      (localStorage.es354Consent === 'yes' &&
-        localStorage.es354Terms !== signature())
-    ) {
-      if (options.askConsent === true && !document.getElementById('consent354'))
-        preference()
-    } else start()
+    if (can()) start()
+    else if (
+      options.askConsent &&
+      localStorage.es354Consent !== 'no' &&
+      !document.getElementById('consent354')
+    )
+      preference()
   } catch {}
 }
