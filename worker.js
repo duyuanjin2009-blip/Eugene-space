@@ -241,7 +241,8 @@ function modelProblem(e) {
 }
 async function modelStream(env, cfg, messages, run) {
   let problem
-  for (const p of cfg.providers) {
+  const attempts=[...cfg.providers]
+  for (const p of attempts) {
     try {
       const args = {
         messages,
@@ -349,7 +350,13 @@ async function modelStream(env, cfg, messages, run) {
           await meter()
         },
       })
-    } catch (e) {problem=e}
+    } catch (e) {
+      problem=e
+      if(e.message==='503'&&attempts.length===1&&!(e.retry>5)){
+        await new Promise(resolve=>setTimeout(resolve,(e.retry||1.5)*1000))
+        attempts.push(p)
+      }
+    }
   }
   throw problem || Error('provider')
 }

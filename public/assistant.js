@@ -41,7 +41,7 @@ export async function answer(data, signal, update) {
     refs = [],
     reader
   try {
-    const r = await fetch('/api/assist', {
+    const send = () => fetch('/api/assist', {
       method: 'POST',
       headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -50,6 +50,18 @@ export async function answer(data, signal, update) {
       }),
       signal,
     })
+    let r=await send()
+    if(r.status===503&&!signal?.aborted){
+      const hint=r.headers.get('retry-after')
+      const ms=hint?(isNaN(+hint)?Date.parse(hint)-Date.now():+hint*1000):1200+Math.random()*800
+      if(ms<=5000){
+        await r.body?.cancel().catch(()=>{})
+        update('', [], '服务繁忙，正在自动重试一次…')
+        await new Promise(resolve=>setTimeout(resolve,Math.max(800,ms)))
+        signal?.throwIfAborted()
+        r=await send()
+      }
+    }
     if (!r.ok || !r.headers.get('content-type')?.includes('event-stream')) {
       const body = await r.text()
       if (
