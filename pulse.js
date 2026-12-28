@@ -252,6 +252,7 @@ export async function pulse({
       'bots',
       'enabled',
       'track',
+      'askConsent',
       'trail',
       'insights',
     ])

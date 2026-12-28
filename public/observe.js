@@ -190,7 +190,8 @@ export function observe(options, k, id) {
       (localStorage.es354Consent === 'yes' &&
         localStorage.es354Terms !== signature())
     ) {
-      if (!document.getElementById('consent354')) preference()
+      if (options.askConsent === true && !document.getElementById('consent354'))
+        preference()
     } else start()
   } catch {}
 }

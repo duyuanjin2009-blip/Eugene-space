@@ -186,6 +186,7 @@ export const settings = {
   days: 30,
   ignoreAdmin: true,
   track: true,
+  askConsent: false,
   bots: true,
   trail: true,
   threshold: 40,

@@ -999,3 +999,4 @@ select.entry {
   #pulse354 .cards354 strong {font-size:22px}
   #pulse354 .rule354 small {display:block}
 }
+@media(max-width:760px){#pulse354 .save354{bottom:calc(84px + env(safe-area-inset-bottom))}}

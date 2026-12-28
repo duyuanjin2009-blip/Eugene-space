@@ -744,7 +744,7 @@ async function route(req, env, ctx) {
       ai = { ...aiDefaults, ...(await get('ai')).data }
     return json({
       ...record,
-      analytics:await conf(env).then(({track,ignoreAdmin,raw,days,trail,fullMail})=>({track:track&&!(admin&&ignoreAdmin),raw,days,trail,fullMail})),
+      analytics:await conf(env).then(({track,askConsent,ignoreAdmin,raw,days,trail,fullMail})=>({askConsent:askConsent===true,track:track&&!(admin&&ignoreAdmin),raw,days,trail,fullMail})),
       popups: ((await get('popups')).data || []).filter(
         (x) => x.state === 'live' && x.start <= now && (!x.end || x.end > now),
       ),
