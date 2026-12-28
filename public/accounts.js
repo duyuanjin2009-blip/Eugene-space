@@ -160,7 +160,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
             .join(''),
         )) +
     (sent
-      ? '<small>如果该邮箱符合条件，验证码将发送至上方地址。请检查收件箱与垃圾邮件。</small>'
+      ? '<small>邮件服务已受理验证码。请检查收件箱与垃圾邮件。</small>'
       : '') +
     form(
       html,
@@ -333,6 +333,7 @@ export async function accountPage(root, k, id) {
         esc(u.email || '暂未绑定邮箱') +
         '</p>' +
         row(
+          (u.email?b('newsletter',u.newsletter===false?'订阅公告邮件':'退订公告邮件'):'')+
           (o.mail ? b('bind', u.email ? '更换邮箱' : '绑定邮箱') : '') +
             b('password', '修改密码') +
             b('recovery', '更新恢复码') +
@@ -413,6 +414,11 @@ export async function accountPage(root, k, id) {
   bind(root, async (a, i, button) => {
     if (button.closest('#files33,#inbox33')) return
     if (a === 'bind') return auth(root, o, 'bind')
+    if(a==='newsletter'){
+      await call('subscription',{enabled:u.newsletter===false})
+      toast('订阅状态已更新')
+      return refresh()
+    }
     if (a === 'logout') {
       await call('logout', {})
       return refresh()

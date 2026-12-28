@@ -1,3 +1,5 @@
+import { letter } from './letter.js'
+import { bulletin } from './bulletin.js'
 import {
   $,
   $$,
@@ -24,6 +26,7 @@ const tabs = {
   posts: '稿件审核',
   events: '操作记录',
   mailadmin: '邮件服务',
+  bulletin: '邮件中心',
   templates: '邮件模板',
   log: '发信记录',
 }
@@ -57,7 +60,9 @@ export async function manage(root, page, id) {
   const { cfg: c, stats, deliveries, events, totals, rev, users } = data
   const sum = (k) => stats.find((s) => s.item === k)?.n || 0
   const prefix = (k) =>
-    ['templates', 'log', 'mailadmin'].includes(k) ? 'mailadmin' : 'users'
+    ['templates', 'log', 'mailadmin', 'bulletin'].includes(k)
+      ? 'mailadmin'
+      : 'users'
   root.innerHTML =
     row(
       Object.entries(tabs)
@@ -79,6 +84,7 @@ export async function manage(root, page, id) {
     await call('settings', { ...d, part, rev })
     await refresh()
   }
+  if (tab === 'bulletin') return bulletin(main)
   if (tab === 'register') {
     main.innerHTML = part(
       '注册方式与审核',
@@ -179,11 +185,11 @@ export async function manage(root, page, id) {
         k +
         '"><h3>' +
         (k === 'primary' ? '主发信通道' : '备用通道') +
-        '</h3>' +
+        '</h3><button type="button" class="soft" data-gmail>Gmail 一键配置</button>' +
         select('服务类型', k + 'kind', v.kind || 'off', {
           off: '暂不配置',
           resend: 'Resend API',
-          smtp: 'SMTP · QQ / 网易 / 企业邮箱',
+          smtp: 'SMTP · Gmail / QQ / 网易 / 企业邮箱',
           api: '自定义邮件 API',
         }) +
         '<div class="stack" data-row="on">' +
@@ -191,11 +197,13 @@ export async function manage(root, page, id) {
         '<div class="stack" data-row="smtp">' +
         select('快速填写', k + 'preset', '', {
           '': '自定义',
+          gmail: 'Google 邮箱 · Gmail',
           qq: 'QQ 邮箱',
           163: '网易 163',
           126: '网易 126',
           exmail: '腾讯企业邮箱',
         }) +
+        '<small data-google hidden>填写完整 Google 邮箱地址，使用 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 应用专用密码</a>，请勿填写登录密码。保存后可在下方试发。</small>'+
         f('服务器', 'host') +
         select('传输方式', k + 'port', v.port || 465, {
           465: '465 · TLS',
@@ -265,16 +273,35 @@ export async function manage(root, page, id) {
       const k = zone.dataset.channel
       const kind = $('[name=' + k + 'kind]', zone)
       const preset = $('[name=' + k + 'preset]', zone)
+      const input=n=>zone.querySelector('[name='+k+n+']')
+      const hint=()=>zone.querySelector('[data-google]').hidden=input('host').value!=='smtp.gmail.com'
+      if(input('host').value==='smtp.gmail.com')preset.value='gmail'
+      hint()
+      input('host').oninput=()=>{preset.value='';hint()}
+      input('from').oninput=()=>{if(preset.value==='gmail')input('login').value=input('from').value.trim()}
+      zone.querySelector('[data-gmail]').onclick=()=>{
+        kind.value='smtp'
+        kind.onchange()
+        preset.value='gmail'
+        preset.onchange()
+        input('from').focus()
+      }
       preset.onchange = () => {
+        if(preset.value==='gmail'){
+          input('port').value='465'
+          input('login').value=input('from').value.trim()
+        }
         if (preset.value)
           $('[name=' + k + 'host]', zone).value =
             'smtp.' +
             {
+              gmail:'gmail.com',
               qq: 'qq.com',
               163: '163.com',
               126: '126.com',
               exmail: 'exmail.qq.com',
             }[preset.value]
+        hint()
       }
       kind.onchange = () => {
         for (const t of $$('[data-row]', zone))
@@ -322,15 +349,22 @@ export async function manage(root, page, id) {
     )
     const f = $('form', main)
     const preview = () => {
-      $('iframe', main).srcdoc =
-        `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><div style="padding:16px;font:16px/1.8 system-ui"><h2>Eugene Space</h2>` +
-        f.elements.body.value
+      const fill = (t) =>
+        t
           .replaceAll('{{code}}', '123456')
           .replaceAll('{{minutes}}', String(c.minutes))
           .replaceAll('{{site}}', 'Eugene Space')
-          .replaceAll('\n', '<br>') +
-        '</div>'
+      $('iframe', main).srcdoc = letter(
+        fill(f.elements.title.value),
+        fill(f.elements.body.value),
+        f.elements.body.value.includes('{{code}}') ? '123456' : '',
+        f.elements.kind.value === 'notice',
+      ).replace(
+        '<head>',
+        `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:">`,
+      )
     }
+    f.elements.title.oninput = preview
     f.elements.kind.onchange = () => {
       const [title, body] = c.templates[f.elements.kind.value]
       f.elements.title.value = title
@@ -356,15 +390,34 @@ export async function manage(root, page, id) {
                     ' · ' +
                     v.channel +
                     ' · ' +
-                    (v.ok ? '已受理' : v.reason)
+                    (v.bounce ? '已退信' : v.ok ? '已受理' : v.reason)
                 : v.uid,
             ) +
             '<small>' +
             when(v.at) +
+            (log && v.ok && v.record && !v.bounce
+              ? '<button type="button" class="soft" data-bounce="' +
+                esc(v.record) +
+                '">标记退信</button>'
+              : '') +
             '</small></div>',
         )
         .join('') || '<p>暂无记录</p>',
     )
+    if (log)
+      for (const button of main.querySelectorAll('[data-bounce]'))
+        button.onclick = async () => {
+          if (confirm('已收到对应的退信通知？'))
+            try {
+              await call('bulletin', {
+                op: 'bounce',
+                id: button.dataset.bounce,
+              })
+              await refresh()
+            } catch (e) {
+              toast(e.message)
+            }
+        }
   } else if (tab === 'posts') {
     const posts = await call('moderate')
     main.innerHTML = part(

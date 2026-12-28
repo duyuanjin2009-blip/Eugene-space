@@ -1,3 +1,4 @@
+import { center } from './bulletin.js'
 import { memberTools } from './account-tools.js'
 import { channel, sendMail, mailValid, templates } from './mail.js'
 import { leaveRooms } from './extensions.js'
@@ -47,6 +48,7 @@ const profile = (u) => ({
   uid: u.uid,
   name: u.name,
   nick: u.nick,
+  newsletter: u.newsletter !== false,
   email: u.email || '',
   avatar: u.avatar || '',
   bio: u.bio || '',
@@ -260,6 +262,21 @@ export function accountService(x) {
     const alias = await emailKey(to)
     const entry = (await get(alias)).data
     const allowed = ['signup', 'bind'].includes(purpose) ? !entry : !!entry
+    if (!allowed) {
+      await put('delivery33:' + now + ':' + uuid(), {
+        kind: purpose,
+        at: now,
+        recipient: to[0] + '***@' + to.split('@')[1],
+        channel: '站内',
+        ok: false,
+        reason: '未发送 · 账号绑定状态与用途不符',
+      })
+      check(
+        false,
+        '未发送，请核对邮箱和用途。已绑定邮箱请选择登录或找回密码，首次使用请选择注册。',
+        400,
+      )
+    }
     const wait = await one(
       'INSERT INTO limits VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET expiry=excluded.expiry WHERE expiry<=? RETURNING expiry',
       'cool33:' + alias,
@@ -290,6 +307,11 @@ export function accountService(x) {
           "DELETE FROM config WHERE id=? AND json_extract(data,'$.nonce')=?",
           key,
           nonce,
+        )
+        await run(
+          'DELETE FROM limits WHERE id=? AND expiry=?',
+          'cool33:' + alias,
+          now + c.delay * 1000,
         )
         throw e
       }
@@ -553,6 +575,7 @@ export function accountService(x) {
     const d = await parse(req, 32000)
     if (action === 'settings') return settings(c, d)
     if (action === 'test') {
+      check(c.primary, '请先保存发信配置')
       check(mailValid(email(d.email)), '请输入收件邮箱')
       await throttle('testMail', 5)
       await dispatch(c, email(d.email), 'test')
@@ -593,6 +616,10 @@ export function accountService(x) {
   }
   async function route(action, provided) {
     const c = await config()
+    if (action === 'bulletin') {
+      check(await isAdmin(), '请先登录管理后台', 401)
+      return center(x, c, post ? await parse(req, 96000) : null)
+    }
     if (['admin', 'settings', 'test', 'manage'].includes(action))
       return admin(action, c)
     const { user: u, rev, token } = await current()
@@ -645,6 +672,15 @@ export function accountService(x) {
     }
     check(post, '请使用 POST', 405)
     const d = provided || (await parse(req, action === 'sync' ? 1450000 : 9000))
+    if (action === 'subscription') {
+      check(u, '请登录', 401)
+      await change(
+        accountKey(u.uid),
+        { ...u, newsletter: d.enabled === true },
+        rev,
+      )
+      return json({ ok: true })
+    }
     const to = email(d.email)
     if (['register', 'login', 'signin', 'reset', 'send'].includes(action))
       await throttle('account33:' + action, action === 'send' ? 12 : 18, 300000)
@@ -749,8 +785,12 @@ export function accountService(x) {
           "SELECT data FROM config WHERE id GLOB 'gallery34:*' AND json_extract(data,'$.uid')=?",
           uid,
         )) {
-          const key=JSON.parse(pic.data).id
-          await Promise.all(['large','small'].map(folder=>env.MEDIA.delete('public-gallery/'+folder+'/'+key)))
+          const key = JSON.parse(pic.data).id
+          await Promise.all(
+            ['large', 'small'].map((folder) =>
+              env.MEDIA.delete('public-gallery/' + folder + '/' + key),
+            ),
+          )
         }
         await run(
           "DELETE FROM config WHERE (id GLOB 'gallery34:*' OR id GLOB 'file33:*' OR id GLOB 'submit33:*' OR id GLOB 'comment33:*') AND json_extract(data,'$.uid')=?",

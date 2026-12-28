@@ -1,3 +1,4 @@
+import { letter } from './public/letter.js'
 // Outbound mail is configured by a signed-in owner. No arbitrary mail endpoint is exposed to visitors.
 export const templates = {
   signup: [
@@ -76,7 +77,7 @@ export async function channel(d, old, { check, clean, protect, env }) {
     )
     url = u.href
   }
-  const secret = d.secret?.trim()
+  const secret = host==='smtp.gmail.com' ? d.secret?.replace(/\s/g,'') : d.secret?.trim()
   if (!secret)
     check(
       old &&
@@ -189,22 +190,25 @@ export async function sendMail(
   to,
   kind,
   code = '',
+  custom,
 ) {
-  const [title, body] = cfg.templates?.[kind] || templates[kind]
+  const [title, body] = custom
+    ? [custom.title, custom.body]
+    : cfg.templates?.[kind] || templates[kind]
   const fill = (s) =>
     s
       .replaceAll('{{code}}', code)
       .replaceAll('{{minutes}}', String(cfg.minutes))
       .replaceAll('{{site}}', 'Eugene Space')
   const subject = fill(title).replace(/[\r\n]/g, ' ')
-  const html =
-    '<div style="max-width:560px;margin:auto;font:16px/1.8 system-ui;color:#1a263f;padding:24px"><h2>Eugene Space</h2>' +
-    fill(body).replaceAll('\n', '<br>') +
-    '</div>'
+  const html = letter(subject, fill(body), code, kind === 'notice')
   const name = cfg.sender || 'Eugene Space'
   let reason = '请先配置邮件服务'
-  for (const c of [cfg.primary, cfg.backup].filter(Boolean)) {
-    let ok = false
+  const channels = [cfg.primary, cfg.backup].filter(Boolean)
+  if (!channels.length) throw Error(reason)
+  for (const [i, c] of channels.entries()) {
+    let ok = false,
+      transient = false
     try {
       const key = await protect(env, c.secret, true)
       if (c.kind === 'smtp') await smtp(c, key, to, name, subject, html)
@@ -233,16 +237,19 @@ export async function sendMail(
       }
       ok = true
     } catch (e) {
+      transient = /^(SMTP 4|HTTP (429|5))/.test(e.message)
       reason = /^(HTTP|SMTP) \d{3}$/.test(e.message)
         ? '发送失败（' + e.message + '）'
         : '连接邮件服务失败，请检查主机、密钥与加密方式'
     }
-    const at = Date.now()
+    const at = Date.now(),
+      record = 'delivery33:' + at + ':' + uuid()
     await run(
       'INSERT INTO config(id,data) VALUES(?,?)',
-      'delivery33:' + at + ':' + uuid(),
+      record,
       JSON.stringify({
         at,
+        record,
         kind,
         channel: c.kind,
         recipient: to[0] + '***@' + to.split('@')[1],
@@ -252,6 +259,8 @@ export async function sendMail(
     ).catch(() => {})
     await inc(ok ? 'mail:sent' : 'mail:failed').catch(() => {})
     if (ok) return
+    if (transient && i === 0 && channels.length === 1 && !custom)
+      channels.push(c)
   }
   throw Error(reason)
 }

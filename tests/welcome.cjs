@@ -98,8 +98,18 @@ const base = 'http://localhost:8888/'
       )
     }
     console.log('PASS magazine light, dark and black preview')
+    assert.equal(
+      await f.innerText('#wSample .w-links a[target] span:first-of-type'),
+      'GitHub',
+    )
     await f.locator('[name=frontInk]').selectOption('ocean')
     await f.locator('[name=mail]').fill('hello@example.org')
+    await f.locator('[name=gitText]').fill('代码主页')
+    await f.locator('[name=emailMode]').selectOption('full')
+    assert.match(await f.innerText('#wSample .w-links'), /hello@example.org/)
+    await f.locator('[name=emailMode]').selectOption('hide')
+    assert.equal(await f.locator('#wSample .w-links a').count(), 1)
+    await f.locator('[name=emailMode]').selectOption('icon')
     await f.locator('[name=status]').fill('Test preview')
     await f
       .locator('#wSample .w-night .w-status:has-text("Test preview")')
@@ -109,7 +119,16 @@ const base = 'http://localhost:8888/'
     await p.goto(base)
     await p.reload()
     await p.waitForSelector('#welcome.w-night')
-    assert.equal(await p.innerText('#welcome .w-status'), 'Test preview')
+    assert.equal(await p.innerText('#welcome .w-status span'), 'Test preview')
+    assert.equal(
+      await p.getAttribute('#welcome a[target]', 'aria-label'),
+      '代码主页',
+    )
+    assert.equal(await p.innerText('#welcome a.w-icon'), '')
+    assert.equal(
+      await p.getAttribute('#welcome a.w-icon', 'aria-label'),
+      '邮箱',
+    )
     assert.equal(await p.locator('.w-control').isVisible(), false)
     assert.equal(
       await p.getAttribute('#welcome .w-links a:last-child', 'href'),

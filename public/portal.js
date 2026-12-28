@@ -77,7 +77,7 @@ export async function route(k,id,wrap){
    submit(root,async d=>{await api('v3/report',{...d,token:d['cf-turnstile-response']});root.textContent='谢谢，问题已提交。'})
  }else{
    const items=(k==='timeline'?S.c.items.filter(x=>on(x.type)):list(k)).map(translated).sort((a,b)=>(b.updated||0)-(a.updated||0))
-   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.4.2</small><h2>游戏帧率和杂志首屏</h2><p>在游戏右下角可选择原帧率、30 或 20 FPS。首屏联系方式沿用杂志样式，支持跟随外观、浅色、暗色与纯黑。</p><small>2026.12.28　/　3.4.1</small><h2>手写首屏与登录切换</h2><p>向下滑动即可浏览主页。管理员可在资料与首屏中预览、更换 Logo 或关闭首屏。用户登录页新增管理员登录入口。</p><small>2026.12.28　/　3.4.0</small><h2>首页登录、公共图床与工具箱</h2><p>各版首页右上角可登录。图床支持批量发布照片、滑动浏览和复制直链。十项实用工具可从工具箱直接打开。导入单个 HTML 游戏时可预览截图作为封面。</p>'+row(link('gallery','公共图床','soft')+link('tools','工具箱','soft')))+box('<small>2026.12.28　/　3.3.0</small><h2>统一账号与个人中心</h2><p>支持用户名注册和邮箱验证。登录后可管理资料、设备和云端副本。管理员可配置发信服务和人机验证。</p>'+link('account','打开个人中心','soft'))+box('<small>2026.12.28　/　3.2.0</small><h2>首页功能直达</h2><p>新版首页提供常用功能和分类导航。偏好设置可切换原版。站主可以使用首页编辑器 Beta 分别调整手机和电脑布局。</p>')+box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
+   root.innerHTML=(S.admin?row(link('library/'+k,'管理内容','soft')):'')+(k==='updates'?box('<small>2026.12.28　/　3.4.3</small><h2>邮件中心</h2><p>更新账号邮件样式和验证码提示，新增公告订阅、分组发送和定时任务。</p><small>2026.12.28　/　3.4.2</small><h2>游戏帧率和杂志首屏</h2><p>在游戏右下角可选择原帧率、30 或 20 FPS。首屏联系方式沿用杂志样式，支持跟随外观、浅色、暗色与纯黑。</p><small>2026.12.28　/　3.4.1</small><h2>手写首屏与登录切换</h2><p>向下滑动即可浏览主页。管理员可在资料与首屏中预览、更换 Logo 或关闭首屏。用户登录页新增管理员登录入口。</p><small>2026.12.28　/　3.4.0</small><h2>首页登录、公共图床与工具箱</h2><p>各版首页右上角可登录。图床支持批量发布照片、滑动浏览和复制直链。十项实用工具可从工具箱直接打开。导入单个 HTML 游戏时可预览截图作为封面。</p>'+row(link('gallery','公共图床','soft')+link('tools','工具箱','soft')))+box('<small>2026.12.28　/　3.3.0</small><h2>统一账号与个人中心</h2><p>支持用户名注册和邮箱验证。登录后可管理资料、设备和云端副本。管理员可配置发信服务和人机验证。</p>'+link('account','打开个人中心','soft'))+box('<small>2026.12.28　/　3.2.0</small><h2>首页功能直达</h2><p>新版首页提供常用功能和分类导航。偏好设置可切换原版。站主可以使用首页编辑器 Beta 分别调整手机和电脑布局。</p>')+box('<small>2026.12.28　/　3.1.1</small><h2>聊天与桌面</h2><p>修复连续问答与异常网页提示。桌面支持明暗切换，补齐功能图标，杂志首页增加 AI 入口。</p>')+box('<small>2026.12.27　/　3.1.0</small><h2>消息与创作</h2><p>新增消息、公共聊天室、个人中心、文章编辑和费用控制。搜索支持拼音与网页直达。</p>')+box('<small>2026.12.26　/　3.0.1</small><h2>启动动画兼容性</h2><p>修复低帧率时签名长时间停留的问题。切回前台后继续播放，完整字标出现后再淡出。</p>')+box('<small>2026.12.26　/　3.0.0</small><h2>创作与分享</h2><p>新增创作台、独立分享链接、文件收集和网站诊断。改进启动签名，新增语言和播放偏好。</p>'):'')+(k==='roadmap'?'<small>计划中的功能和进度由站主维护</small>':'')+
     (items.length?`<div class="vgrid">${items.map(x=>link('item/'+x.id,`<small>${esc([names[x.type],x.version,x.updated&&date(x.updated)].filter(Boolean).join(' · '))}</small>${safe(x.cover)?'<img class="vcov" src="'+esc(safe(x.cover))+'" alt="">':''}<h2>${esc(x.title)}</h2><p>${esc(x.subtitle||x.body?.slice(0,100))}</p>${progress(x)}`,'box stack vbox')).join('')}</div>`:k==='updates'?'':'<p class="empty">暂无内容</p>')
  }
 }
@@ -174,8 +174,26 @@ async function management(root,k){
  const [{site,used,traffic},tasks]=await Promise.all([dashboard('overview'),api('v3/tasks')]),c=merge(site.data)
  const cards={content:'内容',r2:'网盘',visits:'访问统计'}
  const draw=()=>{
- root.innerHTML=tabs(['studio','diagnose','preferences'])+'<div class="vgrid">'+Object.entries(cards).filter(([k])=>!c.hideCards?.includes(k)).map(([k,v])=>box('<small>'+v+'</small><h2>'+({content:c.items.length+' 项 · '+c.items.filter(x=>x.draft).length+' 草稿',r2:size(used)+' / 9 GB',visits:traffic.filter(x=>x.item.startsWith('visit:')).reduce((n,x)=>n+x.n,0)+' 次'}[k])+'</h2>')).join('')+'</div>'+box(form(field('全站维护提示 · 留空正常开放','maintenance',c.maintenance)+field('页脚文字','footerNote',c.footerNote)+field('品牌图标 URL','symbol',c.symbol)+row(Object.entries(cards).map(([k,v])=>`<label><input type=checkbox name="${k}" ${c.hideCards?.includes(k)?'':'checked'}> ${v}</label>`).join(''))+'<details><summary>导航显示</summary>'+row([...kinds,'studio','workshop','timeline','report'].map(k=>`<label><input type=checkbox name="show-${k}" ${on(k)?'checked':''}> ${names[k]}</label>`).join(''))+'</details><label><input type=checkbox name="daily" '+(tasks.data?.enabled?'checked':'')+'> 定时检查存储与临期文件</label>'+field('每日执行小时 · 北京时间该小时的第 17 分钟','hour',tasks.data?.hour??8,'number','required min=0 max=23')))
+ root.innerHTML=tabs(['studio','diagnose','preferences'])+'<div class="vgrid">'+Object.entries(cards).filter(([k])=>!c.hideCards?.includes(k)).map(([k,v])=>box('<small>'+v+'</small><h2>'+({content:c.items.length+' 项 · '+c.items.filter(x=>x.draft).length+' 草稿',r2:size(used)+' / 9 GB',visits:traffic.filter(x=>x.item.startsWith('visit:')).reduce((n,x)=>n+x.n,0)+' 次'}[k])+'</h2>')).join('')+'</div>'+box(form(field('全站维护提示 · 留空正常开放','maintenance',c.maintenance)+field('页脚文字','footerNote',c.footerNote)+'<section class="stack"><h3>友情链接</h3><div id="friends" class="stack"></div><button type="button" class="soft" id="addFriend">＋ 添加链接</button><small>保存后按列表顺序展示。隐藏仅影响页面显示，请勿填写私密地址。</small></section>'+field('品牌图标 URL','symbol',c.symbol)+row(Object.entries(cards).map(([k,v])=>`<label><input type=checkbox name="${k}" ${c.hideCards?.includes(k)?'':'checked'}> ${v}</label>`).join(''))+'<details><summary>导航显示</summary>'+row([...kinds,'studio','workshop','timeline','report'].map(k=>`<label><input type=checkbox name="show-${k}" ${on(k)?'checked':''}> ${names[k]}</label>`).join(''))+'</details><label><input type=checkbox name="daily" '+(tasks.data?.enabled?'checked':'')+'> 定时检查存储与临期文件</label>'+field('每日执行小时 · 北京时间该小时的第 17 分钟','hour',tasks.data?.hour??8,'number','required min=0 max=23')))
+ const list=root.querySelector('#friends')
+ function addFriend(v={}){
+ const node=document.createElement('div')
+ node.className='stack box'
+ node.innerHTML=field('网站名称','friendName',v.name||'','text','required maxlength=48')+field('网址','friendUrl',v.url||'https://','url','required maxlength=500')+row('<label><input type="checkbox" '+(v.hidden?'checked':'')+'> 隐藏</label>'+['上移','下移','删除'].map(t=>'<button type="button" class="soft">'+t+'</button>').join(''))
+ const [up,down,del]=node.querySelectorAll('button')
+ up.onclick=()=>{if(node.previousElementSibling)list.insertBefore(node,node.previousElementSibling)}
+ down.onclick=()=>{if(node.nextElementSibling)list.insertBefore(node.nextElementSibling,node)}
+ del.onclick=()=>node.remove()
+ list.append(node)
+ }
+ ;(c.friends||[]).forEach(addFriend)
+ root.querySelector('#addFriend').onclick=()=>addFriend()
  submit(root,async d=>{
+ c.friends=[...list.children].map(node=>{
+ const [name,url,hidden]=node.querySelectorAll('input')
+ if(!name.value.trim()||!/^https?:\/\//i.test(url.value))throw Error('请填写网站名称和 HTTP 或 HTTPS 网址')
+ return {name:name.value.trim(),url:new URL(url.value).href,hidden:hidden.checked}
+ })
  const keys=[...kinds,'studio','workshop','timeline','report']
  c.hidden=c.hidden.filter(k=>!keys.includes(k)).concat(keys.filter(k=>!d['show-'+k]))
  c.hideCards=Object.keys(cards).filter(k=>!d[k]);c.footerNote=d.footerNote;c.symbol=d.symbol;c.maintenance=d.maintenance

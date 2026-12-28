@@ -139,7 +139,9 @@ export function foot() {
         .join('') +
       '</nav>'
     )
-  return `${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
+  const friends=(S.c.friends||[]).filter(v=>!v.hidden&&/^https?:\/\//i.test(v.url)&&v.name)
+  const links=friends.length?'<aside aria-label="友情链接" style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 18px;margin:24px auto;padding:20px 12px;border-top:1px solid #8884;font-size:14px"><strong>友情链接</strong>'+friends.map(v=>'<a target="_blank" rel="noopener noreferrer" style="color:inherit;overflow-wrap:anywhere" href="'+esc(v.url)+'">'+esc(v.name)+' ↗</a>').join('')+'</aside>':''
+  return links+`${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
     .filter(on)
     .map((k, i) => {
       const html =

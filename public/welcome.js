@@ -55,9 +55,28 @@ function signature(palette, id) {
  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="17">
  ${ink.map(([x, y, , , path], i) => `<path stroke="url(#${id}${i})" transform="translate(${x} ${y})" pathLength="1" d="${path}" ${i === 8 ? 'stroke-width="22"' : ''}/>`).join('')}</g></svg>`
 }
+function contact(w, key, value) {
+  const git = key === 'git',
+    mode = w[key + 'Mode'] || 'label'
+  if (
+    !value ||
+    mode === 'hide' ||
+    (!git && !/^[^\s@?#%]+@[^\s@?#%]+$/.test(value))
+  )
+    return ''
+  const name = String(w[key + 'Text'] || '').trim() || (git ? 'GitHub' : '邮箱')
+  const label =
+    mode === 'full'
+      ? value.replace(/^https?:\/\//, '').replace(/\/$/, '')
+      : name
+  const target = git ? 'target="_blank" rel="noopener noreferrer"' : ''
+  return `<a class="${mode === 'icon' ? 'w-icon' : mode === 'full' ? 'w-full' : ''}" href="${esc(git ? value : 'mailto:' + value)}" ${target} aria-label="${esc(label)}" title="${esc(name)}">${icon(git ? 'github' : 'contact')}${mode === 'icon' ? '' : `<span>${esc(label)}</span><span aria-hidden="true">→</span>`}</a>`
+}
 function welcomeHTML(c, preview = false) {
   const w = c.welcome || {},
-    theme = ['day', 'night', 'black', 'auto'].includes(w.theme) ? w.theme : 'auto'
+    theme = ['day', 'night', 'black', 'auto'].includes(w.theme)
+      ? w.theme
+      : 'auto'
   const git = safe(c.github),
     mail = (c.mail || '').trim()
   const style = ['prism', 'ocean', 'mono', 'image'].includes(w.ink)
@@ -72,10 +91,7 @@ function welcomeHTML(c, preview = false) {
  <div class="w-center">
  <div class="w-logo">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><div hidden>${mark}</div>` : mark}</div>
  ${c.status ? `<p class="w-status"><i aria-hidden="true">★</i><span>${esc(c.status)}</span></p>` : ''}
- <div class="w-links" translate="no">
- ${git ? `<a href="${esc(git)}" rel="noopener noreferrer" target="_blank">${icon('github')}<span>${esc(git.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><span aria-hidden="true">→</span></a>` : ''}
- ${/^[^\s@?#%]+@[^\s@?#%]+$/.test(mail) ? `<a href="mailto:${esc(mail)}">${icon('contact')}<span>${esc(mail)}</span><span aria-hidden="true">→</span></a>` : ''}
- </div></div>
+ <div class="w-links" translate="no">${contact(w, 'git', git)}${contact(w, 'email', mail)}</div></div>
  ${preview ? '' : `<button type="button" class="w-down" aria-label="向下浏览主页">${icon('down')}</button><button type="button" class="w-control" hidden aria-label="暂停书写">${icon('pause')}</button>`}
  </section>`
 }
@@ -226,6 +242,10 @@ export function welcomeSettings(d) {
   return {
     enabled: d.frontEnabled !== 'off',
     theme: d.frontTheme,
+    gitMode: d.gitMode,
+    gitText: (d.gitText || '').trim(),
+    emailMode: d.emailMode,
+    emailText: (d.emailText || '').trim(),
     ink: d.frontInk,
     size: d.frontSize,
     motion: d.frontMotion,
@@ -234,6 +254,12 @@ export function welcomeSettings(d) {
 }
 export function welcomeFields(c) {
   const w = c.welcome || {}
+  const display = {
+    label: '图标＋文字',
+    icon: '仅图标',
+    full: '完整地址',
+    hide: '隐藏',
+  }
   const pair = (a, b) => `<div class="split">${a}${b}</div>`
   return (
     '<h2>首页首屏</h2><small>向下滑动后进入原主页。这里的设置不改变启动动画，保存后对访客生效。</small>' +
@@ -288,7 +314,27 @@ export function welcomeFields(c) {
       field('GitHub 地址', 'github', c.github, 'url', 'maxlength=256'),
       field('公开邮箱', 'mail', c.mail, 'email', 'maxlength=254'),
     ) +
-    '<small>状态与联系方式和主页共用，留空则在首屏隐藏。</small><strong>首屏预览</strong><div id="wSample"></div>'
+    pair(
+      select('GitHub 显示方式', 'gitMode', w.gitMode || 'label', display),
+      select('邮箱显示方式', 'emailMode', w.emailMode || 'label', display),
+    ) +
+    pair(
+      field(
+        'GitHub 文字',
+        'gitText',
+        w.gitText || '',
+        'text',
+        'maxlength=32 placeholder="GitHub"',
+      ),
+      field(
+        '邮箱文字',
+        'emailText',
+        w.emailText || '',
+        'text',
+        'maxlength=32 placeholder="邮箱"',
+      ),
+    ) +
+    '<small>状态与联系方式和主页共用。显示选项仅影响首屏，隐藏按钮不会将公开地址设为私密。仅图标时文字用于提示。</small><strong>首屏预览</strong><div id="wSample"></div>'
   )
 }
 export function previewWelcome(form) {

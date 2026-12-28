@@ -359,3 +359,31 @@ body.onCover #holiday {
     height: 17px;
   }
 }
+
+.welcome .w-links:not(:has(.w-full)) {
+  flex-direction: row;
+  align-items: center;
+}
+.welcome .w-links a.w-icon,
+#wSample .w-links a.w-icon {
+  padding: 0;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  flex: none;
+}
+.welcome .w-links a.w-icon .ico {
+  width: 20px;
+  height: 20px;
+}
+.welcome .w-links:empty {
+  display: none;
+}
+@media (max-width: 720px) {
+  .welcome .w-links:has(.w-full) {
+    align-items: center;
+  }
+  .welcome .w-links:has(.w-full) a:not(.w-icon) {
+    width: 100%;
+  }
+}

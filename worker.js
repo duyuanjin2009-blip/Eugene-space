@@ -1,3 +1,4 @@
+import {pump} from './bulletin.js'
 import { galleryRoute, storageUsed } from './gallery.js'
 import { accountService } from './accounts.js'
 import { extensions, visible, budgetCheck, leaveRooms } from './extensions.js'
@@ -2381,6 +2382,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    if(event.cron==="*/5 * * * *") return pump(env,protect)
     ctx.waitUntil(dailyReport(env,Date.now()))
     ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'delivery33:*' OR id GLOB 'event33:*') AND json_extract(data,'$.at')<?").bind(Date.now()-90*86400000).run())
     ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE (id GLOB 'chatSession:*' OR id GLOB 'otp33:*' OR id GLOB 'chatLink:*') AND json_extract(data,'$.expires')<=?").bind(Date.now()).run())
