@@ -169,6 +169,7 @@ export function observe(options, k, id) {
       document.addEventListener('click', (ev) => {
         const a = ev.target.closest('a')
         if (!a) return
+        if(a.hasAttribute('data-friend')&&policy?.track&&can())fetch('/api/friend',{method:'POST',headers:{'Content-Type':'application/json','X-Space':'1'},body:JSON.stringify({op:'click',url:a.href,consent:localStorage.es354Consent==='yes'?true:'default'}),keepalive:true}).catch(()=>{})
         if (/^(tel:|mailto:)/.test(a.protocol) || a.hostname === 'github.com')
           action(
             'contact',

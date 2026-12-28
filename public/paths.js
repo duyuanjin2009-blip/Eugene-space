@@ -1,5 +1,6 @@
 export const sections = {
   home: '首页',
+  friends:'友情链接',
   about: '关于我',
   works: '个人作品',
   games: '游戏厅',

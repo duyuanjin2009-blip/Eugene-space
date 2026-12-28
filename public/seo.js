@@ -193,19 +193,16 @@ export async function panel(root, selected = '/') {
     ) +
     details(
       'Google 收录明细',
-      list
+      '<small>“待发现”表示上次检查时 Google 还没有这个网址的记录。核对站点地图后，可在 Search Console 检查重要网址并请求编入索引。查询本身不会提交收录。</small>'+ (list
         .filter((p) => inspection[p.path])
         .map(
           (p) =>
-            '<p>' +
-            esc(p.path) +
-            ' · ' +
-            esc(inspection[p.path].reason) +
-            ' · ' +
-            date(inspection[p.path].at) +
-            '</p>',
+            '<div class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.path)+' ↗</a><strong>'+
+            (/无法识别此网址|unknown to google/i.test(inspection[p.path].reason)?'待发现':esc(inspection[p.path].reason||inspection[p.path].verdict)) +
+            '</strong><small>' + (p.index?(p.map?'允许收录 · 站点地图已包含':'未加入地图'):'已禁止收录')+' · 上次检查 '+
+            date(inspection[p.path].at) + '</small></div>',
         )
-        .join('') || '连接后点击检查，优先检查未查询过的页面。',
+        .join('') || '连接后点击检查，优先检查未查询过的页面。'),
     ) +
     details(
       '友情链接与正文链接 · ' + date(links.at),

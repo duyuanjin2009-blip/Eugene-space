@@ -1,3 +1,4 @@
+import {credit} from './origin.js'
 import {
   $,
   $$,
@@ -110,7 +111,7 @@ export async function read(a, node) {
         .filter(Boolean)
         .join(' · '),
     ) +
-    '</small><div id="toc4"></div><div id="prose4"></div><small>' +
+    '</small>'+credit(a,esc)+'<div id="toc4"></div><div id="prose4"></div><small>' +
     esc(a.copyright || '') +
     '</small></div>' +
     (similar.length

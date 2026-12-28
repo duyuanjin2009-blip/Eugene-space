@@ -1,3 +1,4 @@
+import {sourceInfo,credit} from './origin.js'
 import {
   $,
   $$,
@@ -223,7 +224,7 @@ export async function publish(root, id = crypto.randomUUID()) {
   S.press4 = ''
   if (!location.hash.includes('/'))
     window.history.replaceState(null, '', '#publish/' + id)
-  root.innerHTML = `<div class="spread">${row(link('posts', '文章管理', 'soft') + b('save', '存云草稿') + b('preview', '预览') + b('versions', '历史版本') + b('publish', '发布设置', 'primary'))}<small role=status id="saved4">仅点击发布后更新前台</small></div>
+  root.innerHTML = `<div class="spread">${row(link('posts', '文章管理', 'soft') + b('reprint','链接转载') + b('save', '存云草稿') + b('preview', '预览') + b('versions', '历史版本') + b('publish', '发布设置', 'primary'))}<small role=status id="saved4">仅点击发布后更新前台</small></div>
  <form id="pressForm" class="press4"><section class="box stack vbox">
  <input class="title4" placeholder="输入文章标题" name="title" value="${esc(x.title)}" maxlength="120" required>
  ${row(b('visual', '可视化') + b('md', 'Markdown') + b('html', 'HTML') + b('blocks', '＋ 区块') + b('assets', '媒体库') + b('ai', '✦ AI 写作'))}
@@ -235,6 +236,7 @@ export async function publish(root, id = crypto.randomUUID()) {
  ${field('摘要 · 空白自动提取', 'subtitle', x.subtitle, 'area')}
  ${field('作者', 'author', x.author || c.name)}${field('分类', 'category', x.category)}${field('标签 · 逗号分隔', 'tags', x.tags)}${field('专题', 'series', x.series)}
  ${field('封面 · 图片地址', 'cover', x.cover)}${b('cover', '从媒体库选封面')}
+ ${field('转载原文链接 · 自动标注来源','sourceUrl',x.sourceUrl,'url','maxlength=2048')}
  ${field('版权与来源', 'copyright', x.copyright)}
  ${field('定时发布 · 留空立即', 'start', datetime(x.publishAt), 'datetime-local')}${field('自动下架 · 可选', 'end', datetime(x.endAt), 'datetime-local')}
  ${tick('featured', '文章置顶', x.featured)}${tick('noComments', '关闭评论', x.noComments)}${b('publish', '预览并发布', 'primary')}
@@ -286,6 +288,7 @@ export async function publish(root, id = crypto.randomUUID()) {
       tags: v.tags,
       series: v.series,
       copyright: v.copyright,
+      sourceUrl:v.sourceUrl.trim(),
       cover: v.cover,
       publishAt: Date.parse(v.start) || 0,
       endAt: Date.parse(v.end) || 0,
@@ -486,6 +489,7 @@ export async function publish(root, id = crypto.randomUUID()) {
       throw Error('请填写标题和正文')
     if (a.endAt && a.endAt <= Math.max(Date.now(), a.publishAt))
       throw Error('下架时间需要晚于开始时间')
+    if(a.sourceUrl&&!sourceInfo(a.sourceUrl))throw Error('原文链接无效')
     if (a.cover && !safe(a.cover)) throw Error('封面地址无效')
     modal(
       publish ? '发布前核对' : '文章预览',
@@ -500,7 +504,7 @@ export async function publish(root, id = crypto.randomUUID()) {
         (a.cover ? '<img alt="" src="' + esc(safe(a.cover)) + '">' : '') +
         '<p>' +
         esc(a.subtitle) +
-        '</p><div></div></div>' +
+        '</p>'+credit(a,esc)+'<div></div></div>' +
         (publish
           ? b(
               'confirm',
@@ -536,6 +540,16 @@ export async function publish(root, id = crypto.randomUUID()) {
     })
   }
   bind(root, async (a, i) => {
+    if (a==='reprint')return (await import('./import-post.js')).importPost(async data=>{
+      if ((raw().trim()||f.elements.title.value.trim())&&!confirm('用转载内容替换当前标题、作者、摘要和正文？将先保存现有草稿。'))return false
+      if(dirty)await saveCloud(true)
+      switchMode('md')
+      for(const [k,v] of Object.entries(data))f.elements[k].value=v
+      changed()
+      count()
+      await saveLocal()
+      return true
+    })
     if (['visual', 'md', 'html'].includes(a)) switchMode(a)
     if (a === 'outline') {
       switchMode('md')
@@ -648,6 +662,7 @@ export async function publish(root, id = crypto.randomUUID()) {
         )
         bind($('.sheetbody'), () => {
           switchMode('md')
+          f.elements.sourceUrl.value=''
           for (const [k, vv] of Object.entries(v)) {
             const e = f.elements[k]
             if (e && e.type !== 'file') {

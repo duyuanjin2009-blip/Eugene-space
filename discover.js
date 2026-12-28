@@ -1,3 +1,4 @@
+import {credit} from './public/origin.js'
 import {bot as recordBot} from './visits.js'
 import { sections, cleanPath } from './public/paths.js'
 import { kitTools } from './public/tool-list.js'
@@ -29,6 +30,7 @@ export function pages(site, c) {
       alt: a.alt || name,
       cover: item.cover || '',
       updated: item.updated || 0,
+      sourceUrl:item.sourceUrl,author:item.author,
       settings: a,
       index: a.index !== false && !site.maintenance,
       map: a.map !== false,
@@ -316,14 +318,14 @@ export async function discover(req, env, ctx) {
       ? '<img width="420" alt="' + esc(p.alt) + '" src="' + esc(p.cover) + '">'
       : '') +
     '<article>' +
-    esc(p.body) +
+    credit(p,esc)+esc(p.body) +
     '</article><nav>' +
     links
       .map(
         (v) => '<p><a href="' + esc(v.path) + '">' + esc(v.title) + '</a></p>',
       )
       .join('') +
-    '</nav></main>'
+    '</nav>'+(['home','friends'].includes(p.k)?(site.friends||[]).filter(x=>!x.hidden&&/^https?:\/\//i.test(x.url)).map(x=>'<a href="'+esc(x.url)+'" rel="noopener'+(x.nofollow?' nofollow':'')+'">'+esc(x.name)+'</a>').join(' '):'')+'</main>'
   const security = Object.fromEntries(
     headers
       .split('\n')

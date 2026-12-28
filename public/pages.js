@@ -344,6 +344,10 @@ export async function showPage(k, id) {
     wrap('暂未开放', empty('该功能已关闭'))
     return
   }
+  if(['friends','friendAdmin'].includes(k)){
+    wrap(names[k],'<div id="friends36" class="stack"></div>',k==='friends'?'home':'admin')
+    return (await import('./friends.js')).panel($('#friends36'),k==='friendAdmin')
+  }
   if(Object.hasOwn(additions,k)||k==='share')return (await import('./portal.js')).route(k,id,wrap)
   if (k === 'desk') {
     desktop()

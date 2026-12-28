@@ -1000,3 +1000,40 @@ select.entry {
   #pulse354 .rule354 small {display:block}
 }
 @media(max-width:760px){#pulse354 .save354{bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* Link directory, attribution and import */
+.friendFoot36{width:min(1100px,92vw);margin:28px auto 12px;padding:20px 0;border-top:1px solid var(--line);font-size:14px;display:grid;gap:15px;line-height:1.55}
+.friendFoot36 a,.friend36{color:inherit;text-decoration:none}
+.grid36{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr));gap:16px}
+.friend36,.friendMetric36,.index36{display:grid;align-content:start;gap:12px;border-radius:19px;padding:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 3%,var(--bg));min-width:0;overflow:hidden;overflow-wrap:anywhere;line-height:1.45;font-size:16px}
+a.friend36:is(:hover,:focus-visible){border-color:var(--tint);background:color-mix(in srgb,var(--tint) 9%,var(--bg))}
+.line36{display:flex;align-items:center;gap:12px;min-width:0}
+.line36>span:nth-child(2){min-width:0;flex:1}
+.line36 small,.entry36 small,.req36 small,.friendMetric36 small,.index36 small,.import36 small{display:block;font-size:13px;line-height:1.6;opacity:.77;overflow-wrap:anywhere}
+.avatar36{position:relative;width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:color-mix(in srgb,var(--tint) 15%,var(--bg));font-weight:700;overflow:hidden}
+.avatar36 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--bg)}
+.friend36 p{font-size:14px;line-height:1.7;margin:0;opacity:.85}
+.tiny36{font-size:14px;padding:8px 13px 8px 9px;border-radius:30px;max-width:100%}
+.tiny36 .line36{gap:8px}.tiny36 .avatar36{width:25px;height:25px;border-radius:50%}
+.banner36{margin:-18px -18px 4px;height:132px;background:linear-gradient(125deg,color-mix(in srgb,var(--tint) 35%,var(--bg)),var(--panel2))}
+.banner36 img{width:100%;height:100%;object-fit:cover}
+.entry36,.req36{display:grid;gap:14px;align-items:center;overflow-wrap:anywhere;border-top:1px solid var(--line);padding:16px 0}
+.entry36>div:first-child{display:grid;gap:6px;min-width:0}
+#friends36 .entry36 .friend36{padding:4px 0;border:none;background:none}
+#friends36 summary{cursor:pointer;font-weight:600}
+#friends36 details form{margin-top:20px}
+.trend36{height:52px;display:flex;align-items:flex-end;gap:3px}
+.trend36 i{flex:1;background:var(--accent);border-radius:4px}
+.origin36,.import36{padding:18px;border-radius:17px;background:color-mix(in srgb,var(--accent) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--accent) 27%,var(--line));display:flex;flex-wrap:wrap;align-items:center;gap:9px 14px;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.origin36{margin:12px 0;justify-content:space-between}
+.origin36 a,.index36 a{color:color-mix(in srgb,var(--accent) 66%,var(--fg));font-weight:650}
+.import36{display:grid;grid-template-columns:minmax(0,1fr)}
+.import36>strong{font-size:20px;letter-spacing:-.02em}
+.import36 .primary{white-space:nowrap}
+#paper36[hidden],button[data-do=paste][hidden]{display:none!important}
+#paper36 textarea[name=body]{min-height:260px;line-height:1.8}
+.sheetbody form:has(.import36) :is(label,input,textarea,.stack),.sheetbody form:has(#peek36) :is(label,input,textarea),#friends36 :is(.stack,.box,.field,form,details,.entry36,.flow),#friends36{min-width:0;max-width:100%}
+.index36{gap:5px;font-size:15px;padding:15px}
+@media(min-width:860px){.entry36{grid-template-columns:minmax(0,1fr) auto}.index36{grid-template-columns:1fr 1fr 1.5fr;align-items:center}}
+@media(max-width:540px){.import36{padding:13px}.import36 .spread{align-items:stretch;flex-direction:column}.entry36 .soft{font-size:14px;padding:8px 11px}#friends36 .flow{gap:7px}.origin36{padding:13px}.friendFoot36 .spread{font-size:14px}}
+

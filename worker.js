@@ -1,3 +1,4 @@
+import {friends,checkFriends} from './friends.js'
 import {pulse,denied,hook,tick} from './pulse.js'
 import {record as recordVisit} from './visits.js'
 import {conf} from './events.js'
@@ -688,6 +689,7 @@ async function route(req, env, ctx) {
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
+  if(path==='friend'||path.startsWith('friend/'))return friends({req,env,path,post,now,all,run,get,isAdmin,throttle,check,json,parse,clean,verify,inc,hash,ctx})
   if(path==='observe'&&post)return recordVisit({env,req,ctx,check,json,parse,hash,isAdmin,accounts,throttle})
   if(!post&&['webmaster/google','webmaster/bing'].includes(path))return landing()
   if(post&&path==='webmaster'){
@@ -742,6 +744,7 @@ async function route(req, env, ctx) {
         }
     const admin = await isAdmin(),
       ai = { ...aiDefaults, ...(await get('ai')).data }
+    if(!admin&&record.data?.friends)record.data.friends=record.data.friends.filter(x=>!x.hidden)
     return json({
       ...record,
       analytics:await conf(env).then(({track,askConsent,ignoreAdmin,raw,days,trail,fullMail})=>({askConsent:askConsent===true,track:track&&!(admin&&ignoreAdmin),raw,days,trail,fullMail})),
@@ -2405,6 +2408,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
     if(event.cron==="*/5 * * * *") return pump(env,protect)
+    ctx.waitUntil(checkFriends(env))
     ctx.waitUntil(maintenance(env,protect))
     ctx.waitUntil(notifySearch(env,protect))
     ctx.waitUntil(dailyReport(env,Date.now()))

@@ -1,4 +1,5 @@
 export const groups = {
+  友情链接:{friendApply:'新友链申请',friendDown:'连续两次无法读取',friendBack:'友链恢复',friendHide:'自动隐藏',friendChanged:'名称或图标变化',friendReciprocal:'回链状态变化'},
   访问与浏览: {
     first: '首次访问',
     visit: '新会话',

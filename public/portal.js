@@ -174,26 +174,8 @@ async function management(root,k){
  const [{site,used,traffic},tasks]=await Promise.all([dashboard('overview'),api('v3/tasks')]),c=merge(site.data)
  const cards={content:'内容',r2:'网盘',visits:'访问统计'}
  const draw=()=>{
- root.innerHTML=tabs(['studio','diagnose','preferences'])+'<div class="vgrid">'+Object.entries(cards).filter(([k])=>!c.hideCards?.includes(k)).map(([k,v])=>box('<small>'+v+'</small><h2>'+({content:c.items.length+' 项 · '+c.items.filter(x=>x.draft).length+' 草稿',r2:size(used)+' / 9 GB',visits:traffic.filter(x=>x.item.startsWith('visit:')).reduce((n,x)=>n+x.n,0)+' 次'}[k])+'</h2>')).join('')+'</div>'+box(form(field('全站维护提示 · 留空正常开放','maintenance',c.maintenance)+field('页脚文字','footerNote',c.footerNote)+'<section class="stack"><h3>友情链接</h3><div id="friends" class="stack"></div><button type="button" class="soft" id="addFriend">＋ 添加链接</button><small>保存后按列表顺序展示。隐藏仅影响页面显示，请勿填写私密地址。</small></section>'+field('品牌图标 URL','symbol',c.symbol)+row(Object.entries(cards).map(([k,v])=>`<label><input type=checkbox name="${k}" ${c.hideCards?.includes(k)?'':'checked'}> ${v}</label>`).join(''))+'<details><summary>导航显示</summary>'+row([...kinds,'studio','workshop','timeline','report'].map(k=>`<label><input type=checkbox name="show-${k}" ${on(k)?'checked':''}> ${names[k]}</label>`).join(''))+'</details><label><input type=checkbox name="daily" '+(tasks.data?.enabled?'checked':'')+'> 定时检查存储与临期文件</label>'+field('每日执行小时 · 北京时间该小时的第 17 分钟','hour',tasks.data?.hour??8,'number','required min=0 max=23')))
- const list=root.querySelector('#friends')
- function addFriend(v={}){
- const node=document.createElement('div')
- node.className='stack box'
- node.innerHTML=field('网站名称','friendName',v.name||'','text','required maxlength=48')+field('网址','friendUrl',v.url||'https://','url','required maxlength=500')+row('<label><input type="checkbox" '+(v.hidden?'checked':'')+'> 隐藏</label>'+['上移','下移','删除'].map(t=>'<button type="button" class="soft">'+t+'</button>').join(''))
- const [up,down,del]=node.querySelectorAll('button')
- up.onclick=()=>{if(node.previousElementSibling)list.insertBefore(node,node.previousElementSibling)}
- down.onclick=()=>{if(node.nextElementSibling)list.insertBefore(node.nextElementSibling,node)}
- del.onclick=()=>node.remove()
- list.append(node)
- }
- ;(c.friends||[]).forEach(addFriend)
- root.querySelector('#addFriend').onclick=()=>addFriend()
+ root.innerHTML=tabs(['studio','diagnose','preferences'])+'<div class="vgrid">'+Object.entries(cards).filter(([k])=>!c.hideCards?.includes(k)).map(([k,v])=>box('<small>'+v+'</small><h2>'+({content:c.items.length+' 项 · '+c.items.filter(x=>x.draft).length+' 草稿',r2:size(used)+' / 9 GB',visits:traffic.filter(x=>x.item.startsWith('visit:')).reduce((n,x)=>n+x.n,0)+' 次'}[k])+'</h2>')).join('')+'</div>'+box(form(field('全站维护提示 · 留空正常开放','maintenance',c.maintenance)+field('页脚文字','footerNote',c.footerNote)+link('friendAdmin','管理友情链接','soft')+field('品牌图标 URL','symbol',c.symbol)+row(Object.entries(cards).map(([k,v])=>`<label><input type=checkbox name="${k}" ${c.hideCards?.includes(k)?'':'checked'}> ${v}</label>`).join(''))+'<details><summary>导航显示</summary>'+row([...kinds,'studio','workshop','timeline','report'].map(k=>`<label><input type=checkbox name="show-${k}" ${on(k)?'checked':''}> ${names[k]}</label>`).join(''))+'</details><label><input type=checkbox name="daily" '+(tasks.data?.enabled?'checked':'')+'> 定时检查存储与临期文件</label>'+field('每日执行小时 · 北京时间该小时的第 17 分钟','hour',tasks.data?.hour??8,'number','required min=0 max=23')))
  submit(root,async d=>{
- c.friends=[...list.children].map(node=>{
- const [name,url,hidden]=node.querySelectorAll('input')
- if(!name.value.trim()||!/^https?:\/\//i.test(url.value))throw Error('请填写网站名称和 HTTP 或 HTTPS 网址')
- return {name:name.value.trim(),url:new URL(url.value).href,hidden:hidden.checked}
- })
  const keys=[...kinds,'studio','workshop','timeline','report']
  c.hidden=c.hidden.filter(k=>!keys.includes(k)).concat(keys.filter(k=>!d['show-'+k]))
  c.hideCards=Object.keys(cards).filter(k=>!d[k]);c.footerNote=d.footerNote;c.symbol=d.symbol;c.maintenance=d.maintenance
