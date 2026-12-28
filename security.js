@@ -51,6 +51,7 @@ export async function identity({
     cfg.enabled.filter((t) => !keyTypes.includes(t) || validHost)
   const summary = () => ({
     methods: methods(),
+    ownerMail: !!cfg.owner,
     preferred: cfg.preferred,
     recovery: !!cfg.codes.length,
     validHost,
@@ -60,7 +61,9 @@ export async function identity({
       ...summary(),
       admin: await isAdmin(),
       setup: !(await get('password')).data,
-      challenge:await accounts.publicConfig().then(c=>c.guard.admin?c.key:''),
+      challenge: await accounts
+        .publicConfig()
+        .then((c) => (c.guard.admin ? c.key : '')),
     })
   const audit = async (kind, ok, id = '') => {
     const agent = (req.headers.get('user-agent') || '').slice(0, 160)
@@ -134,6 +137,12 @@ export async function identity({
     return json({
       ...summary(),
       hours: cfg.hours,
+      owner: cfg.owner
+        ? {
+            account: cfg.owner.account,
+            email: await protect(env, cfg.owner.email, true),
+          }
+        : null,
       totp: !!cfg.secret,
       left: cfg.codes.length,
       keys: cfg.keys.map(({ name, kind, id, created, last, verified }) => ({
@@ -261,7 +270,23 @@ export async function identity({
       k.verified = true
     }
   }
+  const ownerEmail = () => protect(env, cfg.owner.email, true)
+  const normalize = (v) =>
+    String(v || '')
+      .normalize('NFKC')
+      .trim()
+      .toLowerCase()
+  const ownerScope = () => cfg.owner.id + ':' + session
   const second = async () => {
+    if (cfg.owner && d.securityMail) {
+      await accounts.adminMail(
+        await ownerEmail(),
+        'verify',
+        ownerScope(),
+        String(d.securityMail),
+      )
+      return
+    }
     if (d.recovery) {
       const digest = await hash(
         env.PEPPER + '|recovery|' + String(d.recovery).trim(),
@@ -289,7 +314,13 @@ export async function identity({
       check(methods().includes(kind) && keys.length)
       return challenges()
     }
-    await accounts.guard('admin',d)
+    const withMail = kind === 'password' && !!cfg.owner
+    if (!withMail || op === 'sendOwnerCode') await accounts.guard('admin', d)
+    check(
+      op === 'login' || (withMail && op === 'sendOwnerCode'),
+      '不支持此登录方式',
+      403,
+    )
     try {
       check(
         !d.code && (kind === 'recovery' || methods().includes(kind)),
@@ -300,7 +331,32 @@ export async function identity({
         await proof(false)
         await persist()
       } else {
-        await pass(d.password)
+        if (withMail) {
+          const to = await ownerEmail(),
+            name = normalize(d.account)
+          const credentials = (await get('password')).data
+          const correct =
+            credentials &&
+            typeof d.password === 'string' &&
+            d.password.length <= 128 &&
+            same(await password(d.password, credentials.salt), credentials.key)
+          check(
+            correct &&
+              name &&
+              [normalize(cfg.owner.account), normalize(to)].includes(name),
+            '账号或密码有误',
+            403,
+          )
+          const scope =
+            cfg.owner.id +
+            ':' +
+            url.hostname +
+            ':' +
+            (await hash(credentials.key))
+          if (op === 'sendOwnerCode')
+            return accounts.adminMail(to, 'login', scope)
+          await accounts.adminMail(to, 'login', scope, String(d.mailOTP || ''))
+        } else await pass(d.password)
         if (kind === 'totp') {
           await otp(cfg.secret, d.otp)
           await persist()
@@ -347,7 +403,80 @@ export async function identity({
   }
   await throttle('stepup', 10, 600000)
   await pass(d.password || d.old)
-  const required = !cfg.enabled.includes('password')
+  const required = !cfg.enabled.includes('password') || !!cfg.owner
+  if (adminOp && op === 'securityCode') {
+    check(cfg.owner, '请先绑定管理员邮箱')
+    return accounts.adminMail(await ownerEmail(), 'verify', ownerScope())
+  }
+  if (adminOp && op === 'startOwner') {
+    const account = String(d.account || '')
+      .normalize('NFKC')
+      .trim()
+    check(
+      /^[\p{L}\p{N}_.-]{2,32}$/u.test(account),
+      '管理员账号请使用 2–32 位汉字、字母、数字或 _ . -',
+    )
+    const email = normalize(d.email)
+    if (required) {
+      await second()
+      await persist()
+    }
+    const ticket = uuid()
+    const result = await accounts.adminMail(
+      email,
+      'bind',
+      session + ':' + ticket,
+    )
+    await run(
+      'INSERT INTO config(id,data) VALUES(?,?)',
+      'enroll:' + ticket,
+      JSON.stringify({
+        session,
+        expiry: now + 300000,
+        account,
+        email: await protect(env, email),
+        rev: record.rev + (required ? 1 : 0),
+      }),
+    )
+    return json({ ticket, delay: 60 })
+  }
+  if (adminOp && op === 'finishOwner') {
+    const key = 'enroll:' + String(d.ticket || '')
+    const v = (await get(key)).data
+    check(
+      v?.email &&
+        v.session === session &&
+        v.expiry > now &&
+        v.rev === record.rev,
+      '绑定请求已失效，请重新发送',
+      403,
+    )
+    await accounts.adminMail(
+      await protect(env, v.email, true),
+      'bind',
+      session + ':' + d.ticket,
+      String(d.bindOTP || ''),
+    )
+    check(
+      (await run('DELETE FROM config WHERE id=?', key)).meta.changes,
+      '绑定已过期',
+      403,
+    )
+    cfg.owner = { id: uuid(), account: v.account, email: v.email }
+    if (!cfg.enabled.includes('password')) cfg.enabled.push('password')
+    cfg.preferred = 'password'
+    let codes
+    if (!cfg.codes.length) {
+      codes = Array.from({ length: 10 }, () =>
+        uuid().replaceAll('-', '').slice(0, 20),
+      )
+      cfg.codes = await Promise.all(
+        codes.map((c) => hash(env.PEPPER + '|recovery|' + c)),
+      )
+    }
+    await persist(true)
+    return json({ ok: true, codes })
+  }
   if (required && !(adminOp && ['finishKey', 'finishOTP'].includes(op)))
     await second()
   if (path === 'admin/password') {
@@ -396,7 +525,7 @@ export async function identity({
     )
     const data = row && JSON.parse(row.data)
     check(
-      data &&
+      data?.secret &&
         data.session === session &&
         data.expiry > now &&
         data.rev === record.rev,
@@ -421,7 +550,10 @@ export async function identity({
       if (d.id === 'others' || (await hash(s.hash)) === d.id)
         await run('DELETE FROM sessions WHERE hash=?', s.hash)
   } else if (op === 'remove') {
-    if (d.id === 'totp') {
+    if (d.id === 'ownerMail') {
+      check(cfg.owner && cfg.enabled.includes('password'), '请先启用账号登录')
+      delete cfg.owner
+    } else if (d.id === 'totp') {
       delete cfg.secret
       delete cfg.last
     } else cfg.keys = cfg.keys.filter((k) => k.id !== d.id)

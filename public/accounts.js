@@ -157,7 +157,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
             .map((k) =>
               b('tab:' + k, authTitle[k], k === mode ? 'primary' : 'soft'),
             )
-            .join(''),
+            .join('') + '<a href="#admin" class="soft adminAccess">管理员登录</a>',
         )) +
     (sent
       ? '<small>邮件服务已受理验证码。请检查收件箱与垃圾邮件。</small>'
@@ -178,8 +178,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
       ? row(
           (o.mail ? b('tab:reset', '邮箱找回') : '') +
             b('tab:recovery', '恢复码找回') +
-            link('home', '继续浏览', 'soft') +
-            '<a href="#admin" class="soft adminAccess">管理员登录</a>',
+            link('home', '继续浏览', 'soft'),
         ) +
         (!o.mail
           ? '<small>邮箱服务尚未配置。' +

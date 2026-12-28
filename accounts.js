@@ -1,5 +1,5 @@
-import {fire,conf} from './events.js'
-import {mirror} from './watch.js'
+import { fire, conf } from './events.js'
+import { mirror } from './watch.js'
 import { center } from './bulletin.js'
 import { memberTools } from './account-tools.js'
 import { channel, sendMail, mailValid, templates } from './mail.js'
@@ -133,9 +133,21 @@ export function accountService(x) {
     )
     check(r.meta.changes, '信息已变动，请刷新后重试', 409)
   }
-  const track = async (kind, uid = '') =>{
-    const k=({'登录':'signin','注册':'signup','密码找回':'reset','注销':'deleteUser'})[kind]||(/人机/.test(kind)?'challenge':/管理/.test(kind)?'manage':/邮箱|mail|bind/.test(kind)?'bind':/配置/.test(kind)?'security':'profile')
-    fire(ctx,env,k,kind)
+  const track = async (kind, uid = '') => {
+    const k =
+      { 登录: 'signin', 注册: 'signup', 密码找回: 'reset', 注销: 'deleteUser' }[
+        kind
+      ] ||
+      (/人机/.test(kind)
+        ? 'challenge'
+        : /管理/.test(kind)
+          ? 'manage'
+          : /邮箱|mail|bind/.test(kind)
+            ? 'bind'
+            : /配置/.test(kind)
+              ? 'security'
+              : 'profile')
+    fire(ctx, env, k, kind)
     return put('event33:' + now + ':' + uuid(), { kind, uid, at: now })
   }
   const current = () => userSession(x)
@@ -367,7 +379,7 @@ export function accountService(x) {
       accountKey(u.uid),
     )
     await track('登录', u.uid)
-    if(!seen)fire(ctx,env,'device','新设备登录')
+    if (!seen) fire(ctx, env, 'device', '新设备登录')
     if (!seen && !recovery && c.alerts && u.email)
       ctx.waitUntil(sendMail(x, c, u.email, 'login').catch(() => {}))
     return json({ ok: true, recovery }, 200, sessionCookie(raw, seconds))
@@ -532,7 +544,7 @@ export function accountService(x) {
         409,
       )
     await track('配置 · ' + d.part)
-    ctx.waitUntil(conf(env).then(v=>mirror(env,v)))
+    ctx.waitUntil(conf(env).then((v) => mirror(env, v)))
     return json({ ok: true })
   }
   async function admin(action, c) {
@@ -865,5 +877,61 @@ export function accountService(x) {
     await track('个人设置 · ' + action, uid)
     return json({ ok: true })
   }
-  return { route, guard, publicConfig, current }
+  async function adminMail(to, purpose, scope, verifyCode = null) {
+    const target = email(to)
+    check(mailValid(target), '请填写有效的管理员邮箱')
+    const tag = 'owner-' + purpose + '-' + (await hash(scope))
+    if (verifyCode !== null) return consume(target, tag, verifyCode)
+    const c = await config()
+    check(c.primary, '请先配置邮件服务', 503)
+    const key = await otpKey(target, tag)
+    const cooldown = 'ownerMail:' + purpose + ':' + (await hash(target))
+    const lock = await one(
+      'INSERT INTO limits VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET expiry=excluded.expiry WHERE expiry<=? RETURNING expiry',
+      cooldown,
+      now + 60000,
+      now,
+    )
+    check(lock, '请在 60 秒后重新发送', 429)
+    const nonce = uuid()
+    let code = ''
+    while (code.length < 6) {
+      const n = crypto.getRandomValues(new Uint8Array(1))[0]
+      if (n < 250) code += n % 10
+    }
+    await put(key, {
+      nonce,
+      proof: await digest(key, nonce, code),
+      tries: 0,
+      expires: now + 300000,
+    })
+    const action = {
+      login: '登录管理后台',
+      bind: '绑定管理员邮箱',
+      verify: '确认安全设置',
+    }[purpose]
+    try {
+      await sendMail(x, { ...c, minutes: 5 }, target, 'signin', code, {
+        title: '管理员验证 · ' + action,
+        body:
+          '你正在' +
+          action +
+          '，验证码为 {{code}}，5 分钟内有效。请勿转发。如非本人操作，请立即检查管理员账号。',
+      })
+    } catch (err) {
+      await run(
+        "DELETE FROM config WHERE id=? AND json_extract(data,'$.nonce')=?",
+        key,
+        nonce,
+      )
+      await run(
+        'DELETE FROM limits WHERE id=? AND expiry=?',
+        cooldown,
+        now + 60000,
+      )
+      check(false, '邮件未发出，请检查发信服务', 502)
+    }
+    return json({ ok: true, delay: 60 })
+  }
+  return { route, guard, publicConfig, current, adminMail }
 }

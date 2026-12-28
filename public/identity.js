@@ -57,7 +57,10 @@ export function loginOptions(auth) {
       labels[k],
     ]),
   )
-  if (Object.keys(options).length === 1 && options.password) return
+  if (auth.ownerMail && options.password)
+    options.password = '账号 + 密码 + 邮箱验证码'
+  if (Object.keys(options).length === 1 && options.password && !auth.ownerMail)
+    return
   f.insertAdjacentHTML(
     'afterbegin',
     select('登录方式', 'kind', auth.preferred, options),
@@ -74,8 +77,71 @@ export function loginOptions(auth) {
       field('一次性恢复码', 'recovery', '', 'password', 'autocomplete="off"') +
       '<small class="muted" id="keyHelp"></small>',
   )
+  if (auth.ownerMail && options.password) {
+    p.closest('label').insertAdjacentHTML(
+      'beforebegin',
+      field(
+        '管理员账号或邮箱',
+        'account',
+        '',
+        'text',
+        'required maxlength=254 autocomplete=username autocapitalize=none',
+      ),
+    )
+    p.closest('label').insertAdjacentHTML(
+      'afterend',
+      '<div id="ownerLogin" class="stack">' +
+        field(
+          '邮箱验证码',
+          'mailOTP',
+          '',
+          'text',
+          'required pattern="[0-9]{6}" maxlength=6 inputmode=numeric autocomplete=one-time-code',
+        ) +
+        '<button type="button" class="soft" id="sendOwner">发送验证码</button><small role="status">验证码仅发送到已验证的管理员邮箱，5 分钟内有效。</small></div>',
+    )
+    const btn = $('#sendOwner', f),
+      status = $('#ownerLogin small', f)
+    btn.onclick = async () => {
+      if (!f.elements.account.reportValidity() || !p.reportValidity()) return
+      btn.disabled = true
+      const turn = $('.turn', f)
+      try {
+        const data = Object.fromEntries(new FormData(f))
+        await api('login', {
+          kind: 'password',
+          op: 'sendOwnerCode',
+          account: data.account,
+          password: data.password,
+          token: data['cf-turnstile-response'],
+        })
+        status.textContent = '验证码已提交发送，请检查管理员邮箱。'
+        f.elements.mailOTP.focus()
+        let left = 60
+        btn.textContent = left + ' 秒后可重发'
+        const timer = setInterval(() => {
+          if (--left <= 0 || !btn.isConnected) {
+            clearInterval(timer)
+            btn.disabled = false
+            btn.textContent = '重新发送'
+          } else btn.textContent = left + ' 秒后可重发'
+        }, 1000)
+      } catch (e) {
+        status.textContent = e.message
+        btn.disabled = false
+      } finally {
+        if (turn && window.turnstile) window.turnstile.reset(turn)
+      }
+    }
+  }
   const update = () => {
     const k = f.elements.kind.value
+    if (f.elements.account) {
+      const hidden = k !== 'password'
+      f.elements.account.closest('label').hidden = f.elements.account.disabled =
+        hidden
+      $('#ownerLogin', f).hidden = f.elements.mailOTP.disabled = hidden
+    }
     for (const e of [p, f.elements.otp, f.elements.recovery]) {
       const use =
         e === p
@@ -117,6 +183,7 @@ let confirmation
 export function proofFields() {
   return {
     confirm: confirmation,
+    securityMail: $('#securityBox [name=securityMail]')?.value,
     otp: $('#securityBox [name=otp]')?.value,
     recovery: $('#securityBox [name=recovery]')?.value,
   }
@@ -131,9 +198,11 @@ export async function securityCenter() {
   const ready = (k) =>
     k === 'password' ||
     (k === 'totp' ? s.totp : s.keys.some((x) => x.kind === k && x.verified))
-  const strict = !s.methods.includes('password')
+  const strict = !!s.owner || !s.methods.includes('password')
+  const label = (k) =>
+    k === 'password' && s.owner ? '账号 + 密码 + 邮箱验证码' : labels[k]
   const extra = strict
-    ? '<p>使用恢复码登录后的 5 分钟内可凭密码执行一次操作，建议先重新生成恢复码。其他情况修改设置或密码时还需第二次验证，可填入动态码、恢复码或验证一把已启用的密钥。</p>' +
+    ? '<p>使用恢复码登录后的 5 分钟内可凭密码执行一次操作，建议先重新生成恢复码。修改设置或密码请使用已启用的二次验证方式。</p>' +
       (s.methods.includes('totp')
         ? field(
             '当前动态码',
@@ -142,6 +211,15 @@ export async function securityCenter() {
             'text',
             'inputmode="numeric" autocomplete="one-time-code"',
           )
+        : '') +
+      (s.owner
+        ? field(
+            '安全操作验证码',
+            'securityMail',
+            '',
+            'text',
+            'inputmode=numeric autocomplete=one-time-code maxlength=6',
+          ) + button('securityCode', '向当前管理员邮箱发送安全操作码')
         : '') +
       field('备用恢复码', 'recovery', '', 'password', 'autocomplete="off"') +
       s.methods
@@ -159,6 +237,31 @@ export async function securityCenter() {
       'autocomplete="current-password"',
     ) +
     extra +
+    '<details class="box" id="ownerConfig"' +
+    (s.owner ? '' : ' open') +
+    '><summary>管理员账号与邮箱 · ' +
+    (s.owner ? '已绑定' : '待绑定') +
+    '</summary><div class="stack"><p>验证新邮箱后，密码登录必须同时提供账号或邮箱和验证码。其他受信登录方式保留。首次启用请离线保存恢复码。</p>' +
+    field(
+      '管理员账号',
+      'ownerAccount',
+      s.owner?.account || '',
+      'text',
+      'maxlength=32 autocomplete=off',
+    ) +
+    field(
+      '管理员邮箱',
+      'ownerEmail',
+      s.owner?.email || '',
+      'email',
+      'maxlength=254 autocomplete=off',
+    ) +
+    button('startOwner', '发送绑定验证码') +
+    '<div id="ownerVerify"></div>' +
+    (s.owner
+      ? button('remove', '解除邮箱验证，恢复密码登录', 'ownerMail')
+      : '') +
+    '</div></details>' +
     '<div class="flow">' +
     types
       .map(
@@ -169,7 +272,7 @@ export async function securityCenter() {
           (s.methods.includes(k) ? 'checked ' : '') +
           (!ready(k) ? 'disabled' : '') +
           '>' +
-          labels[k] +
+          label(k) +
           '</label>',
       )
       .join('') +
@@ -178,7 +281,7 @@ export async function securityCenter() {
       '默认登录方式',
       'preferred',
       s.preferred,
-      Object.fromEntries(types.filter(ready).map((k) => [k, labels[k]])),
+      Object.fromEntries(types.filter(ready).map((k) => [k, label(k)])),
     ) +
     select(
       '会话有效时间',
@@ -265,7 +368,7 @@ export async function securityCenter() {
       .join('') +
     '</details></div>'
   const val = (n) => $('[name=' + n + ']', root)?.value
-  let ticket
+  let ticket, ownerTicket
   root.onclick = async (e) => {
     const b = e.target.closest('[data-sec]')
     if (!b || b.disabled) return
@@ -295,6 +398,38 @@ export async function securityCenter() {
         password: val('password'),
         ...proofFields(),
       }
+      if (op === 'securityCode') {
+        await call(body)
+        toast('已向当前管理员邮箱发送安全操作码')
+        return
+      }
+      if (op === 'startOwner') {
+        const account = val('ownerAccount').trim(),
+          email = val('ownerEmail').trim()
+        if (!account || !email) throw Error('请填写账号和邮箱')
+        const result = await call({ ...body, account, email })
+        ownerTicket = result.ticket
+        $('#ownerVerify', root).innerHTML =
+          '<p>请查看 ' +
+          esc(email) +
+          '，验证码有效期 5 分钟。</p>' +
+          field(
+            '绑定验证码',
+            'bindOTP',
+            '',
+            'text',
+            'inputmode=numeric maxlength=6 autocomplete=one-time-code',
+          ) +
+          button('finishOwner', '确认绑定并启用')
+        for (const k of ['ownerEmail', 'ownerAccount'])
+          $('[name=' + k + ']', root).oninput = () => {
+            ownerTicket = null
+            $('#ownerVerify', root).innerHTML = ''
+          }
+        return
+      }
+      if (op === 'finishOwner')
+        Object.assign(body, { ticket: ownerTicket, bindOTP: val('bindOTP') })
       if (op === 'prove') {
         const result = await call({
           ...body,
