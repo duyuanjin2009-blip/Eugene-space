@@ -213,7 +213,7 @@ const { chromium } = require('playwright'),
     await v.getByText('本地测试回答').waitFor()
     ok(
       'streamed answer cites current project',
-      (await v.locator('.transcript a[href^="#item"]').count()) > 0,
+      (await v.locator('.transcript a[href^="/projects/"],.transcript a[href^="#item/"]').count()) > 0,
     )
     await v.fill('.composer textarea', '255 转成十六进制')
     await v.click('.composer button')

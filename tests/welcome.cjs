@@ -99,14 +99,14 @@ const base = 'http://localhost:8888/'
     }
     console.log('PASS magazine light, dark and black preview')
     assert.equal(
-      await f.innerText('#wSample .w-links a[target] span:first-of-type'),
+      await f.locator('#wSample .w-links a[target] span:first-of-type').innerText(),
       'GitHub',
     )
     await f.locator('[name=frontInk]').selectOption('ocean')
     await f.locator('[name=mail]').fill('hello@example.org')
     await f.locator('[name=gitText]').fill('代码主页')
     await f.locator('[name=emailMode]').selectOption('full')
-    assert.match(await f.innerText('#wSample .w-links'), /hello@example.org/)
+    assert.match(await f.locator('#wSample .w-links').innerText(), /hello@example.org/)
     await f.locator('[name=emailMode]').selectOption('hide')
     assert.equal(await f.locator('#wSample .w-links a').count(), 1)
     await f.locator('[name=emailMode]').selectOption('icon')

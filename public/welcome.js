@@ -72,6 +72,16 @@ function contact(w, key, value) {
   const target = git ? 'target="_blank" rel="noopener noreferrer"' : ''
   return `<a class="${mode === 'icon' ? 'w-icon' : mode === 'full' ? 'w-full' : ''}" href="${esc(git ? value : 'mailto:' + value)}" ${target} aria-label="${esc(label)}" title="${esc(name)}">${icon(git ? 'github' : 'contact')}${mode === 'icon' ? '' : `<span>${esc(label)}</span><span aria-hidden="true">→</span>`}</a>`
 }
+const opened37=Date.parse('2026-12-24T00:37:13Z')
+const since37=w=>Number.isFinite(+w.startAt)&&+w.startAt>0?+w.startAt:opened37
+function clock37(w){
+ const s=Math.max(0,Math.floor((Date.now()+(S.clockOffset||0)-since37(w))/1000))
+ return [Math.floor(s/86400),... [3600,60,1].map(n=>String(Math.floor(s/n)%(n===3600?24:60)).padStart(2,'0'))]
+}
+function counter37(w){
+ const [day,h,m,s]=clock37(w)
+ return w.counter===false?'':`<div class="elapsed37" role="timer" aria-live="off" title="起始时间 · ${new Date(since37(w)).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}（北京时间）" translate="no"><i></i><span>建站至今</span><b>${day}</b><span>天</span><em></em><b>${h}</b><u>:</u><b>${m}</b><u>:</u><b>${s}</b></div>`
+}
 function welcomeHTML(c, preview = false) {
   const w = c.welcome || {},
     theme = ['day', 'night', 'black', 'auto'].includes(w.theme)
@@ -90,6 +100,7 @@ function welcomeHTML(c, preview = false) {
   const width = w.size === 'small' ? 54 : w.size === 'large' ? 81 : 68
   return `<section class="welcome w-${theme} size-${width}" aria-label="${esc(c.name)} 的首页封面" ${preview ? 'inert' : 'id="welcome"'}>
  <div class="w-center">
+ ${counter37(w)}
  <div class="w-logo">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><div hidden>${mark}</div>` : mark}</div>
  ${c.status ? `<p class="w-status"><i aria-hidden="true">★</i><span>${esc(c.status)}</span></p>` : ''}
  ${/^\+?[0-9 ()-]{6,25}$/.test(phone)?`<a class="w-phone" href="tel:${phone.replace(/[^0-9+]/g,'')}" translate="no"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3h4l2 5-3 3q2 4 6 6l3-3 5 2v4q0 2-3 2Q4 20 2 6q0-3 2-3Z"/></svg>${esc(phone)}</a>`:''}
@@ -192,6 +203,13 @@ export function showWelcome(initial) {
   const root = $('#welcome'),
     jump = $('.w-down', root)
   fallback(root)
+  const digits=root.querySelectorAll('.elapsed37 b')
+  function update(){
+    if(document.hidden||!digits.length)return
+    clock37(S.c.welcome||{}).forEach((v,i)=>{if(digits[i].textContent!==String(v))digits[i].textContent=v})
+  }
+  const timer=digits.length?setInterval(update,1000):0
+  document.addEventListener('visibilitychange',update)
   let stop
   const start = () => {
     if (root.isConnected && scrollY < root.offsetHeight)
@@ -226,6 +244,8 @@ export function showWelcome(initial) {
   addEventListener('scroll', check, { passive: true })
   addEventListener('resize', check)
   clear = () => {
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange',update)
     removeEventListener('scroll', check)
     removeEventListener('resize', check)
     window.removeEventListener('esIntroEnd', begin)
@@ -242,6 +262,8 @@ export function removeWelcome() {
 
 export function welcomeSettings(d) {
   return {
+    counter:d.frontCounter!=='off',
+    startAt:Date.parse((d.startAt37||'')+'+08:00')||opened37,
     enabled: d.frontEnabled !== 'off',
     theme: d.frontTheme,
     gitMode: d.gitMode,
@@ -278,6 +300,8 @@ export function welcomeFields(c) {
         black: '深色 · 纯黑',
       }),
     ) +
+    pair(select('建站计时','frontCounter',w.counter===false?'off':'on',{on:'在 Logo 上方显示',off:'隐藏'}),
+      field('起始时间 · 北京时间','startAt37',new Date(since37(w)+28800000).toISOString().slice(0,19),'datetime-local','step=1'))+
     pair(
       select('Logo 样式', 'frontInk', w.ink || 'prism', {
         prism: '彩色手写 · Eugene Du.',

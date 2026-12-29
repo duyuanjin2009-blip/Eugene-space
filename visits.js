@@ -194,6 +194,7 @@ export async function record({
   ).first()
   const member = (await accounts.current()).user
   const info = {
+    load: d.path==='home'?Math.max(0,Math.min(120000,Math.round(+d.load||0))):0,
     ...client(req),
     permission: d.consent === 'default' ? '默认允许' : '主动同意',
     user: member ? trim(member.nick || member.name) : '',

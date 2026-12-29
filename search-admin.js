@@ -69,7 +69,7 @@ const status = async (fn) => {
     }
   }
 }
-export async function notifySearch(env, protect, force = false) {
+export async function notifySearch(env, protect, force = false, only = '') {
   const c = await read(env, 'seo35'),
     site = await read(env, 'site'),
     old = await read(env, 'seo35:last')
@@ -83,13 +83,21 @@ export async function notifySearch(env, protect, force = false) {
           .reduce((n, v) => (Math.imul(31, n) + v.charCodeAt(0)) | 0, 0),
       ]),
   )
-  const changed = [
-    ...new Set([...Object.keys(current), ...Object.keys(old.hashes || {})]),
-  ].filter((k) => force || current[k] !== old.hashes?.[k])
-  if (!changed.length) return old
-  const urls = changed.map((k) => origin + k),
-    report = { at: Date.now(), n: urls.length, hashes: current }
-  if (c.key)
+  const oauth = await connections(env,c)
+  const enabled={indexNow:!!c.key,bing:oauth.bing.connected,google:!!(c.token||c.refresh||oauth.google.connected),baidu:!!c.baiduToken}
+  const prior=old.accepted||{}, accepted={}, delta={}
+  const providers=Object.keys(enabled)
+  for(const k of providers){
+    if(!enabled[k])continue
+    const previous=prior[k]||(!old.accepted&&old[k]&&!old[k]?.error?old.hashes:null)||{}
+    accepted[k]={...previous}
+    delta[k]=[...new Set([...Object.keys(current),...Object.keys(previous)])].filter(path=>
+      (!only||path===only)&&(force||current[path]!==previous[path])&&(k!=='baidu'||Object.hasOwn(current,path)))
+  }
+  const changed=[...new Set(Object.values(delta).flat())]
+  if(!changed.length)return old
+  const report={at:Date.now(),n:changed.length,accepted,log:old.log||[]}
+  if(delta.indexNow?.length)
     report.indexNow = await status(async () => {
       const r = await request('https://api.indexnow.org/indexnow', {
         method: 'POST',
@@ -98,13 +106,12 @@ export async function notifySearch(env, protect, force = false) {
           host: new URL(origin).hostname,
           key: c.key,
           keyLocation: origin + '/' + c.key + '.txt',
-          urlList: urls,
+          urlList: delta.indexNow.map(path=>origin+path),
         }),
       })
       return r.status || '已受理'
     })
-  const oauth = await connections(env, c)
-  if (oauth.bing.connected)
+  if (delta.bing?.length)
     report.bing = await status(async () => {
       const token = await bearer(env, c, 'bing', protect)
       await request(bingAPI + 'SubmitFeed', {
@@ -120,7 +127,7 @@ export async function notifySearch(env, protect, force = false) {
       })
       return '已提交站点地图'
     })
-  if (c.token || c.refresh || oauth.google.connected)
+  if (delta.google?.length)
     report.google = await status(async () => {
       const g = await googleAPI(env, c, protect)
       await g(
@@ -133,7 +140,7 @@ export async function notifySearch(env, protect, force = false) {
       )
       return '已提交站点地图'
     })
-  const active = changed.filter((k) => Object.hasOwn(current, k))
+  const active = delta.baidu || []
   if (c.baiduToken && active.length)
     report.baidu = await status(async () => {
       const v = await request(
@@ -147,14 +154,19 @@ export async function notifySearch(env, protect, force = false) {
           body: active.map((k) => origin + k).join('\n'),
         },
       )
-      return v.success != null ? '受理 ' + v.success : '未确认'
+      return v.success === active.length ? '受理 ' + v.success : {error:'受理 '+(v.success||0)+' / '+active.length+'，请检查网址与配额'}
     })
-  if (
-    [report.indexNow, report.google, report.bing, report.baidu].some(
-      (v) => v?.error,
-    )
-  )
-    report.hashes = old.hashes || {}
+  for(const k of providers){
+    if(!report[k])continue
+    if(!report[k].error){
+      for(const path of delta[k]){
+        if(Object.hasOwn(current,path))accepted[k][path]=current[path]
+        else delete accepted[k][path]
+      }
+    }
+    report.log.unshift({at:report.at,k,n:delta[k].length,path:only,result:report[k].error||String(report[k]),failed:!!report[k].error})
+  }
+  report.log=report.log.slice(0,64)
   await put(env, 'seo35:last', report)
   await signal(env,'seo','站点提交 · '+['indexNow','google','bing','baidu'].filter(k=>report[k]).map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
   return report
@@ -186,6 +198,7 @@ async function links(env, site, list) {
   const urls = [
     ...new Set([
       ...(site.friends || []).filter((v) => !v.hidden).map((v) => v.url),
+      ...(site.items||[]).filter(v=>!v.draft&&/^https:\/\//.test(v.cover)).map(v=>v.cover),
       ...list.flatMap((p) => p.body.match(/https?:\/\/[^\s<>"'）)\]]+/g) || []),
     ]),
   ]
@@ -319,6 +332,7 @@ export async function searchAdmin({
     for (const k of fields) settings[k] = !!c[k]
     const last = await read(env, 'seo35:last')
     delete last.hashes
+    delete last.accepted
     return json({
       settings,
       oauth: await connections(env, c),
@@ -336,7 +350,13 @@ export async function searchAdmin({
     })
   }
   const d = await parse(req, 32000)
-  if (d.op === 'submit') return json(await notifySearch(env, protect, true))
+  if(d.op==='submit'){
+    if(d.path)check(list.some(p=>p.index&&p.path===d.path),'请先允许此页面被收录')
+    const oauth = await connections(env,c)
+    check(c.key||c.token||c.refresh||c.baiduToken||oauth.bing.connected||oauth.google.connected,'请先配置至少一个提交平台')
+    const report=await notifySearch(env,protect,true,d.path||'')
+    return json({at:report.at,n:report.n})
+  }
   if (d.op === 'links') return json(await links(env, site, list))
   if (d.op === 'inspect') {
     const g = await googleAPI(env, c, protect).catch(() => null)

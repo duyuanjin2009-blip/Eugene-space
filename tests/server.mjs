@@ -161,7 +161,7 @@ const server = createServer(async (req, res) => {
       res.end(Buffer.from(await r.arrayBuffer()))
       return
     }
-    if (u.pathname.startsWith('/api/')) {
+    if (u.pathname.startsWith('/api/') || (/^\/[a-z]+(\/[^./]+)?$/.test(u.pathname) && !fs.existsSync('public'+u.pathname))) {
       const mod = await import(
         '../worker.js?' + fs.statSync('worker.js').mtimeMs
       )
@@ -201,6 +201,7 @@ const server = createServer(async (req, res) => {
       'Content-Type',
       {
         js: 'text/javascript',
+        woff2:'font/woff2',png:'image/png',webmanifest:'application/manifest+json',
         html: 'text/html',
         css: 'text/css',
         svg: 'image/svg+xml',

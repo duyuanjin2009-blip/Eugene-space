@@ -203,7 +203,7 @@ function overview() {
           headline('当前首页') +
             `<p>电脑端　${layouts[S.c.desktop]}<br>手机端　${layouts[S.c.mobile]}</p>` +
             group(
-              link('layout','首页编辑器 · Beta','soft') + link('admin/appearance', '切换模板', 'primary') +
+              link('layout','首页布局与毛玻璃','soft') + link('admin/appearance', '切换模板', 'primary') +
                 link('admin/content', '发布中心', 'soft'),
             ),
         ),
@@ -951,6 +951,7 @@ export async function admin(k = 'overview') {
     )
     const first = $('.console > .stack')
     if (first) {
+      ;(await import('./desk37.js')).desk(first,c,nav,dash)
       const section = document.createElement('section')
       section.className = 'box stack'
       section.innerHTML =

@@ -15,7 +15,7 @@ export function sourceInfo(input) {
       'zhihu.com': '知乎',
       'juejin.cn': '掘金',
       'csdn.net': 'CSDN',
-      'cnblogs.com': '博客园',
+      '51cto.com':'51CTO', 'cnblogs.com': '博客园',
       'jianshu.com': '简书',
       'segmentfault.com': '思否',
       'medium.com': 'Medium',

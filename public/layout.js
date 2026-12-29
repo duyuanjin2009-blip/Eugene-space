@@ -91,7 +91,9 @@ export const quickDefaults = [
   'mine',
   'preferences',
 ]
+import { groups,upgrade,floor,mountRail } from './floors.js'
 export const titles = {
+  ...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[0]])),
   quick: '常用功能',
   intro: '模板主视觉',
   links: '模板原有快捷栏',
@@ -194,7 +196,7 @@ export function arrange(mode) {
   if (version === 'original' && !S.preview) return
   if (S.preview && S.c.homeVersion === 'original' && !S.previewDesign) return
   const side = phone.matches ? 'mobile' : 'desktop'
-  const d = S.previewDesign || S.c.homeDesign?.[side] || baseDesign()
+  const d = upgrade(S.previewDesign || S.c.homeDesign?.[side] || baseDesign())
   const host = mode === 'B2' ? $('.workspace', app) : app
   const top = $(
     mode === 'B2' ? '.bar2' : mode === 'M' ? '.mag-top-wrap' : '.top',
@@ -214,7 +216,7 @@ export function arrange(mode) {
   const edges = []
   for (const key of d.blocks) {
     const node =
-      items[key] ||
+      items[key] || (Object.hasOwn(groups,key) ? floor(key,d) : null) ||
       (key === 'quick'
         ? quick(d)
         : key === 'directory'
@@ -224,7 +226,7 @@ export function arrange(mode) {
             : key === 'note' && d.note
               ? section('homeIndex homeNote', esc(d.note))
               : null)
-    if (node && !edges.includes(node)) edges.push(node)
+    if(node&&!edges.includes(node)){node.dataset.block37=key;edges.push(node)}
   }
   if (!edges.length) return
   for (const el of Object.values(items)) el?.remove()
@@ -237,6 +239,8 @@ export function arrange(mode) {
       d.quick.length > 8)
   )
     app.classList.add('insideHero')
+  app.querySelector('.friendFoot36')?.remove()
   top.after(...edges)
+  mountRail(d,edges)
   app.classList.add('expandedHome')
 }

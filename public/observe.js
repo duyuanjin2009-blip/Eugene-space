@@ -95,6 +95,7 @@ function start() {
   v.ready = post({
     ...v,
     op: 'page',
+    load:route==='home'&&!location.hash?Math.round(performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0):0,
     lang: navigator.language,
     screen: screen.width + ' × ' + screen.height,
     viewport: innerWidth + ' × ' + innerHeight,

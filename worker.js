@@ -736,6 +736,11 @@ async function route(req, env, ctx) {
     const record = await get('site', q.has('lite'))
     if (record.data)
       record.data.items = record.data.items.filter(v=>visible(v,now))
+    if (q.has('lite') && record.data?.items?.length) {
+      const hits = new Map((await all("SELECT item,sum(n) n FROM stats WHERE day>=date('now','-29 days') AND (item LIKE 'game:%' OR item LIKE 'project:%' OR item LIKE 'tool:%') GROUP BY item")).map(v=>[v.item,v.n]))
+      for(const v of record.data.items) v.hits37=hits.get((v.type==='games'?'game:':'project:')+v.id)||0
+      record.data.toolHits37=Object.fromEntries([...hits].filter(([k])=>k.startsWith('tool:')).map(([k,n])=>[k.slice(5),n]))
+    }
     if (q.has('lite') && record.data)
       for (const a of record.data.items)
         if (a.github) {
@@ -747,6 +752,7 @@ async function route(req, env, ctx) {
     if(!admin&&record.data?.friends)record.data.friends=record.data.friends.filter(x=>!x.hidden)
     return json({
       ...record,
+      serverTime:Date.now(),
       analytics:await conf(env).then(({track,askConsent,ignoreAdmin,raw,days,trail,fullMail})=>({askConsent:askConsent===true,track:track&&!(admin&&ignoreAdmin),raw,days,trail,fullMail})),
       popups: ((await get('popups')).data || []).filter(
         (x) => x.state === 'live' && x.start <= now && (!x.end || x.end > now),
@@ -1886,6 +1892,24 @@ async function route(req, env, ctx) {
     let r2='暂无可校验文件'
     if(file)try{r2=await env.MEDIA.head(file.id)?'正常':'索引文件缺失';await inc('r2:head')}catch{r2='读取失败'}
     return json({metrics,queryMs,r2,r2Ms:Date.now()-start})
+  }
+  if(!post&&action==='summary37'){
+    const start=Date.now(),midnight=Math.floor((start+28800000)/86400000)*86400000-28800000
+    const [hits,online,requests,errors,timing]=await Promise.all([
+      one('SELECT count(*) pv,count(distinct visitor) uv FROM visits354 WHERE at>=?',midnight),
+      one('SELECT count(distinct visitor) n FROM visits354 WHERE last>=? AND closed=0',start-90000),
+      one("SELECT count(*) n FROM config WHERE id GLOB 'friendReq:*'"),
+      one("SELECT coalesce(sum(n),0) n FROM stats WHERE day>=date('now','-6 days') AND item LIKE 'fault:%'"),
+      one("SELECT count(*) pages,round(avg(json_extract(info,'$.load'))) avg FROM (SELECT info FROM visits354 WHERE json_extract(info,'$.load')>0 ORDER BY at DESC LIMIT 100)")
+    ])
+    return json({...hits,online:online.n,requests:requests.n,errors:errors.n,...timing,ms:Date.now()-start})
+  }
+  if(!post&&action==='year37'){
+    const y=q.get('year')
+    check(/^20[0-9]{2}$/.test(y),'年份无效')
+    const months=await all("SELECT substr(day,1,7) month,sum(n) n FROM stats WHERE day>=? AND day<=? AND item LIKE 'visit:%' GROUP BY 1 ORDER BY 1",y+'-01-01',y+'-12-31')
+    const top=await all("SELECT substr(item,instr(item,':')+1) id,sum(n) n FROM stats WHERE day>=? AND day<=? AND (item LIKE 'game:%' OR item LIKE 'project:%') GROUP BY item ORDER BY n DESC LIMIT 12",y+'-01-01',y+'-12-31')
+    return json({months,top})
   }
   if (!post && action === 'dashboard') {
     const scope = q.get('section'),

@@ -224,7 +224,7 @@ export async function inspect(input, article = false, images = false) {
       '.RichText.ztext',
       '.article-content',
       '#content_views',
-      '.postBody',
+      '#cnblogs_post_body', '.postBody', '.show-content', '.article-detail', '#article-content', '.article_details', '.article-detail-content',
       '.markdown-body',
       '[itemprop="articleBody"]',
       '.entry-content',

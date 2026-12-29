@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Eugene Space · 杜源锦",
+  "short_name": "Eugene",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d100f",
+  "theme_color": "#0d100f",
+  "icons": [
+    {"src":"/icon192.png","type":"image/png","sizes":"192x192"},
+    {"src":"/icon512.png","type":"image/png","sizes":"512x512"},
+    {"src":"/symbol.svg","type":"image/svg+xml","sizes":"any"}
+  ],
+  "shortcuts": [
+    {"name":"博客","url":"/blog"},{"name":"游戏","url":"/games"},{"name":"工具箱","url":"/tools"}
+  ]
+}

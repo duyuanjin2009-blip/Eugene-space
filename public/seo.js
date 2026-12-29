@@ -89,6 +89,9 @@ export async function panel(root, selected = '/') {
         ) +
         '</small>',
     ) +
+    details('接入指南与提交记录',
+      '<p>Google 和 Bing 请先在对应站长平台验证主域名，复制本页回调地址到应用，保存应用 ID 和密钥，再连接账号。百度请在站长平台取得普通收录 Token 并保存。保存后使用“提交公开页面”检查回执。</p><small>IndexNow 与百度按网址提交，Google 与已授权的 Bing 更新站点地图。提交或受理并不保证收录，实际索引请查看平台检查结果。</small>'+
+      ((last.log||[]).map(r=>'<div class="spread"><small>'+date(r.at)+' · '+esc(r.k)+' · '+esc(r.path||r.n+' 页')+'</small><strong>'+esc((r.failed?'失败 · ':'')+r.result)+'</strong></div>').join('')||'尚无历史记录'))+
     box(
       '<h2>站长账号授权</h2><small>首次接入请先在下方保存应用 ID 和密钥。连接后将自动匹配当前域名，每天同步近 30 天数据。</small>' +
         Object.entries(d.oauth)
@@ -298,7 +301,7 @@ export async function panel(root, selected = '/') {
         field('关键词', 'words', s.words) +
         field('图片替代文字', 'alt', p.alt) +
         row(
-          button('ai', 'AI 生成建议') +
+          button('single','重新提交此页') + button('ai', 'AI 生成建议') +
             button('apply', '应用建议') +
             button('undo', '撤销应用'),
         ) +
@@ -440,7 +443,7 @@ export async function panel(root, selected = '/') {
         return
       }
       if (
-        k === 'notify' &&
+        ['single','notify'].includes(k) &&
         !c.key &&
         !c.token &&
         !c.refresh &&
@@ -449,7 +452,7 @@ export async function panel(root, selected = '/') {
         !d.oauth.bing.connected
       )
         throw Error('请先启用 IndexNow 或填写平台授权')
-      await call({ op: k === 'notify' ? 'submit' : k })
+      await call({ op: ['single','notify'].includes(k) ? 'submit' : k, path:k==='single'?p.path:undefined })
       await panel(root, selected)
       toast('已更新')
     } catch (err) {

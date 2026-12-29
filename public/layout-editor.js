@@ -15,6 +15,8 @@ import {
 import { b, row, bind, dashboard, storeSite } from './portal.js'
 import { baseDesign, categories, titles, privateKeys } from './layout.js'
 
+import {upgrade,groups} from './floors.js'
+import {controls,applyOption} from './floor-editor.js'
 export async function editor(root) {
   const [{ site }, doc] = await Promise.all([
     dashboard('content'),
@@ -39,7 +41,7 @@ export async function editor(root) {
     ...new Set(categories.flatMap((g) => g[1]).concat(privateKeys)),
   ].filter((k) => !c.hidden.includes(k))
   const modes = { B1: '经典雪山', B2: '工作台', B3: '作品展厅', M: '独立杂志' }
-  root.innerHTML = `<div class="spread">${row('<b>首页编辑器 · Beta</b>' + link('admin/appearance', '外观设置', 'soft') + link('home', '查看首页', 'soft'))}${row(b('old', '切回原版') + b('live', '发布新版', 'primary'))}</div>
+  root.innerHTML = `<div class="spread">${row('<b>首页布局管理</b>' + link('admin/appearance', '外观设置', 'soft') + link('home', '查看首页', 'soft'))}${row(b('old', '切回原版') + b('live', '发布新版', 'primary'))}</div>
  <p class="muted" id="layoutHint" role="status">编辑只影响预览，发布时同时应用电脑和手机布局。当前站点使用${c.homeVersion === 'original' ? '原版' : '新版'}。</p>
  <div class="layoutLab">
   <div class="labOptions box stack">
@@ -59,10 +61,11 @@ export async function editor(root) {
     frame = $('#labPreview'),
     clip = $('.labClip')
   const notify = (t) => (hint.textContent = t)
-  const design = () => current[side]
+  let activeSection='journal',tablet=false
+  const design = () => current[side]=upgrade(current[side])
   const template = () => design().template || c[side]
   const display = () => {
-    const w = side === 'desktop' ? 1366 : 390
+    const w = tablet?820:side === 'desktop' ? 1366 : 390
     const scale = Math.min(1, clip.clientWidth / w)
     if (!scale) return
     frame.style.width = w + 'px'
@@ -70,7 +73,7 @@ export async function editor(root) {
     frame.style.transform = 'scale(' + scale + ')'
     frame.style.left = Math.max(0, (clip.clientWidth - w * scale) / 2) + 'px'
     $('#previewTitle', root).textContent =
-      (side === 'desktop' ? '电脑' : '手机') + ' · ' + w + ' px'
+      (tablet?'平板':side === 'desktop' ? '电脑' : '手机') + ' · ' + w + ' px'
     if (ready)
       frame.contentWindow.postMessage(
         { type: 'es-layout-preview', design: design(), mode: template() },
@@ -120,6 +123,7 @@ export async function editor(root) {
     }
   }
   const refresh = () => {
+    const openIds=[...panel.querySelectorAll('details[open][id]')].map(el=>el.id)
     const d = design(),
       mode = template(),
       options = { ...titles }
@@ -130,9 +134,9 @@ export async function editor(root) {
     }
     const blockIds = d.blocks.filter((k) => options[k])
     const move = (k, title, which) =>
-      `<div class="labItem" draggable="true" data-key="${k}" data-list="${which}"><span class="grab" aria-hidden="true">⠿</span><span>${esc(title)}</span>${['up', 'down', 'remove'].map((a, i) => `<button type="button" data-do="${a}:${k}" aria-label="${['上移', '下移', '移除'][i]}${esc(title)}">${['↑', '↓', '×'][i]}</button>`).join('')}</div>`
+      `<div class="labItem" draggable="true" data-key="${k}" data-list="${which}"><span class="grab" aria-hidden="true">⠿</span><span>${esc(title)}</span>${which==='blocks'?'<button type="button" data-do="first:'+k+'" title="置顶" aria-label="置顶'+esc(title)+'">⇈</button><button type="button" data-do="last:'+k+'" title="置底" aria-label="置底'+esc(title)+'">⇊</button>':''}${['up', 'down', 'remove'].map((a, i) => `<button type="button" data-do="${a}:${k}" aria-label="${['上移', '下移', '移除'][i]}${esc(title)}">${['↑', '↓', '×'][i]}</button>`).join('')}</div>`
     $('#labActions').innerHTML =
-      b('desktop', '电脑', side === 'desktop' ? 'primary' : 'soft') +
+      b('tablet','平板',tablet?'primary':'soft') + b('desktop', '电脑', !tablet&&side === 'desktop' ? 'primary' : 'soft') +
       b('mobile', '手机', side === 'mobile' ? 'primary' : 'soft') +
       b('undo', '撤销') +
       b('redo', '重做') +
@@ -146,7 +150,7 @@ export async function editor(root) {
         ...modes,
       }) +
       '<div><b>首页区块</b><small>　拖动排序，或点击 ↑ ↓</small></div><div class="labList">' +
-      blockIds.map((k) => move(k, options[k], 'blocks')).join('') +
+      blockIds.map((k) => move(k, d.floor?.[k]?.title||options[k], 'blocks')).join('') +
       '</div>' +
       (Object.keys(avail).length
         ? row(
@@ -183,6 +187,8 @@ export async function editor(root) {
           '<small>管理类入口仅管理员可见。</small></div></details>'
         : '')
     const details = $('details', panel)
+    panel.insertAdjacentHTML('beforeend',controls(d,side,c,activeSection))
+    for(const id of openIds){const el=document.getElementById(id);if(el)el.open=true}
     if (details)
       details.ontoggle = () => {
         if (details.isConnected) root.dataset.quick = details.open ? '1' : ''
@@ -288,6 +294,16 @@ export async function editor(root) {
   }
   panel.onchange = (e) => {
     const { name, value } = e.target
+    if(name==='section37'){activeSection=value;refresh();return}
+    if(/^(rail\.|detail\.|manual37|show37)/.test(name)){
+      const el=e.target
+      if(!el.checkValidity()){el.reportValidity();return}
+      if(name==='detail.bg'&&value&&!/^#[0-9a-f]{6}$/i.test(value)){toast('请输入六位色值，如 #18242f');return}
+      record();applyOption(design(),activeSection,el);saveDraft()
+      if(name==='detail.sort'||name==='show37'||name==='detail.title')refresh()
+      else display()
+      return
+    }
     if (['template', 'look'].includes(name))
       change(() => (design()[name] = value))
   }
@@ -312,8 +328,8 @@ export async function editor(root) {
     notify('云端方案已更新，访客首页未改变。')
   }
   bind(root, async (a, k, button) => {
-    if (a === 'desktop' || a === 'mobile') {
-      side = a
+    if (['desktop','mobile','tablet'].includes(a)) {
+      tablet=a==='tablet';side = tablet?'desktop':a
       refresh()
       return
     }
@@ -327,6 +343,7 @@ export async function editor(root) {
       }
       return
     }
+    if(a==='first'||a==='last')return reorder('blocks',k,a==='first'?0:design().blocks.length-1)
     if (['up', 'down', 'remove'].includes(a)) {
       const list = button.closest('.labItem').dataset.list
       if (list === 'quick') root.dataset.quick = '1'
@@ -391,7 +408,7 @@ export async function editor(root) {
           if (
             !d.blocks.some(
               (k) =>
-                ['intro', 'feed', 'newest', 'directory'].includes(k) ||
+                ['intro', 'feed', 'newest', 'directory',...Object.keys(groups)].includes(k) ||
                 (k === 'quick' &&
                   d.quick.some(
                     (v) => allowed.includes(v) && !privateKeys.includes(v),

@@ -79,7 +79,7 @@ export async function studio(root,workshop){
  root.innerHTML=`<div class="tabs3 flow mobile3">${b('tab:chat','对话')+b('tab:code','编辑')+b('tab:preview','预览')}</div>
  <div class="studio3" data-tab="${workshop?'code':'chat'}">
  <section class="box stack vbox conversation3">
- ${row(select('模式','mode',workshop?'code':'chat',modes)+select('生成目标','target','web',targets))}
+ ${row(select('模式','mode',workshop?'code':admin&&location.hash==='#studio/site'?'site':'chat',admin?{...modes,site:'站务 Agent'}:modes)+select('生成目标','target','web',targets))}
  ${row(b('new','新对话')+b('history','历史')+b('pin','置顶')+b('export','导出'))}
  <details><summary>模型、角色和记忆</summary><div class="stack">
  ${select('模型','model','',{'':'默认 · 自动回退',...Object.fromEntries((S.models||[]).map(x=>[x,x]))})}
@@ -160,7 +160,7 @@ export async function studio(root,workshop){
  }
  editor.onfocus=()=>{if(history.at(-1)?.files[index]?.[1]!==editor.value)snap()}
  const draw=()=>{
-  dialogue.innerHTML=chat.messages.map((m,i)=>`<article><small>${esc(m.role)}</small><div class=message3></div>${row(b('copy:'+i,'复制')+b('branch:'+i,'分支')+(m.role==='你'?b('edit:'+i,'编辑'):b('apply:'+i,'放入编辑器')+(admin?b('article:'+i,'发布为作品'):'')))}<div>${(m.refs||[]).map(r=>link(r.key,esc(r.title),'soft')).join('')}</div></article>`).join('')||'<div class="vempty"><small>EUGENE　/　STUDIO</small><h2>从一个想法开始</h2><p>选择 Agent 生成项目，在编辑器检查文件，预览后再决定是否发布。</p></div>'
+  dialogue.innerHTML=chat.messages.map((m,i)=>`<article><small>${esc(m.role)}</small><div class=message3></div>${row(b('copy:'+i,'复制')+b('branch:'+i,'分支')+(m.role==='你'?b('edit:'+i,'编辑'):b('apply:'+i,'放入编辑器')+(admin?b('article:'+i,'发布为作品')+b('post37:'+i,'转为博客草稿'):'')))}<div>${(m.refs||[]).map(r=>link(r.key,esc(r.title),'soft')).join('')}</div></article>`).join('')||'<div class="vempty"><small>EUGENE　/　STUDIO</small><h2>从一个想法开始</h2><p>选择 Agent 生成项目，在编辑器检查文件，预览后再决定是否发布。</p></div>'
   $$('.message3',root).forEach((e,i)=>markdown(e,chat.messages[i].text))
   dialogue.scrollTop=dialogue.scrollHeight
  }
@@ -221,7 +221,12 @@ export async function studio(root,workshop){
     chat.messages.push({role,text:result,refs:allRefs});draw();await keep()
     return result
    }
-   if(mode==='search'){
+   if(mode==='site'&&admin){
+    if(!confirm('将今日访问汇总、近七天异常数、首页加载均值和存储检查结果附加到本次 AI 请求中？'))throw Error('已取消站务分析')
+    const [summary,health]=await Promise.all([api('admin/summary37'),api('admin/health')])
+    const snapshot={今日访问:summary.pv,今日访客:summary.uv,在线:summary.online,待审友链:summary.requests,近七天异常:summary.errors,首页加载样本:summary.pages,平均毫秒:summary.avg,数据库毫秒:health.queryMs,存储抽查:health.r2}
+    await model('站务分析','根据这些汇总数据回答问题，分清实际观测与建议，说明优先级和如何验证。不可声称已执行操作。'+JSON.stringify(snapshot)+'\n'+base)
+   }else if(mode==='search'){
     const all=[...S.c.items.filter(x=>onSafe(x.type)).map(x=>({title:x.title,key:'item/'+x.id,body:x.body})),...(await api('files')).map(f=>({title:f.name,key:'files/'+f.id})),...(await api('web')).map(x=>({title:x.title,key:'web'}))]
     const refs=all.filter(x=>(x.title+' '+(x.body||'')).toLowerCase().includes(text.toLowerCase())).slice(0,20).map(({title,key})=>({title,key}))
     chat.messages.push({role:'站内检索',text:refs.length+' 条相关资料',refs});draw()
@@ -337,6 +342,14 @@ export async function studio(root,workshop){
     chat={...newChat(),title:chat.title+' · 分支',messages:chat.messages.slice(0,+i+(a==='branch'?1:0))};draw();await keep()
   }
   if(a==='copy')await copy(chat.messages[i].text)
+  if(a==='post37'&&admin){
+    const text=chat.messages[i].text
+    const heading=text.match(/^# +(.+)$/m)?.[1]
+    const id=crypto.randomUUID()
+    S.pending37={id,title:(heading||'').slice(0,120),body:heading?text.replace(/^# +.+\s*/, ''):text}
+    location.hash='publish/'+id
+    return
+  }
   if(a==='article')await article(chat.messages[i].text,val('target').value)
   if(a==='apply'){
     const text=chat.messages[i].text

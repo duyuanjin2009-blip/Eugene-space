@@ -140,7 +140,7 @@ const links = (refs) =>
     )
     .join('')
 function chat(root, query = '') {
-  const current = location.hash.slice(1) || 'home',
+  const current = location.hash.slice(1) || document.querySelector('meta[name=space-route]')?.content || 'home',
     scope =
       names[current] || S.c.items.find((a) => 'item/' + a.id === current)?.title
   const starter = [

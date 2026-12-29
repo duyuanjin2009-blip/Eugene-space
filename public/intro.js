@@ -18,7 +18,7 @@ function record(result){
 const setting=localStorage.introMode||'session',today=new Date().toDateString()
 const replay=sessionStorage.replay;delete sessionStorage.replay
 const front=window===parent&&location.pathname==="/"&&(!location.hash||/^#\/?home\/?$/.test(location.hash))
-const quick=!replay&&((front&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
+const quick=!replay&&(((front||location.pathname!=="/")&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
 if(front&&quick)launch.classList.add('frontWait')
 const speed=Number(localStorage.introSpeed)||1
 function exit(){

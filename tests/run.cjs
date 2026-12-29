@@ -34,7 +34,7 @@ server.on('exit', (code) => {
 })
 server.stdout.once('data', () => {
   try {
-    for (const script of process.argv.includes('--pace') ? ['pace'] : process.argv.includes('--welcome') ? ['welcome'] : process.argv.includes('--gallery') ? ['gallery'] : process.argv.includes('--layout') ? ['layout'] : process.argv.includes('--community') ? ['community'] : process.argv.includes('--v3') ? ['intro','v3'] : process.argv.includes('--release')
+    for (const script of process.argv.includes('--floors') ? ['floors'] : process.argv.includes('--pace') ? ['pace'] : process.argv.includes('--welcome') ? ['welcome'] : process.argv.includes('--gallery') ? ['gallery'] : process.argv.includes('--layout') ? ['layout'] : process.argv.includes('--community') ? ['community'] : process.argv.includes('--v3') ? ['intro','v3'] : process.argv.includes('--release')
       ? ['release']
       : process.env.UPGRADE_ONLY
         ? ['upgrade']

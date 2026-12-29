@@ -157,6 +157,9 @@ export async function read(a, node) {
       'afterbegin',
       b('resume', '继续上次阅读 · ' + Math.round(last * 100) + '%'),
     )
+  if(last>0.03&&last<0.99&&!location.hash.includes('comment')&&!location.search.includes('start')){
+    requestAnimationFrame(()=>{if(root.isConnected&&scrollY<10)scrollBy(0,content.getBoundingClientRect().top-90+last*Math.max(1,content.offsetHeight-innerHeight+140))})
+  }
   content.style.fontSize = (Number(localStorage.esFont) || 17) + 'px'
   content.style.lineHeight = localStorage.esLine || '1.85'
   addEventListener('scroll', track, { passive: true })
@@ -175,7 +178,7 @@ export async function read(a, node) {
         '<img src="' + esc(img.src) + '" style="max-width:100%">',
       )
   bind(root, async (act, i) => {
-    if (act === 'to') headings[i].scrollIntoView()
+    if (act === 'to'){toc.querySelector('details').open=false;headings[i].scrollIntoView()}
     if (act === 'resume')
       scrollBy(
         0,

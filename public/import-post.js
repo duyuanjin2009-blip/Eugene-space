@@ -5,7 +5,7 @@ export function importPost(apply) {
   modal(
     '转载文章',
     form(
-      '<div class="import36"><strong>从文章链接读取</strong><small>微信公众号 · 知乎 · 掘金 · 其他公开博客</small>' +
+      '<div class="import36"><strong>从文章链接读取</strong><small>微信公众号 · 知乎 · 掘金 · CSDN · 博客园 · 简书 · 51CTO</small>' +
         field(
           '原文链接',
           'url',
@@ -13,7 +13,7 @@ export function importPost(apply) {
           'url',
           'required maxlength="2048" placeholder="粘贴 https://…"',
         ) +
-        '<div class="spread"><label><input type="checkbox" name="images"> 保留原站图片链接</label>' +
+        '<div class="spread"><label><input type="checkbox" name="images"> 保留原站图片链接</label><label><input type=checkbox name=cache> 将获授权的图片存入公开 R2（每张最多 1 MB）</label>' +
         b('extract', '一键读取', 'primary') +
         '</div><small aria-live="polite" id="hint36">仅读取公开内容。外链图片可能失效，建议用媒体库替换。</small></div>' +
         '<div class="stack" id="paper36" hidden>' +
@@ -73,7 +73,7 @@ export function importPost(apply) {
       const a = await api('friend', {
         op: 'article',
         url,
-        images: el.images.checked,
+        images: el.images.checked||el.cache.checked,
       })
       if (!f.isConnected) return
       el.url.value = a.url
@@ -93,6 +93,20 @@ export function importPost(apply) {
     const s = source()
     if (!s || !d.title.trim() || !d.body.trim())
       throw Error('请补全原文链接、标题和正文')
+    if(el.cache.checked){
+      const urls=[...new Set([...d.body.matchAll(/!\[[^\]\n]*\]\((https?:\/\/[^)\s]+)\)/g)].map(m=>m[1]))]
+      let count=0
+      for(const url of urls.slice(0,20)){
+        hint.textContent='正在转存图片 '+(count+1)+' / '+urls.length
+        try{
+          const {path}=await api('friend',{op:'image',url})
+          d.body=d.body.replaceAll(']('+url+')',']('+path+')')
+          count++
+        }catch{}
+      }
+      el.body.value=d.body
+      if(count<urls.length&&!confirm('已转存 '+count+' / '+urls.length+' 张，未成功的图片将保留原链接。继续导入？'))return
+    }
     if (
       await apply({
         sourceUrl: s.url,

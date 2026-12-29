@@ -531,8 +531,10 @@ function magazine() {
     </div>
   </footer>`
 }
+import {clearRail} from './floors.js'
 import {arrange} from './layout.js'
 export function home(mode) {
+  clearRail()
   S.setSkin(mode)
   if (mode === 'M') {
     app.className = 'home magazine M'

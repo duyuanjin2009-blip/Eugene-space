@@ -455,3 +455,25 @@ body[data-skin=magazine] #app .mag-top .mag-actions{justify-content:space-around
 @media (max-width:339px) {
   #app.expandedHome .homeQuick {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@font-face{font-family:NunitoClock;src:url('/nunito.woff2') format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:MaruClock;src:url('/rounded.woff2') format('woff2');font-weight:700;font-display:swap}
+.elapsed37{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border-radius:100px;background:color-mix(in srgb,var(--soft) 77%,transparent);border:1px solid color-mix(in srgb,var(--type) 10%,transparent);padding:10px 20px;box-shadow:0 4px 24px #050f1008,inset 0 1px #ffffff0a;color:var(--hint);font:700 14px/1.2 MaruClock,ui-rounded,"PingFang SC",sans-serif;letter-spacing:.025em}
+.elapsed37 i{width:7px;height:7px;background:var(--mint);border-radius:50%;margin-right:5px;box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 14%,transparent)}
+.elapsed37 em{height:14px;border-left:1px solid color-mix(in srgb,var(--type) 20%,transparent);margin-inline:6px}
+.elapsed37 b,.elapsed37 u{font:800 18px/1.1 NunitoClock,ui-rounded,sans-serif;letter-spacing:.01em;color:var(--type);font-variant-numeric:tabular-nums}
+.elapsed37 b:not(:first-of-type){width:1.26em;text-align:center}
+.elapsed37 u{text-decoration:none;opacity:.45;margin-inline:-4px}
+@media(max-width:760px){.elapsed37{font-size:13px;gap:5px;padding:9px 15px;margin-bottom:20px}.elapsed37 b,.elapsed37 u{font-size:16px}.elapsed37 u{margin-inline:-2px}.elapsed37 em{margin-inline:4px}}
+@media(max-height:650px){.elapsed37{margin-bottom:8px;padding:6px 14px}.welcome .w-center{padding-top:0}.welcome .w-logo{margin-block:15px 30px}}
+@media(max-height:480px){.welcome .w-logo{margin-block:6px 10px}.elapsed37{font-size:12px;margin-bottom:0}.elapsed37 b,.elapsed37 u{font-size:14px}}
+#wSample .elapsed37{font-size:12px;margin:0;padding:6px 12px;gap:4px}
+#wSample .elapsed37 b,#wSample .elapsed37 u{font-size:15px}
+#wSample .elapsed37 u{margin:0}
+/* Keep the signature's first stroke clear on narrow covers. */
+@media (max-width: 760px) {
+  body.onCover .rail37:not(.open37) {
+    left: max(4px, env(safe-area-inset-left));
+  }
+  body.onCover .rail37:not(.open37) i {max-width: 9px}
+  body.onCover .rail37:not(.open37) [aria-current] i {max-width: 13px}
+}

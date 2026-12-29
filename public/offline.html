@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>离线工具 · Eugene Space</title>
+<style>
+body{font:16px/1.7 system-ui,sans-serif;background:#0d100f;color:#edf4f1;padding:6vw;max-width:620px;margin:auto}img{width:64px}small{color:#76e8bd}
+textarea,button,a{font:inherit;color:inherit;border:1px solid #ffffff26;border-radius:14px;padding:12px;background:#16201d}textarea{width:100%;box-sizing:border-box;display:block;margin:18px auto}button,a{display:inline-block;text-decoration:none;margin:4px 0;cursor:pointer}canvas{max-width:100%;margin:16px auto}p{color:#b7c9bf}a{color:#101815;background:#85eabf}
+</style><img alt="Eugene" src="/symbol.svg"><h1>离线工具箱</h1><p>网络暂时不可用。下面的工具可以在本机运行，输入内容不会上传。</p>
+<textarea aria-label="输入文字" placeholder="输入文字或网址" rows="6"></textarea><small>0 字</small><br>
+<button id="dedup">逐行去重</button> <button id="sort">按行排序</button> <button id="make">生成二维码</button> <a href="/">重新连接</a>
+<div><canvas hidden></canvas></div><script type="module">
+import qr from '/qr.js'
+const field=document.querySelector('textarea'),canvas=document.querySelector('canvas')
+const count=()=>{canvas.hidden=true;document.querySelector('small').textContent=Array.from(field.value).length+' 字'}
+field.oninput=count
+document.querySelector('#dedup').onclick=()=>{field.value=[...new Set(field.value.split('\n'))].join('\n');count()}
+document.querySelector('#sort').onclick=()=>{field.value=field.value.split('\n').sort((a,b)=>a.localeCompare(b,'zh')).join('\n');count()}
+document.querySelector('#make').onclick=()=>{if(!field.value)return;try{qr(canvas,field.value);canvas.hidden=false}catch{document.querySelector('small').textContent='请缩短输入内容'}}
+</script></html>

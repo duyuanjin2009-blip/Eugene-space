@@ -1,3 +1,4 @@
+import {clearRail} from './floors.js'
 import {observe} from './observe.js'
 import {showWelcome,removeWelcome} from './welcome.js'
 import {kitName} from './tool-list.js'
@@ -167,6 +168,7 @@ import {remember,enhance} from './navigation.js'
 async function render() {
   if (!S.c) return // boot renders the latest hash once site data is ready
   const firstPage=!S.page
+  clearRail()
   remember()
   removeWelcome()
   if (sheet.open) sheet.close()
@@ -240,6 +242,7 @@ async function boot() {
       { signal: AbortSignal.timeout(9000) },
     )
     if (first) sessionStorage.visited = '1'
+    S.clockOffset=data.serverTime?data.serverTime-Date.now():0
     S.popups = data.popups
     S.ai = data.ai
     S.models=data.models||[]
@@ -287,8 +290,12 @@ async function share(href = location.href, title = S.c.name) {
   )
   const qr = (await import('./qr.js')).default
   qr($('.qr-result'), href)
+  const preview=shareCard(true)
+  preview.style.cssText='width:min(100%,280px);display:block;margin:auto;border-radius:16px'
+  $('.qr-result').hidden=true
+  $('.qr-result').after(preview)
 }
-function shareCard() {
+function shareCard(preview=false) {
   const c = document.createElement('canvas')
   c.width = 900
   c.height = 1200
@@ -305,6 +312,7 @@ function shareCard() {
   ctx.font = '32px sans-serif'
   ctx.fillText('扫码访问 · ' + location.host, 450, 1100, 800)
   const a = document.createElement('a')
+  if(preview)return c
   a.href = c.toDataURL()
   a.download = 'Eugene-Space.png'
   a.click()
@@ -396,7 +404,7 @@ async function click(el) {
     case 'share':
       await share(
         location.href,
-        find(location.hash.split('/')[1])?.title || S.c.name,
+        find((location.hash||document.querySelector('meta[name=space-route]')?.content||'').split('/')[1])?.title || S.c.name,
       )
       break
     case 'sharefile': {
@@ -626,3 +634,6 @@ boot()
   .finally(() => {
     window.readyIntro?.()
   })
+if('serviceWorker' in navigator && !embedded && location.protocol==='https:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>countFault('asset')),{once:true})
+}

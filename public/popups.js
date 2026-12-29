@@ -8,7 +8,7 @@ import {
   field,
   select,
   fileUrl,
-  toast,
+  toast,icon,
 } from './ui.js'
 import { upload, transfers } from './importer.js'
 const styles = {
@@ -64,7 +64,7 @@ function content(x) {
     : ''
   return (
     (x.style === 'poster' ? img : '') +
-    '<div class="popCopy"><small>' +
+    '<div class="popCopy"><small>'+icon(({important:'star',event:'event',update:'updates',maintenance:'tools'})[x.type]||'notice') +
     types[x.type] +
     '</small><h2>' +
     esc(x.title) +
@@ -75,6 +75,16 @@ function content(x) {
     '</div></div>'
   )
 }
+
+function noticeMarkup(x,preview=false){
+ const main=safe(x.href)
+ return '<div class="popScroll37">'+content(x)+'</div>'+
+ '<div class="popActions"><div class="confirm37"><button type="button" class="popAck37 '+(main?'soft':'primary')+'">'+esc(x.close||'我知道了')+'</button>'+
+ (main?'<a class="primary" rel="noopener" '+(preview?'':'href="'+esc(main)+'"')+'>'+esc(x.label||'查看详情')+icon('arrow')+'</a>':'')+'</div></div>'
+}
+function wireNotice(box,x){
+ import('./rich.js').then(m=>m.markdown($('.popText',box),x.body))
+}
 function display(x, done) {
   const box = document.createElement('aside'),
     modal = ['center', 'poster'].includes(x.style)
@@ -83,28 +93,25 @@ function display(x, done) {
     '<section class="newsCard" role="dialog" aria-label="' +
     esc(x.title) +
     '">' +
-    content(x) +
-    '<div class="popActions"><select aria-label="提醒频率"><option value="">按原频率提醒</option><option value="session">本次会话不再显示</option><option value="day">今天不再显示</option><option value="never">不再提醒</option></select>' +
-    (safe(x.href)
-      ? '<a class="primary" rel="noopener" href="' +
-        esc(safe(x.href)) +
-        '">' +
-        esc(x.label || '查看详情') +
-        '</a>'
-      : '') +
-    '<button type="button" class="soft"></button></div></section>'
+    noticeMarkup(x)+'</section>'
+  const previous=document.activeElement
   document.body.append(box)
-  import('./rich.js').then(m=>m.markdown($('.popText',box),x.body))
+  const card=$('.newsCard',box)
+  card.dataset.tone=x.type
+  card.tabIndex=-1
+  if(modal)card.setAttribute('aria-modal','true')
+  wireNotice(box,x)
   event(x, 'view')
   let wait = ['important','maintenance'].includes(x.type)?Number(x.delay)||0:0
-  const btn = $('button', box),
+  const btn = $('.popAck37', box),
     tick = () => {
       btn.disabled = wait > 0
+      close.disabled=wait>0
       btn.textContent =
         wait > 0 ? '请阅读 ' + wait + ' 秒' : x.close || '我知道了'
     }
   const close=document.createElement('button')
-  close.className='popExit';close.type='button';close.textContent='×';close.ariaLabel='关闭公告'
+  close.className='popExit';close.type='button';close.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';close.ariaLabel='关闭公告'
   if(x.dismiss||!wait)$('.newsCard',box).append(close)
   close.onclick=()=>{if(!wait)exit('close')}
   if(x.image)$('img',box)?.addEventListener('click',e=>e.target.classList.toggle('zoomNews'))
@@ -122,11 +129,19 @@ function display(x, done) {
     removeEventListener('keydown', key)
     box.remove()
     if (k) event(x, k)
-    done($('select', box).value)
+    if(modal&&previous?.isConnected)previous.focus({preventScroll:true})
+    done()
   }
   const nav = () => exit('close'),
     key = (e) => {
-      if (e.key === 'Escape' && !wait) nav()
+      if(e.key==='Escape'&&!wait&&x.dismiss)nav()
+      if(e.key==='Tab'&&modal){
+        const items=$$('button:not(:disabled),a[href],summary,input:checked',box).filter(n=>n.getClientRects().length)
+        if(!items.length)return
+        if(!box.contains(document.activeElement)||document.activeElement===(e.shiftKey?items[0]:items.at(-1))){
+          e.preventDefault();(e.shiftKey?items.at(-1):items[0]).focus()
+        }
+      }
     }
   addEventListener('hashchange', nav)
   addEventListener('keydown', key)
@@ -138,7 +153,7 @@ function display(x, done) {
     )
       nav()
   }
-  if (modal) btn.focus({ preventScroll: true })
+  if (modal) (wait?card:btn).focus({ preventScroll: true })
 }
 const visited = new Set()
 let busy = false
@@ -173,20 +188,17 @@ export function announcements(list) {
       )
         continue
       try {
-        if (['never', day].includes(localStorage[key]) || sessionStorage[key])
+        if (((x.frequency||'once')==='once'&&localStorage[key]==='never')||(x.frequency==='day'&&localStorage[key]===day)||(x.frequency==='session'&&sessionStorage[key]))
           continue
       } catch {}
       visited.add(key)
       busy = true
-      localStorage['newsRead:'+x.id]=x.revision
-      display(x, (choice) => {
+      try{localStorage['newsRead:'+x.id]=x.revision}catch{}
+      display(x, () => {
         try {
-          if(choice==='session')sessionStorage[key]='1'
-          else if (choice === 'never' || (!choice && x.frequency === 'once'))
-            localStorage[key] = 'never'
-          else if (choice === 'day' || x.frequency === 'day')
-            localStorage[key] = day
-          else if (x.frequency === 'session') sessionStorage[key] = '1'
+          if ((x.frequency||'once')==='once')localStorage[key]='never'
+          else if (x.frequency==='day')localStorage[key]=day
+          else if (x.frequency==='session')sessionStorage[key]='1'
         } catch {}
         busy = false
         if(list.length>1)toast('更多通知可在「公告」中查看')
@@ -326,7 +338,7 @@ export async function popupAdmin() {
       select('展示范围', 'page', x.page, pages) +
       field('指定页面 · 例如 item/编号', 'route', x.route) +
       select('设备', 'device', x.device, audience) +
-      select('频率', 'frequency', x.frequency, frequencies) +
+      '<fieldset class="frequency37"><legend>通知频率</legend>'+Object.entries(frequencies).map(([k,v])=>'<label><input type="radio" name="frequency" value="'+k+'" '+((x.frequency||'once')===k?'checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>' +
       field('开始时间（空为立即）', 'start', local(x.start), 'datetime-local') +
       field('结束时间（空为长期）', 'end', local(x.end), 'datetime-local') +
       field(
@@ -385,12 +397,9 @@ export async function popupAdmin() {
         '<div class="newsCard ' +
         v.style +
         '">' +
-        content({ ...v, image: url || v.image }) +
-        '<div class="popActions">' +
-        (v.href ? '<span class="primary">' + esc(v.label) + '</span>' : '') +
-        '<span class="soft">' +
-        esc(v.close) +
-        '</span></div></div>'
+        noticeMarkup({ ...v, image: url || v.image },true) + '</div>'
+      $('.newsCard',mock).dataset.tone=v.type
+      wireNotice(mock,v)
     }
     f.oninput({ target: {} })
     f.onsubmit = async (e) => {

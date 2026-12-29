@@ -104,7 +104,7 @@ async function suite() {
         await p.screenshot({ path: 'tmp/' + k + width + '.png' })
     }
   }
-  const otp = () => sent.at(-1).html.match(/\b(\d{6})\b/)[1]
+  const otp = () => sent.at(-1).html.match(/>(\d{6})<\/div>/)[1]
   const cooldown = () => db.exec("DELETE FROM limits WHERE id GLOB 'cool33:*'")
   try {
     const a = await open(1280),

@@ -159,12 +159,12 @@ const errors = []
       'PASS sign-up, account menu, batch posting, guest view, image links, user and admin deletion',
     )
     await go(v, 'tools', '#toolFind')
-    const kits = v.locator('.toolGrid a[href^="#kits/"]')
+    const kits = v.locator('.toolGrid a[href^="/tools/"]')
     assert.equal(await kits.count(), 10)
     await v.fill('#toolFind', 'PDF')
-    await v.locator('.toolGrid a[href="#kits/pdf"]').click()
+    await v.locator('.toolGrid a[href="/tools/pdf"]').click()
     await v.waitForSelector('#kit4 form')
-    assert.match(v.url(), /#kits\/pdf$/)
+    assert.match(v.url(), /\/tools\/pdf$/)
     console.log('PASS mobile toolbox shortcuts, search and PDF form')
     assert.deepEqual(errors, [])
   } finally {
