@@ -5,6 +5,7 @@ const outdir='public/vendor'
 rmSync(outdir,{recursive:true,force:true})
 mkdirSync('tmp/entries',{recursive:true})
 const extras={
+ handtype:"export {Font,Glyph,Path} from 'opentype.js'",
  convertmd:"export {default as Turndown} from 'turndown';export {gfm} from 'turndown-plugin-gfm'",
  pinyin:"export {pinyin} from 'pinyin-pro'",
  pdfedit:"export {PDFDocument,degrees} from 'pdf-lib'",

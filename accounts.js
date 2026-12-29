@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import { fire, conf } from './events.js'
 import { mirror } from './watch.js'
 import { center } from './bulletin.js'
@@ -147,7 +148,7 @@ export function accountService(x) {
             : /配置/.test(kind)
               ? 'security'
               : 'profile')
-    fire(ctx, env, k, kind)
+    fire(ctx, env, k, cleanLabel(kind)+(uid?' · 用户 '+cleanLabel(uid).slice(0,8):'')+'\n'+noticeDetail(req,{ok:true,status:200},'account/'+k))
     return put('event33:' + now + ':' + uuid(), { kind, uid, at: now })
   }
   const current = () => userSession(x)
@@ -379,7 +380,7 @@ export function accountService(x) {
       accountKey(u.uid),
     )
     await track('登录', u.uid)
-    if (!seen) fire(ctx, env, 'device', '新设备登录')
+    if (!seen) fire(ctx, env, 'device', '新设备登录 · '+cleanLabel(u.nick)+' · '+cleanLabel(agent))
     if (!seen && !recovery && c.alerts && u.email)
       ctx.waitUntil(sendMail(x, c, u.email, 'login').catch(() => {}))
     return json({ ok: true, recovery }, 200, sessionCookie(raw, seconds))
@@ -933,5 +934,6 @@ export function accountService(x) {
     }
     return json({ ok: true, delay: 60 })
   }
-  return { route, guard, publicConfig, current, adminMail }
+  async function google(uid){const u=(await get(accountKey(uid))).data;check(u?.status==='active','账号不可用',403);return createSession(await config(),u,false)}
+  return { route, guard, publicConfig, current, adminMail, google }
 }

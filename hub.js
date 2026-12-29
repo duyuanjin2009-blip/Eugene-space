@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 // Capability links are stored outside the public site document.
 export async function services({req,env,path,post,q,now,one,all,run,get,isAdmin,throttle,check,json,parse,clean,uuid,visitor,verify,cap,safeTypes,inc,hash,enc}) {
  const [,op,key='',file='']=path.split('/'), admin=await isAdmin(), day=86400000
@@ -122,6 +123,7 @@ export async function services({req,env,path,post,q,now,one,all,run,get,isAdmin,
       if(charged){await env.MEDIA.delete(id);await run("UPDATE config SET data=json_set(data,'$.hits',json_extract(data,'$.hits')-1) WHERE id=?",'link:'+key)}
       throw e
     }
+    describe(req,fileInfo({name,folder:'收件箱/'+cleanLabel(v.title||'未命名'),bytes,access:'private'}))
     await Promise.all([inc('r2:put'),audit('收件',key,name)])
     return json({ok:true})
   }

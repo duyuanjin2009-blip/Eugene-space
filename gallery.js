@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 // Only public gallery derivatives are served here. Private files use a separate R2 prefix.
 const pattern = /^(\d{13}-[a-f0-9-]{36})\.(webp|jpg|png)$/
 const types = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }
@@ -170,5 +171,6 @@ export async function galleryRoute({
     throw err
   }
   await Promise.all([inc('r2:put'), inc('r2:put')])
+  describe(req,'上传人　'+cleanLabel(data.author)+'\n'+fileInfo({name:form.get('original')||large.name||id,bytes:large.size,mime:types[ext],folder:'公共图床',access:'public'}))
   return json({ ok: true, id })
 }

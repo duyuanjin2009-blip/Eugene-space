@@ -72,6 +72,7 @@ function contact(w, key, value) {
   const target = git ? 'target="_blank" rel="noopener noreferrer"' : ''
   return `<a class="${mode === 'icon' ? 'w-icon' : mode === 'full' ? 'w-full' : ''}" href="${esc(git ? value : 'mailto:' + value)}" ${target} aria-label="${esc(label)}" title="${esc(name)}">${icon(git ? 'github' : 'contact')}${mode === 'icon' ? '' : `<span>${esc(label)}</span><span aria-hidden="true">→</span>`}</a>`
 }
+import {personal} from './edition.js'
 const opened37=Date.parse('2026-12-24T00:37:13Z')
 const since37=w=>Number.isFinite(+w.startAt)&&+w.startAt>0?+w.startAt:opened37
 function clock37(w){
@@ -84,9 +85,7 @@ function counter37(w){
 }
 function welcomeHTML(c, preview = false) {
   const w = c.welcome || {},
-    theme = ['day', 'night', 'black', 'auto'].includes(w.theme)
-      ? w.theme
-      : 'auto'
+    theme = ['day','night','black'].includes(w.theme)?w.theme:document.body.classList.contains('black40')?'black':document.body.classList.contains('day')?'day':'night'
   const phone=(w.phone??'+44 7522 626063').trim()
   const git = safe(c.github),
     mail = (c.mail || '').trim()
@@ -203,6 +202,7 @@ export function showWelcome(initial) {
   const root = $('#welcome'),
     jump = $('.w-down', root)
   fallback(root)
+  const detach40=personal(root)
   const digits=root.querySelectorAll('.elapsed37 b')
   function update(){
     if(document.hidden||!digits.length)return
@@ -244,7 +244,7 @@ export function showWelcome(initial) {
   addEventListener('scroll', check, { passive: true })
   addEventListener('resize', check)
   clear = () => {
-    clearInterval(timer)
+    detach40();clearInterval(timer)
     document.removeEventListener('visibilitychange',update)
     removeEventListener('scroll', check)
     removeEventListener('resize', check)

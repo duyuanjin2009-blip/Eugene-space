@@ -51,7 +51,7 @@ export async function identity({
     cfg.enabled.filter((t) => !keyTypes.includes(t) || validHost)
   const summary = () => ({
     methods: methods(),
-    ownerMail: !!cfg.owner,
+    ownerMail: !!cfg.owner, quick: cfg.owner&&cfg.enabled.includes('password')?cfg.quick||'none':'none',
     preferred: cfg.preferred,
     recovery: !!cfg.codes.length,
     validHost,
@@ -168,7 +168,8 @@ export async function identity({
     op = d.op || 'login',
     kind = d.kind || 'password'
   const adminOp = path === 'admin/security'
-  check(['key', 'passkey', 'password', 'totp', 'recovery'].includes(kind))
+  const shortcut=login&&cfg.owner&&cfg.enabled.includes('password')&&['mailOnly','passOnly'].includes(kind)&&[kind,'both'].includes(cfg.quick)
+  check(shortcut||['key', 'passkey', 'password', 'totp', 'recovery'].includes(kind))
   const keys = cfg.keys.filter(
     (k) =>
       k.kind === kind &&
@@ -314,7 +315,7 @@ export async function identity({
       check(methods().includes(kind) && keys.length)
       return challenges()
     }
-    const withMail = kind === 'password' && !!cfg.owner
+    const withMail = (kind === 'password'||kind==='mailOnly') && !!cfg.owner
     if (!withMail || op === 'sendOwnerCode') await accounts.guard('admin', d)
     check(
       op === 'login' || (withMail && op === 'sendOwnerCode'),
@@ -323,7 +324,7 @@ export async function identity({
     )
     try {
       check(
-        !d.code && (kind === 'recovery' || methods().includes(kind)),
+        !d.code && (shortcut || kind === 'recovery' || methods().includes(kind)),
         '该登录方式未启用或已初始化',
         403,
       )
@@ -335,7 +336,7 @@ export async function identity({
           const to = await ownerEmail(),
             name = normalize(d.account)
           const credentials = (await get('password')).data
-          const correct =
+          const correct = kind==='mailOnly'||
             credentials &&
             typeof d.password === 'string' &&
             d.password.length <= 128 &&
@@ -462,7 +463,7 @@ export async function identity({
       '绑定已过期',
       403,
     )
-    cfg.owner = { id: uuid(), account: v.account, email: v.email }
+    cfg.quick='none';cfg.owner = { id: uuid(), account: v.account, email: v.email }
     if (!cfg.enabled.includes('password')) cfg.enabled.push('password')
     cfg.preferred = 'password'
     let codes
@@ -559,6 +560,7 @@ export async function identity({
     } else cfg.keys = cfg.keys.filter((k) => k.id !== d.id)
   } else if (op === 'policy') {
     check(Array.isArray(d.enabled) && [1, 3, 6, 12, 24].includes(+d.hours))
+    cfg.quick=cfg.owner&&['passOnly','mailOnly','both'].includes(d.quick)?d.quick:'none'
     cfg.enabled = d.enabled
     cfg.preferred = d.preferred
     cfg.hours = +d.hours

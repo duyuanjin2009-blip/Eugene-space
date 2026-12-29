@@ -37,6 +37,7 @@ import {
   blobDownload,
   merge,
 } from './ui.js'
+import {titles,skin,shell,page as page40} from './edition.js'
 import { home, chosen, play, slideshow } from './home.js'
 import {
   wrap,showPage,
@@ -101,8 +102,10 @@ function setSkin(mode) {
 S.setSkin = setSkin
 function apply() {
   const c = S.c
-  const theme = localStorage.esTheme || c.theme
-  const isDay = theme === 'day' || (theme === 'auto' && !night.matches)
+  skin()
+  const theme = localStorage.esTheme || c.edition?.dark || c.theme
+  const h=new Date().getHours()
+  const isDay = (theme==='cycle'&&h>=7&&h<19)||theme === 'day' || (theme === 'auto' && !night.matches)
   document.body.classList.toggle('day', isDay)
   setSkin(S.preview || S.page === 'home' ? chosen() : null)
   document.body.classList.toggle('motion', !!c.motion)
@@ -190,13 +193,23 @@ async function render() {
   if(location.hash||!document.querySelector('meta[name=space-route]'))document.title =
     (k === 'home' ? '' : ((k==='kits'&&kitName(id)) || names[k] || find(id)?.title || '页面') + ' · ') +
     S.c.brand
-  if (k === 'projects' || (k === 'item' && (!find(id)||find(id)?.type === 'projects'))) {
+  if (!S.gate&&(k === 'projects' || (k === 'item' && (!find(id)||find(id)?.type === 'projects')))) {
     const full = await api('site')
     if (S.page !== k) return
     S.c = merge(full.data)
   }
+  $('#entry40')?.remove()
+  if(S.gate&&!S.admin&&k!=='admin'){
+    const g=S.gate
+    app.className='inside'
+    app.innerHTML='<main class="container ready"><section class="box stack"><h1>'+esc(g.title)+'</h1><p class="copy">'+esc(g.text)+'</p><small>'+esc(g.end?'预计恢复 '+new Date(g.end).toLocaleString():'恢复时间待定')+'</small>'+link('admin','管理登录','soft')+'</section></main>'
+    S.page='home';showWelcome(true)
+    if(!sessionStorage['maint40'+g.stamp]){sessionStorage['maint40'+g.stamp]='1';modal(g.title,'<p class="copy">'+esc(g.text)+'</p>')}
+    return
+  }
   if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
-  if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
+  if(Object.hasOwn(titles,k))await page40(k,id,wrap)
+  else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     app.innerHTML='<main class="container ready"><div id="seo35" class="stack"></div></main>'
     await (await import('./seo.js')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
@@ -209,6 +222,8 @@ async function render() {
     if (S.page === k && $('.container')) $('.container').classList.add('ready')
   }
   if(k==='home'&&S.page===k)showWelcome(firstPage&&!panel)
+  if(S.page===k)shell(k)
+  if(S.page===k&&['admin','account','games','projects','files','gallery','studio','rooms','preferences','item','assistant','seo','backup','post','users','control','web','event','library','workshop','publish','posts','storage'].includes(k))await (await import('./bridges40.js')).enhance40(k,id)
   if(S.page===k){enhance(k,id);observe(S.analytics,k,id)}
   if(!location.hash&&k==='item'){
     const more=document.querySelector('meta[name=space-related]')?.content
@@ -243,7 +258,7 @@ async function boot() {
     )
     if (first) sessionStorage.visited = '1'
     S.clockOffset=data.serverTime?data.serverTime-Date.now():0
-    S.popups = data.popups
+    S.gate=data.gate; S.google=data.google; S.popups = data.popups
     S.ai = data.ai
     S.models=data.models||[]
     S.vision = data.vision
@@ -615,6 +630,13 @@ night.addEventListener('change', () => {
   if (S.page === 'home') home(chosen())
 })
 function reminder() {
+  if(S.c&&(localStorage.esTheme||S.c.edition?.dark||S.c.theme)==='cycle'){
+    const h=new Date().getHours()
+    if(document.body.classList.contains('day')!==(h>=7&&h<19)){
+      apply()
+      if(S.page==='home'&&!S.gate)home(chosen())
+    }
+  }
   const due = localStorage['guest-due']
   if (due && Date.parse(due) <= Date.now()) {
     delete localStorage['guest-due']

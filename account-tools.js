@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 // Per-member data is isolated from the owner's file library and public index.
 export async function memberTools(x, action, u, c, helpers) {
   const {
@@ -158,6 +159,7 @@ export async function memberTools(x, action, u, c, helpers) {
       httpMetadata: { contentType: 'application/octet-stream' },
     })
     try {
+      describe(req,'用户　'+cleanLabel(u.nick)+'\n'+fileInfo({name,folder:'个人文件',bytes:size,access:'private'}))
       await put(fileKey(id), { uid: u.uid, name, id, at: now, size })
     } catch (e) {
       await env.MEDIA.delete(key)
@@ -171,6 +173,7 @@ export async function memberTools(x, action, u, c, helpers) {
       key = fileKey(d.id)
     const r = await get(key)
     check(r.data?.uid === u.uid, '无权操作', 403)
+    describe(req,cleanLabel(u.nick)+' · '+cleanLabel(d.op)+'\n'+fileInfo({...r.data,bytes:r.data.size,folder:'个人文件'}))
     if (d.op === 'delete') {
       await env.MEDIA.delete(assetKey(u.uid, d.id))
       await run('DELETE FROM config WHERE id=?', key)

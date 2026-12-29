@@ -1,0 +1,591 @@
+import {
+  $,
+  $$,
+  S,
+  esc,
+  link,
+  safe,
+  names,
+  modal,
+  sheet,
+  copy,
+  toast,
+  on,
+  api,
+  merge,
+  fileUrl,
+  app,
+} from './ui.js'
+export const titles = {
+  atlas: '全站入口',
+  support: '赞赏支持',
+  recent: '网站动态',
+  forms: '表单中心',
+  respond: '填写表单',
+  memory: '纪念册',
+  albumview: '翻阅纪念册',
+  go40: '访问短链接',
+  rank: '游戏数据',
+  lab40: '管理与设计',
+  create40: '统一发布',
+  draw40: '手写工坊',
+  load40: '离线下载',
+  links40: '短链接管理',
+  events40: '事件记录',
+  auto40: 'AI 管家',
+  search40: '联网研究',
+  work40: 'AI 工作台',
+  media40: '图片与水印',
+  inbox40: '通知中心',
+  export40: '备份与恢复',
+  look40: '显示偏好',
+  bots40: 'AI 配置',
+  social40: '社交名片',
+  form40: '表单设计',
+  memo40: '制作纪念册',
+  games40: '项目下载',
+  channel40: '版本档案',
+  auth40: '快捷登录',
+}
+Object.assign(names, titles)
+export const stations = {
+  首页与个人: [
+    'home',
+    'about',
+    'recent',
+    'event',
+    'support',
+    'inbox40',
+    'atlas',
+  ],
+  内容与创作: [
+    'blog',
+    'works',
+    'moments',
+    'photos',
+    'updates',
+    'notice',
+    'roadmap',
+  ],
+  软件与工程: [
+    'projects',
+    'hardware',
+    'models',
+    'firmware',
+    'web',
+    'experiments',
+  ],
+  娱乐与活动: ['games', 'rank', 'music', 'cinema', 'memory', 'forms', 'event'],
+  资源与工具: [
+    'files',
+    'gallery',
+    'tools',
+    'kits',
+    'desk',
+    'links',
+    'diagnose',
+  ],
+  人工智能: ['work40', 'assistant', 'studio', 'workshop', 'search40'],
+  社区与账号: [
+    'rooms',
+    'messages',
+    'guest',
+    'friends',
+    'account',
+    'mine',
+    'look40',
+    'preferences',
+  ],
+}
+export const staff = {
+  工作台: ['admin', 'events40', 'recent'],
+  内容管理: [
+    'create40',
+    'publish',
+    'posts',
+    'library',
+    'admin/content',
+    'admin/games',
+    'admin/web',
+    'admin/projects',
+    'memo40',
+    'admin/event',
+    'admin/photos',
+    'admin/notice',
+    'admin/music',
+    'admin/links',
+    'admin/cinema',
+  ],
+  外观设计: [
+    'lab40',
+    'layout',
+    'admin/profile',
+    'social40',
+    'draw40',
+    'admin/appearance',
+  ],
+  'AI 中心': [
+    'work40',
+    'auto40',
+    'search40',
+    'bots40',
+    'admin/assistant',
+    'studio',
+    'workshop',
+    'clone',
+  ],
+  资源中心: [
+    'load40',
+    'media40',
+    'storage',
+    'admin/files',
+    'gallery',
+    'shares',
+    'games40',
+  ],
+  用户与社区: [
+    'users',
+    'auth40',
+    'admin/security',
+    'friendAdmin',
+    'admin/messages',
+    'rooms',
+  ],
+  站内应用: ['form40', 'forms', 'links40', 'memory', 'support', 'event'],
+  通知与邮件: ['admin/popups', 'mailadmin', 'pulse', 'events40'],
+  访问与分析: ['pulse', 'rank', 'admin/overview'],
+  搜索管理: ['seo', 'search40'],
+  维护与恢复: ['export40', 'backup', 'diagnose', 'admin/system', 'lab40'],
+  系统设置: ['cost', 'control', 'admin/security', 'languages', 'records'],
+}
+const adminTitle = {
+  event: '活动管理',
+  photos: '相册',
+  notice: '公告',
+  music: '音乐',
+  links: '网址',
+  cinema: '放映厅',
+  content: '内容',
+  games: '游戏管理',
+  web: '网页项目',
+  projects: '开源项目',
+  profile: '个人资料',
+  appearance: '外观',
+  assistant: '模型 API',
+  files: '文件',
+  security: '安全中心',
+  messages: '留言管理',
+  popups: '弹窗公告',
+  overview: '概览',
+  system: '系统',
+}
+export const menuName = (k) => names[k] || adminTitle[k.split('/')[1]] || k
+export const cfg = () => S.c?.edition || {}
+export const go = (k, t = menuName(k)) => link(k, esc(t), 'soft')
+export const button = (k, t, cl = 'soft') =>
+  '<button type="button" data-e4="' +
+  esc(k) +
+  '" class="' +
+  cl +
+  '">' +
+  esc(t) +
+  '</button>'
+export const safeRun = (fn) => async (e) => {
+  try {
+    await fn(e)
+  } catch (err) {
+    toast(err.message)
+  }
+}
+export function listen(el, fn) {
+  el.addEventListener(
+    'click',
+    safeRun(async (e) => {
+      const b = e.target.closest('[data-e4]')
+      if (!b || b.disabled) return
+      b.disabled = true
+      try {
+        const [a, id] = b.dataset.e4.split(':')
+        await fn(a, id, b)
+      } finally {
+        b.disabled = false
+      }
+    }),
+  )
+}
+export async function settings(update) {
+  const { site } = await api('admin/dashboard?section=content'),
+    c = merge(site.data)
+  c.edition = { ...c.edition, ...update }
+  const { storeSite } = await import('./portal.js')
+  await storeSite(site, c)
+  toast('设置已保存')
+  skin()
+}
+export const files = async (f, folder = '站点素材', access = 'public') =>
+  fileUrl(await (await import('./importer.js')).upload(f, { folder, access }))
+export const groups = (lists, filter = '') =>
+  Object.entries(lists)
+    .map(([t, a]) => {
+      const links = a
+        .filter(
+          (k) =>
+            !(k === 'desk' && cfg().beta === 'hide') &&
+            on(k) &&
+            (!filter || (menuName(k) + t + k).toLowerCase().includes(filter)),
+        )
+        .map((k) => go(k))
+        .join('')
+      return links
+        ? '<section><h3>' +
+            esc(t) +
+            '</h3><div class="flow">' +
+            links +
+            '</div></section>'
+        : ''
+    })
+    .join('')
+export function convenience(root) {
+  root.innerHTML =
+    '<div class="line40">' +
+    [
+      ...new Set([
+        ...JSON.parse(localStorage.fav40 || '[]'),
+        ...JSON.parse(localStorage.last40 || '[]'),
+      ]),
+    ]
+      .filter((k) => names[k] && on(k))
+      .slice(0, 7)
+      .map((k) => go(k))
+      .join('') +
+    '</div><input type="search" placeholder="搜索名称、分类或关键词" aria-label="查找功能"><div class="stack"></div>'
+  const draw = () => {
+    const q = $('input', root).value.trim().toLowerCase()
+    $('.stack', root).innerHTML =
+      groups(stations, q) +
+        (S.admin ? groups(staff, q) : '') +
+        (!q
+          ? '<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">服务状态 ↗</a>'
+          : '') || '<small>未找到入口</small>'
+  }
+  $('input', root).oninput = draw
+  draw()
+}
+export function skin() {
+  const c = cfg(),
+    dark =
+      localStorage.esTheme === 'black' ||
+      (!localStorage.esTheme && c.dark === 'black')
+  document.body.classList.toggle('black40', dark)
+  document.body.dataset.chat40 = c.chat || 'original'
+  document.body.classList.toggle('still40', localStorage.still40 === 'yes')
+  $('#type40')?.remove()
+  const selectors = {
+    body: 'body,button,input,textarea,select,.welcome,.magazine',
+    article: '.textbody,.rich',
+    header: 'h1,h2,h3,.info37 strong',
+    clock: '.elapsed37 b,.elapsed37 u,.clock40',
+    code: 'pre,code',
+    chat: '.studio3,.msg,.chat4,.messenger,.payload4',
+    admin: '.console,#page40',
+    status: '.w-status,.w-links',
+    nav: 'nav,.bottom',
+    popup: '.newsCard',
+  }
+  const st = document.createElement('style')
+  st.id = 'type40'
+  for (const [i, x] of (c.fonts || []).entries()) {
+    const target = selectors[x.scope]
+    if (!target || x.off || !/^\/api\/file\/[a-z0-9-]+$/i.test(x.url)) continue
+    const font = 'LocalSpace' + i
+    st.textContent +=
+      '@font-face{font-family:' +
+      font +
+      ';font-display:swap;src:url("' +
+      x.url +
+      '")}' +
+      target +
+      '{font-family:' +
+      font +
+      ',system-ui,sans-serif!important;--mag-sans:' +
+      font +
+      ',system-ui,sans-serif!important;letter-spacing:' +
+      (+x.gap || 0) +
+      'px;' +
+      (x.weight ? 'font-weight:' + (+x.weight || 500) + ';' : '') +
+      (+x.size ? 'font-size:' + +x.size + 'px!important;' : '') +
+      (+x.leading ? 'line-height:' + +x.leading + ';' : '') +
+      '}@media(max-width:760px){' +
+      target +
+      '{' +
+      (+x.phone ? 'font-size:' + +x.phone + 'px!important' : '') +
+      '}}'
+  }
+  document.head.append(st)
+}
+export function personal(root) {
+  const c = cfg(),
+    center = $('.w-center', root)
+  if (!center || S.gate) return () => {}
+  let clock
+  if (c.clock !== 'off') {
+    clock = document.createElement('div')
+    clock.className = 'clock40 ' + (c.clock || 'line')
+    const pill = $('.elapsed37', root)
+    if (pill && c.clockPlace !== 'top') {
+      const row = document.createElement('div')
+      row.className = 'time40'
+      pill.before(row)
+      row.append(clock, pill)
+    } else center.prepend(clock)
+  }
+  const list = (c.social || []).filter(
+    (x) =>
+      x.visible !== 'no' &&
+      x.device !== (innerWidth < 761 ? 'desktop' : 'mobile') &&
+      (x.value || x.empty === 'show'),
+  )
+  if (list.length) {
+    const row = document.createElement('div')
+    row.className = 'social40'
+    list.forEach((x) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.title = b.ariaLabel = x.name
+      b.innerHTML = safe(x.icon)
+        ? '<img alt="" src="' + esc(safe(x.icon)) + '">'
+        : esc(x.mark || x.name.slice(0, 2))
+      if (/^#[0-9a-f]{6}$/i.test(x.color))
+        b.style.setProperty('--brand40', x.color)
+      b.onclick = safeRun(async () => {
+        if (!x.value) return toast('暂未配置')
+        if (x.action === 'copy') return copy(x.value)
+        if (['link', 'same'].includes(x.action) && safe(x.value))
+          return x.action === 'same'
+            ? location.assign(safe(x.value))
+            : window.open(safe(x.value), '_blank', 'noopener')
+        modal(
+          x.name,
+          x.action === 'qr' && safe(x.value)
+            ? '<img style="max-width:100%" alt="二维码" src="' +
+                esc(safe(x.value)) +
+                '">'
+            : '<p class="copy">' +
+                esc(x.value) +
+                '</p>' +
+                button('copy', '复制'),
+        )
+        const btn = $('[data-e4=copy]', sheet)
+        if (btn) btn.onclick = () => copy(x.value)
+      })
+      row.append(b)
+    })
+    center.append(row)
+  }
+  const event = c.activity
+  const promo = document.createElement('div')
+  if (event?.title) {
+    promo.className =
+      'promo40 ' +
+      (event.pos === 'float' ? 'float40' : '') +
+      (event.pulse ? ' live40' : '')
+    const a = document.createElement('a')
+    a.href = safe(event.href) || '#event'
+    a.textContent = event.title
+    a.style.fontSize = Math.max(12, Math.min(28, +event.size || 15)) + 'px'
+    if (/^#[0-9a-f]{6}$/i.test(event.color)) a.style.background = event.color
+    promo.append(a)
+    if (event.pos === 'logo') $('.w-logo', root).after(promo)
+    else center.append(promo)
+  }
+  function tick() {
+    const now = Date.now() + (S.clockOffset || 0),
+      d = new Date(now)
+    if (clock) {
+      const opt = {
+        timeZone: c.zone === 'device' ? undefined : 'Asia/Shanghai',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: c.seconds === false ? undefined : '2-digit',
+        hour12: !!c.hour12,
+      }
+      clock.textContent = d.toLocaleTimeString('zh-CN', opt)
+      if (c.date)
+        clock.title = d.toLocaleDateString('zh-CN', {
+          timeZone: opt.timeZone,
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          weekday: 'short',
+        })
+      if (c.date) clock.dataset.date = clock.title
+      if (c.clock === 'dial') {
+        const t = d
+          .toLocaleTimeString('en-GB', {
+            timeZone: opt.timeZone,
+            hour12: false,
+          })
+          .split(':')
+          .map(Number)
+        clock.style.setProperty('--hr', t[0] * 30 + t[1] / 2 + 'deg')
+        clock.style.setProperty('--mn', t[1] * 6 + 'deg')
+      }
+    }
+    if (promo.firstChild) {
+      promo.hidden = !!(event.start > now || (event.end && event.end <= now))
+      if (!promo.hidden && event.count && event.end)
+        promo.firstChild.textContent =
+          event.title + ' · ' + Math.ceil((event.end - now) / 60000) + ' 分钟'
+    }
+  }
+  tick()
+  const t = setInterval(tick, 1000)
+  return () => clearInterval(t)
+}
+export function shell(k) {
+  $('#entry40')?.remove()
+  if (
+    window.parent !== window ||
+    ['desk', 'screen', 'play'].includes(k) ||
+    (S.gate && !S.admin)
+  )
+    return
+  let recent = JSON.parse(localStorage.last40 || '[]')
+  if (Object.values(stations).flat().includes(k) && k !== 'home')
+    localStorage.last40 = JSON.stringify(
+      [k, ...recent.filter((x) => x !== k)].slice(0, 6),
+    )
+  const b = document.createElement('button')
+  b.id = 'entry40'
+  b.ariaLabel = '全站菜单'
+  b.innerHTML = '<i></i><i></i><i></i>'
+  if (k !== 'home' && $('.top')) {
+    $('.top').prepend(b)
+    b.className = 'inline40'
+  } else document.body.append(b)
+  b.onclick = () => {
+    const extra = (cfg().menu || []).filter((x) => safe(x.url))
+    const fav = JSON.parse(localStorage.fav40 || '[]')
+    modal(
+      'Eugene Du.',
+      '<div class="stack">' +
+        go('account', S.member?.nick || '账号与登录') +
+        '<div class="flow">' +
+        go('home') +
+        go('about') +
+        go('support') +
+        go('admin', S.admin ? '后台' : '管理登录') +
+        '</div><div class="flow">' +
+        extra
+          .map(
+            (x) =>
+              '<a class="soft" href="' +
+              esc(safe(x.url)) +
+              '">' +
+              esc(x.name) +
+              '</a>',
+          )
+          .join('') +
+        '</div>' +
+        (names[k]
+          ? button('fav', fav.includes(k) ? '取消常用' : '加入常用')
+          : '') +
+        '<div class="stack quick40"></div></div>',
+      'drawer40',
+    )
+    convenience($('.quick40', sheet))
+    const f = $('[data-e4=fav]', sheet)
+    if (f)
+      f.onclick = () => {
+        localStorage.fav40 = JSON.stringify(
+          fav.includes(k) ? fav.filter((x) => x !== k) : [k, ...fav],
+        )
+        sheet.close()
+        toast('常用入口已更新')
+      }
+    sheet.querySelector('.sheetbody').onclick = (e) => {
+      if (e.target.closest('a')) sheet.close()
+    }
+    let x
+    sheet.ontouchstart = (e) => (x = e.touches[0].clientX)
+    sheet.ontouchend = (e) => {
+      if (
+        sheet.classList.contains('drawer40') &&
+        x - e.changedTouches[0].clientX > 75
+      )
+        sheet.close()
+    }
+  }
+}
+export async function page(k, id, wrap) {
+  const pub = [
+    'support',
+    'atlas',
+    'recent',
+    'forms',
+    'respond',
+    'memory',
+    'albumview',
+    'go40',
+    'rank',
+    'work40',
+    'search40',
+    'look40',
+    'inbox40',
+    'channel40',
+  ]
+  wrap(names[k], '<div id="page40" class="stack"></div>', 'home')
+  const root = $('#page40')
+  $('.container').classList.add('ready')
+  if (!pub.includes(k) && !S.admin) {
+    root.innerHTML = go('admin', '请先登录管理员')
+    return
+  }
+  if (k === 'atlas') return convenience(root)
+  const file = [
+    'forms',
+    'respond',
+    'links40',
+    'go40',
+    'form40',
+    'memory',
+    'memo40',
+    'albumview',
+  ].includes(k)
+    ? 'apps40'
+    : ['search40', 'work40', 'bots40', 'auto40'].includes(k)
+      ? 'mind40'
+      : ['load40', 'games40', 'export40', 'events40'].includes(k)
+        ? 'ops40'
+        : ['media40', 'draw40'].includes(k)
+          ? 'art40'
+          : 'panel40'
+  return (await import('./' + file + '.js')).open(root, k, id)
+}
+
+export const check = (key, title, value) =>
+  '<label><input type="checkbox" name="' +
+  key +
+  '" ' +
+  (value ? 'checked' : '') +
+  '> ' +
+  esc(title) +
+  '</label>'
+export const when = (t) =>
+  t
+    ? new Date(t - new Date(t).getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16)
+    : ''
+export const pair = (html) => '<div class="pair40">' + html + '</div>'
+export const blank = (t) => '<p class="box copy">' + esc(t) + '</p>'
+export const nav = (...a) =>
+  '<div class="flow">' + a.map((k) => go(k)).join('') + '</div>'
+export const showDate = (t) =>
+  t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '—'
+export const wrap40 = async (root, fn) => {
+  const view = document.createElement('div')
+  view.className = 'stack'
+  root.replaceChildren(view)
+  await fn(view)
+}

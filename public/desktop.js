@@ -76,9 +76,9 @@ const available = [
   'storage',
   'shares',
   'records',
-  'languages',
+  'languages','atlas','work40','search40','support','recent','rank','forms','memory','look40','inbox40','lab40','create40','events40','auto40','load40',
 ]
-const ownerApps = new Set(['users','mailadmin',
+const ownerApps = new Set(['users','mailadmin','lab40','create40','events40','auto40','load40',
   'layout',
   'journal',
   'publish',
@@ -114,6 +114,7 @@ export function desktop() {
     location.replace('#home')
     return
   }
+  if(S.c.edition?.beta==='hide'){location.hash='home';return}
   app.className = 'deskspace'
   const auto =
     phone.matches ||
@@ -145,13 +146,15 @@ export function desktop() {
   document.body.dataset.osStyle =
     S.c.deskStyle === 'classic' ? 'classic' : 'retro'
   os.className = 'os ' + (mobile ? 'mobile' : 'computer')
+  const edition=S.c.edition||{}
+  os.dataset.flavor=edition.beta==='off'?'':mobile?(edition.mobileOS||'hyper'):(edition.pcOS||'win')
   os.classList.toggle('has-wall', !!safe(pref.wall || S.c.background))
   os.style.setProperty(
     '--wall',
     `url("${safe(pref.wall || S.c.background) || '/media/alpine.webp'}")`,
   )
   app.replaceChildren(os)
-  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space</b>${mobile ? '' : btn('restore', '个人名片')}${themeButton()}${button('settings', icon('admin') + ' 设置')}${accountEntry()}</div>
+  os.innerHTML = `<div class="osbar">${link('home', icon('left') + '主页')}<b>Eugene Space ${os.dataset.flavor?'· β':''}</b>${mobile ? '' : btn('restore', '个人名片')}${themeButton()}${button('settings', icon('admin') + ' 设置')}${accountEntry()}</div>
  <div class="ospages"></div><div class="osdots"></div><div id="windows"></div>
  <div class="ostask">${button('start', icon('grid'), 'start')}<div class="ospins"></div><div class="osrunning"></div>${button('tasks', icon('list'), 'recent')}${button('home', mobile ? '<i></i>' : '返回桌面', 'oshome')}<time></time></div>`
   const q = (s) => $(s, os)

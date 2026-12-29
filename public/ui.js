@@ -225,7 +225,7 @@ export const defaultSettings = {
       title: 'SLICK STEPS',
       subtitle: '厨房里的奶酪追逐',
       art: 'slick',
-      url: '/slick/',
+      url: '/slick/index.html',
       body: '在小偷脚下快速滑动，把地板擦滑。在倒计时结束前抢回 12 份点心，别让 3 个小偷溜走。支持触摸和鼠标。',
     },
     {
@@ -305,6 +305,7 @@ export function modal(title, html, cls = '') {
   sheet.scrollTop = 0
 }
 export async function api(path, data, options = {}) {
+  if(data&&['admin/save','admin/web'].includes(path))await(await import('./bridges40.js')).mirrorChanged(data)
   const opts = { cache: 'no-store' }
   if (data !== undefined)
     Object.assign(opts, {

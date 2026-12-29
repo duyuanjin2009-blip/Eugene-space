@@ -74,9 +74,10 @@ export function details(a) {
   const g = a.github || {},
     rels = g.releases || [],
     picked = rels.find((r) => r.tag === a.version)
+  const proxy=(mode,rel=-1,asset=-1)=>'<a class="soft" download href="/api/next/project?id='+encodeURIComponent(a.id)+'&mode='+mode+'&rel='+rel+'&asset='+asset+'">站内代理下载</a>'
   const release = (r) =>
-    `<div class="stack"><small>${r.pre ? '预发行版' : '正式版'}　${date(r.date)}</small><p class="copy">${esc(r.notes)}</p>${r.assets.map(downloadRow).join('') || '<small>没有附加安装包</small>'}<div class="flow">${external(r.link, r.total > r.assets.length ? '查看全部 ' + r.total + ' 个附件' : '在 GitHub 查看版本')}${external(repoUrl(g) + '/archive/refs/tags/' + encodeURIComponent(r.tag) + '.zip', '源码 ZIP')}</div></div>`
-  return `<div class="stack project"><section class="box stack"><div class="spread"><strong>${esc(meta(a))}</strong>${btn('share', '分享', 'soft')}</div><small>${esc(facts(g))}</small><p class="copy">${esc(a.body || a.subtitle)}</p><div class="flow">${g.repo ? external(repoUrl(g), 'GitHub 仓库') + (g.branch?external(repoUrl(g) + '/archive/refs/heads/' + encodeURIComponent(g.branch) + '.zip', '分支源码'):'') : ''}${external(a.url, '打开演示')}${btn('ask', '✦ 问问这个项目', 'soft')}</div></section>
+    `<div class="stack"><small>${r.pre ? '预发行版' : '正式版'}　${date(r.date)}</small><p class="copy">${esc(r.notes)}</p>${r.assets.map((f,i)=>downloadRow(f)+proxy('file',rels.indexOf(r),i)).join('') || '<small>没有附加安装包</small>'}<div class="flow">${external(r.link, r.total > r.assets.length ? '查看全部 ' + r.total + ' 个附件' : '在 GitHub 查看版本')}${external(repoUrl(g) + '/archive/refs/tags/' + encodeURIComponent(r.tag) + '.zip', '源码 ZIP')+proxy('tag',rels.indexOf(r))}</div></div>`
+  return `<div class="stack project"><section class="box stack"><div class="spread"><strong>${esc(meta(a))}</strong>${btn('share', '分享', 'soft')}</div><small>${esc(facts(g))}</small><p class="copy">${esc(a.body || a.subtitle)}</p><div class="flow">${g.repo ? external(repoUrl(g), 'GitHub 仓库') + (g.branch?external(repoUrl(g) + '/archive/refs/heads/' + encodeURIComponent(g.branch) + '.zip', '分支源码')+proxy('branch'):'') : ''}${external(a.url, '打开演示')}${btn('ask', '✦ 问问这个项目', 'soft')}</div></section>
  ${a.attachments?.length ? '<section class="box stack"><h2>站内发布</h2>' + a.attachments.map(downloadRow).join('') + '</section>' : ''}
  ${picked ? '<section class="box stack"><h2>' + esc(picked.tag) + '</h2>' + release(picked) + '</section>' : ''}
  ${rels

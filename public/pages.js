@@ -613,7 +613,7 @@ export async function showPage(k, id) {
       a.type,
     )
     if(a.type==='games')(await import('./portal.js')).gameExtras(a)
-    if(['works','blog','notice'].includes(a.type)&&$('.textbody .copy'))await (await import('./reader.js')).read(a,$('.textbody .copy'))
+    if(['works','blog','notice','models','experiments','roadmap','hardware','updates','moments','firmware'].includes(a.type)&&$('.textbody .copy'))await (await import('./reader.js')).read(a,$('.textbody .copy'))
     metric('project:' + a.id)
     challenges()
     await comments(a.id)

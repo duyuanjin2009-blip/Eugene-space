@@ -62,7 +62,7 @@ export async function posts(root) {
     .catch(() => [])
   const locals = await getMany(localKeys).catch(() => [])
   const c = merge(site.data)
-  const entries = c.items.filter((x) => x.type === 'blog')
+  const entries = c.items.filter((x) => ['blog','firmware','hardware','models','works','notice','moments','updates','roadmap','experiments'].includes(x.type)&&!x.package)
   const recovery = locals
     .map((x, i) => ({ ...x, id: localKeys[i].slice(7) }))
     .filter(
@@ -138,7 +138,7 @@ export async function posts(root) {
         )
         .map(
           (x) =>
-            `<div class="spread"><label><input type=checkbox value="${esc(x.id)}"> ${esc(x.title)} · ${state(x)}</label>${row(link('publish/' + x.id, '编辑', 'soft') + b('copy:' + x.id, '复制') + b('trash:' + x.id, x.trash ? '恢复' : '移至回收站'))}</div>`,
+            `<div class="spread"><label><input type=checkbox value="${esc(x.id)}"> ${esc(x.title)} · ${esc(x.type)} · ${state(x)}</label>${row(link('publish/' + x.id, '编辑', 'soft') + b('copy:' + x.id, '复制') + b('trash:' + x.id, x.trash ? '恢复' : '移至回收站'))}</div>`,
         )
         .join('') || '<small>没有匹配的文章</small>')
   input.oninput = filter.onchange = draw
@@ -228,6 +228,9 @@ export async function posts(root) {
   })
 }
 export async function publish(root, id = crypto.randomUUID()) {
+  const [docKey,params]=id.split('?');id=docKey
+  const kinds40={blog:'博客',firmware:'固件',hardware:'硬件',models:'模型',works:'作品',notice:'公告',moments:'随手记',updates:'更新日志',roadmap:'计划',experiments:'实验室'}
+  const initial=new URLSearchParams(params).get('kind')
   if (!/^[a-z0-9_-]{1,80}$/i.test(id)) throw Error('无效文章编号')
   const docId = 'blog-' + id,
     key = 'draft4:' + id
@@ -238,7 +241,7 @@ export async function publish(root, id = crypto.randomUUID()) {
   ])
   const c = merge(site.data),
     existing = c.items.find((x) => x.id === id)
-  if (existing && existing.type !== 'blog')
+  if (existing && !Object.hasOwn(kinds40,existing.type))
     throw Error('此编号已被其他类型占用')
   let x = (existing?.updated > doc.data?.at
     ? existing
@@ -267,6 +270,7 @@ export async function publish(root, id = crypto.randomUUID()) {
  <textarea id="editor4" name="body" placeholder="开始写作…">${esc(x.body)}</textarea><div id="visual4" contenteditable="true" hidden></div><small id="length4"></small><details><summary>大纲 · 跳转标题</summary><div id="outline4"></div></details>
  ${row(b('export', '导出 Markdown') + b('import', '导入文本') + '<input type=file hidden id="source4" accept=".md,.txt,.html">')}
  </section><aside class="box stack vbox">
+ <h2>发布设置</h2>${select('发布到','target40',x.type||initial||'blog',kinds40)}${field('版本号','version',x.version)}${field('下载地址','download',x.download)}${b('package40','上传固件或附件')}
  <h2>文章设置</h2>${row(b('metadata','✦ 摘要、分类与关键词')+b('tidy','整理排版'))}
  ${field('摘要 · 空白自动提取', 'subtitle', x.subtitle, 'area')}
  ${field('作者', 'author', x.author || c.name)}${field('分类', 'category', x.category)}${field('标签 · 逗号分隔', 'tags', x.tags)}${field('专题', 'series', x.series)}
@@ -314,7 +318,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     return {
       ...existing,
       id,
-      type: 'blog',
+      type:v.target40,version:v.version,download:v.download,
       title: v.title.trim(),
       subtitle: v.subtitle.trim(),
       body: raw(),
@@ -449,6 +453,10 @@ export async function publish(root, id = crypto.randomUUID()) {
     editor.focus()
     changed()
   }
+  const presets=['图片','公式','行内公式','代码块','任务列表','引用','脚注','表格','折叠','流程图','固件说明','教程','更新日志','下载']
+  const snippets=[['![说明](',')'],['\n$$\n','\n$$\n'],['$','$'],['\n```js\n','\n```\n'],['- [ ] '],['> '],['[^1]','\n\n[^1]: 注释'],['\n| 项目 | 内容 |\n| --- | --- |\n|  |  |\n'],['<details><summary>查看详情</summary>\n\n','\n\n</details>'],['\n```mermaid\nflowchart TD\n A[开始] --> B[完成]\n```\n'],['## 适用设备\n\n## 版本变化\n\n## 升级步骤\n\n## 下载与校验\n\n## 回退说明\n'],['## 准备工作\n\n## 操作步骤\n\n## 常见问题\n'],['## 新增\n\n## 改进\n\n## 修复\n'],['[下载文件](',')']]
+  editor.insertAdjacentHTML('beforebegin','<div class="line40">'+presets.map((x,i)=>b('preset40:'+i,x)).join('')+'</div>')
+  f.elements.cover.closest('label').insertAdjacentHTML('afterend',row(b('generate40','生成封面')+b('picture40','本地上传')))
   const fmt = [
     [],
     [],
@@ -521,9 +529,10 @@ export async function publish(root, id = crypto.randomUUID()) {
   }
   async function preview(publish) {
     const a = value()
+    if(a.download&&!safe(a.download))throw Error('附件地址无效')
     if (!f.reportValidity() || !a.title || !a.body.trim())
       throw Error('请填写标题和正文')
-    const duplicate=c.items.find(x=>x.type==='blog'&&!x.trash&&x.id!==a.id&&((a.sourceUrl&&x.sourceUrl===a.sourceUrl)||x.title.trim()===a.title||x.body?.replace(/\s/g,'')===a.body.replace(/\s/g,'')))
+    const duplicate=c.items.find(x=>x.type===a.type&&!x.trash&&x.id!==a.id&&((a.sourceUrl&&x.sourceUrl===a.sourceUrl)||x.title.trim()===a.title||x.body?.replace(/\s/g,'')===a.body.replace(/\s/g,'')))
     if(publish&&duplicate&&!confirm('与《'+duplicate.title+'》的标题、来源或正文重复，仍要继续？'))return
     if (a.endAt && a.endAt <= Math.max(Date.now(), a.publishAt))
       throw Error('下架时间需要晚于开始时间')
@@ -578,6 +587,11 @@ export async function publish(root, id = crypto.randomUUID()) {
     })
   }
   bind(root, async (a, i) => {
+    if(a==='preset40')return insert(...snippets[i])
+    if(a==='generate40')return (await import('./art40.js')).cover(f,changed)
+    if(['picture40','package40'].includes(a)){
+      const pick=document.createElement('input');pick.type='file';if(a==='picture40')pick.accept='image/*'
+      pick.onchange=async()=>{try{if(!pick.files.length)return;const {files}=await import('./edition.js');f.elements[a==='picture40'?'cover':'download'].value=await files(pick.files[0],a==='picture40'?'文章封面':'附件与固件');changed();toast('上传完成')}catch(e){toast(e.message)}};pick.click();return}
     if(a==='tidy'||a==='metadata'){
       const current=value()
       if(!current.body.trim())throw Error('请先填写正文')

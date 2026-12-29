@@ -30,6 +30,7 @@ async function send(file) {
       c.width = Math.max(1, Math.round(img.naturalWidth * scale))
       c.height = Math.max(1, Math.round(img.naturalHeight * scale))
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      const {S}=await import('./ui.js');if(S.c.edition?.watermark?.enabled)await(await import('./art40.js')).watermark(c,S.c.edition.watermark)
       const blob = await new Promise((ok) =>
         c.toBlob(ok, 'image/webp', quality),
       )
@@ -38,6 +39,7 @@ async function send(file) {
       return blob
     }
     const data = new FormData()
+    data.append('original',file.name)
     data.append('image', await render(4096, 0.94), 'image')
     data.append('thumb', await render(480, 0.82), 'thumb')
     return await api('gallery/upload', undefined, {

@@ -200,6 +200,7 @@ export async function inspect(input, article = false, images = false) {
       '.author-info-block',
       '.RichContent-actions',
       '.article-suspended-panel',
+      '#js_bottom_ad_area','#js_ad_area','#js_pc_qr_code','#js_tags_preview_toast','#js_profile_qrcode','#js_share_content','#js_read_area3','#js_like_profile_bar','.rich_media_tool','.rich_media_area_extra','.rich_media_extra','.article-bottom','.recommend-box','.recommend-list','.RichContent-actions','.ContentItem-actions','.Post-SideActions','.article-end','.article-footer','.advertisement','.ad-container','.related-posts','.blog_extension_box','.reward-box','.follow-wechat','.comment-box','mp-ad','mp-common-profile','mp-common-ad','[data-ad-slot]',
       '.copy-code-btn',
       '.hljs-ln-numbers',
       '.reward_area',

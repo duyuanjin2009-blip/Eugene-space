@@ -59,6 +59,8 @@ export function loginOptions(auth) {
   )
   if (auth.ownerMail && options.password)
     options.password = '账号 + 密码 + 邮箱验证码'
+  if(['mailOnly','both'].includes(auth.quick))options.mailOnly='账号 + 邮箱验证码'
+  if(['passOnly','both'].includes(auth.quick))options.passOnly='仅管理员密码'
   if (Object.keys(options).length === 1 && options.password && !auth.ownerMail)
     return
   f.insertAdjacentHTML(
@@ -109,7 +111,7 @@ export function loginOptions(auth) {
       try {
         const data = Object.fromEntries(new FormData(f))
         await api('login', {
-          kind: 'password',
+          kind: data.kind,
           op: 'sendOwnerCode',
           account: data.account,
           password: data.password,
@@ -137,7 +139,7 @@ export function loginOptions(auth) {
   const update = () => {
     const k = f.elements.kind.value
     if (f.elements.account) {
-      const hidden = k !== 'password'
+      const hidden = !['password','mailOnly'].includes(k)
       f.elements.account.closest('label').hidden = f.elements.account.disabled =
         hidden
       $('#ownerLogin', f).hidden = f.elements.mailOTP.disabled = hidden
@@ -145,7 +147,7 @@ export function loginOptions(auth) {
     for (const e of [p, f.elements.otp, f.elements.recovery]) {
       const use =
         e === p
-          ? k !== 'passkey'
+          ? !['passkey','mailOnly'].includes(k)
           : k === e.name || (k === 'totp' && e.name === 'otp')
       e.closest('label').hidden = e.disabled = !use
       e.required = use && k !== 'key'
@@ -289,6 +291,7 @@ export async function securityCenter() {
       s.hours,
       Object.fromEntries([1, 3, 6, 12, 24].map((h) => [h, h + ' 小时'])),
     ) +
+    (s.owner?select('额外快捷登录 · 开启后可单因素登录','quick',s.quick,{none:'关闭（建议）',mailOnly:'邮箱验证码',passOnly:'密码',both:'两者均可独立使用'}):'')+
     button('policy', '保存登录方式') +
     '<h3>一次性恢复码 · 剩余 ' +
     s.left +
@@ -477,7 +480,7 @@ export async function securityCenter() {
           Object.assign(body, {
             enabled,
             preferred: val('preferred'),
-            hours: +val('hours'),
+            hours: +val('hours'),quick:s.owner?val('quick'):'none',
           })
         }
         const result = await call(body)

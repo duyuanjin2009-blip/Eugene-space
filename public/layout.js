@@ -2,7 +2,7 @@ import { $, S, app, esc, link, icon, names, on, phone } from './ui.js'
 export const categories = [
   [
     '消息与创作',
-    ['messages', 'rooms', 'assistant', 'studio', 'workshop', 'guest'],
+    ['work40','search40','assistant','studio','workshop','messages','rooms','guest'],
   ],
   [
     '作品与资源',
@@ -52,6 +52,9 @@ export const categories = [
     ],
   ],
   [
+    '站点服务', ['atlas','recent','support','forms','memory','rank','look40','inbox40','channel40']
+  ],
+  [
     '个人与设置',
     [
       'mine','account',
@@ -66,6 +69,7 @@ export const categories = [
   ],
 ]
 export const privateKeys = [
+  'lab40','create40','auto40','load40','links40','auth40','memo40','form40','media40','events40','export40','draw40','bots40','social40','games40',
   'layout','users','mailadmin',
   'publish',
   'posts',
@@ -130,7 +134,7 @@ const entry = (k, compact = false) =>
     k,
     icon(k) + '<span>' + esc(k==='account'&&!S.member?'登录 / 注册':(compact && short[k]) || names[k]) + '</span>',
   )
-const enabled = (k) => on(k) && (!privateKeys.includes(k) || S.admin)
+const enabled = (k) => !(k==='desk'&&S.c.edition?.beta==='hide')&&on(k) && (!privateKeys.includes(k) || S.admin)
 function quick(d) {
   const list = d.quick.filter(enabled)
   return list.length

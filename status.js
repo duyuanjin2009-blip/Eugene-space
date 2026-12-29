@@ -6,9 +6,9 @@ const base = [
   ['home', '个人主页', '/'],
   ['api', '网站接口', '/api/site'],
   ['drive', '网盘存储', 'R2'],
-  ['game', '游戏服务', '/slick/'],
+  ['game', '游戏服务', '/slick/index.html'],
   ['web', '网页空间', '/api/web'],
-  ['cinema', '3D 放映厅', '/orbit'],
+  ['cinema', '3D 放映厅', '/orbit.html'],
   ['db', '内容数据库', 'D1'],
 ]
 const config = async (env) => {
@@ -48,6 +48,9 @@ async function probe(env, item, limit) {
       if (!res.ok) throw Error()
       if (item.key === 'api') {
         if (typeof (await res.json()).rev !== 'number') throw Error()
+      } else if(['game','cinema'].includes(item.key)){
+        const content=await res.text()
+        if(!content.includes(item.key==='game'?'<title>Slick Steps!</title>':'<title>星环漫游</title>')||!content.includes('<canvas'))throw Error()
       } else if (!(await res.arrayBuffer()).byteLength) throw Error()
     }
     const ms = Date.now() - start

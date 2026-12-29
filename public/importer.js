@@ -536,6 +536,9 @@ async function transfer(
 
 export const transfers = []
 export async function upload(file, opts = {}, update = () => {}) {
+  if(file.type?.startsWith('image/')&&!['手写签名','水印图标','站点素材','纪念册','站点字体'].includes(opts.folder)&&!opts.stamped){
+    file=await(await import('./art40.js')).stamp(file);opts={...opts,stamped:true}
+  }
   const job = { name: opts.name || file.name, pct: 0, status: '上传中' }
   transfers.unshift(job)
   if (transfers.length > 100) transfers.pop()

@@ -105,7 +105,7 @@ async function start() {
     return problem('缺少游戏入口')
   }
   if (id === 'slick' && !item.package) scores()
-  const path = item.package ? packageUrl(item,preview) : '/slick/'
+  const path = item.package ? packageUrl(item,preview) : '/slick/index.html'
   frame.title = item.title
   frame.addEventListener(
     'load',

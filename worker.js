@@ -1,3 +1,7 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
+import {next} from './next40.js'
+import {pump40} from './transfer40.js'
+import {shell,headers as securityHeaders} from './shell35.js'
 import {friends,checkFriends} from './friends.js'
 import {pulse,denied,hook,tick} from './pulse.js'
 import {record as recordVisit} from './visits.js'
@@ -88,7 +92,7 @@ async function parse(req, max = 128000) {
   }
   try {
     const d = JSON.parse(value + decoder.decode())
-    if (d && typeof d === 'object' && !Array.isArray(d)) return d
+    if (d && typeof d === 'object' && !Array.isArray(d)) {describeInput(req,d);return d}
   } catch {}
   throw json({ error: '请检查内容格式' }, 400)
 }
@@ -96,6 +100,7 @@ const sessionCookie = (v, ttl) => ({
   'Set-Cookie': `__Host-es=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${ttl}`,
 })
 const safeTypes = {
+  woff2:'font/woff2',woff:'font/woff',otf:'font/otf',ttf:'font/ttf',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   png: 'image/png',
@@ -221,7 +226,7 @@ function modelProblem(e) {
   return ['connection','暂时无法连接模型，请稍后重试']
 }
 async function modelStream(env, cfg, messages, run,ctx) {
-  fire(ctx,env,'ask','AI 助手')
+  fire(ctx,env,'ask','AI 助手 · '+(cfg.providers?.length||0)+' 组候选模型 · 输入 '+messages.reduce((n,x)=>n+(typeof x.content==='string'?x.content.length:0),0)+' 字')
   let problem
   const attempts=[...cfg.providers]
   for (const p of attempts) {
@@ -581,8 +586,13 @@ async function route(req, env, ctx) {
   if (url.pathname === '/admin' || url.pathname === '/admin/')
     return Response.redirect(url.origin + '/#admin', 302)
   if(req.method==='POST'&&/^\/api\/hooks\/(gh|cf)$/.test(url.pathname))return hook(env,req,ctx,path.slice(6),check,json,same)
-  if (!url.pathname.startsWith('/api/'))
+  const gate=JSON.parse((await env.DB.prepare("SELECT data FROM config WHERE id='gate40'").first())?.data||'null')
+  const closed=gate?.live&&(!gate.start||gate.start<=Date.now())&&(!gate.end||gate.end>Date.now())
+  if(!closed&&!url.pathname.startsWith('/api/')){
+    if(['/slick/','/slick','/orbit'].includes(url.pathname))return Response.redirect(url.origin+(url.pathname==='/orbit'?'/orbit.html':'/slick/index.html')+url.search,302)
+    if(/^\/s\/[A-Za-z0-9_-]{2,64}$/.test(url.pathname))return Response.redirect(url.origin+'/#go40/'+url.pathname.slice(3),302)
     return discover(req,env,ctx)
+  }
   const now = Date.now(),
     post = req.method === 'POST'
   check(
@@ -687,6 +697,15 @@ async function route(req, env, ctx) {
     )
   }
   const accounts=accountService({req,env,path,post,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,ip,inc,hash,password,same,protect})
+  if(closed&&!await isAdmin()){
+    if(!url.pathname.startsWith('/api/'))return new Response(shell,{status:503,headers:{...Object.fromEntries(securityHeaders.split('\n').filter(x=>/^  [\w-]+: /.test(x)&&!x.includes('Cache-Control')).map(x=>[x.slice(2,x.indexOf(':')),x.slice(x.indexOf(':')+2)])),'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Retry-After':'300'}})
+    if(path==='site'){
+      const {brand,name,status,welcome,background,theme,skin,desktop,mobile,layoutVersion}=(await get('site',true)).data||{}
+      return json({gate,data:{brand:brand||'Eugene Du.',name:name||'Eugene Du.',status,background,theme,skin,desktop,mobile,layoutVersion,welcome:{...welcome,enabled:true},items:[]},key:env.TS_KEY,admin:false,serverTime:now,popups:[],analytics:{track:false}})
+    }
+    if(!['auth','login','next/googleStatus','next/googleStart','next/googleCallback'].includes(path))return json({error:'网站维护中'},503)
+  }
+  if(!url.pathname.startsWith('/api/'))return discover(req,env,ctx)
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
   if(path==='friend'||path.startsWith('friend/'))return friends({req,env,path,post,now,all,run,get,isAdmin,throttle,check,json,parse,clean,verify,inc,hash,ctx})
@@ -696,6 +715,7 @@ async function route(req, env, ctx) {
     const result=await webmaster({env,req,session,isAdmin,check,json,parse,protect,onConnected:()=>ctx.waitUntil(firstSync(env,protect))})
     return result
   }
+  if(path.startsWith('next/'))return next({env,req,ctx,now,post,path,q,one,all,run,get,isAdmin,accounts,check,json,parse,hash,uuid,throttle,visitor,protect,cap,clean,session,cookie:sessionCookie})
   if(path==='seo')return searchAdmin({env,req,post,get,parse,check,json,all,isAdmin,protect,ctx,run})
   if(path==='gallery'||path.startsWith('gallery/'))return galleryRoute({cap,req,path,post,q,accounts,env,now,one,all,run,check,json,isAdmin,uuid,inc,throttle,parse})
   if(path.startsWith('account/'))return accounts.route(path.slice(8))
@@ -894,7 +914,7 @@ async function route(req, env, ctx) {
       clean(d.body, 500),
       now,
     )
-    fire(ctx,env,d.section==='guest'?'guest':'comment','收到新留言 · 待审核')
+    fire(ctx,env,d.section==='guest'?'guest':'comment','栏目　'+cleanLabel(d.section)+' · 待审核 · 记录 '+commentId.slice(0,8))
     if(user)await run('INSERT INTO config(id,data) VALUES(?,?)','comment33:'+commentId,JSON.stringify({uid:user.uid}))
     return json({ ok: true })
   }
@@ -908,7 +928,7 @@ async function route(req, env, ctx) {
     )
     if (r.meta.changes)
       await run('UPDATE board SET likes=likes+1 WHERE id=?', d.id)
-    if(r.meta.changes)fire(ctx,env,'like','评论收到点赞')
+    if(r.meta.changes)fire(ctx,env,'like','评论收到点赞 · '+cleanLabel(d.id).slice(0,12))
     return json({ added: !!r.meta.changes })
   }
   if (path === 'ranking') {
@@ -922,6 +942,7 @@ async function route(req, env, ctx) {
           clean(d.name),
       )
       await verify(d)
+      describe(req,'游戏　Slick Steps\n玩家　'+cleanLabel(d.name)+'\n成绩　'+d.value)
       await run(
         'INSERT INTO scores VALUES(?,?,?,?)',
         uuid(),
@@ -951,6 +972,7 @@ async function route(req, env, ctx) {
         '活动未开放',
       )
       await verify(d)
+      describe(req,'活动　'+cleanLabel(event.title||event.id)+'\n报名昵称　'+cleanLabel(d.name))
       const r = await run(
         'INSERT OR IGNORE INTO entrants SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM winners WHERE event=?)',
         event.id,
@@ -1404,7 +1426,7 @@ async function route(req, env, ctx) {
     headers['Content-Length'] = String(part?.length ?? file.size)
     if (part?.offset > 0)
       return new Response(file.body, { status: 206, headers })
-    if (!inline && req.method !== 'HEAD'&&f.access==='public')fire(ctx,env,'download','公开文件下载')
+    if (!inline && req.method !== 'HEAD'&&f.access==='public')fire(ctx,env,'download',fileInfo(f))
     if (!inline && req.method !== 'HEAD')
       ctx.waitUntil(
         run('UPDATE files SET downloads=downloads+1 WHERE id=?', id),
@@ -1445,6 +1467,7 @@ async function route(req, env, ctx) {
       '公告已更新或超过 60 条，请刷新后重试',
       409,
     )
+    describe(req,'公告共 '+d.items.length+' 条\n'+d.items.filter(x=>JSON.stringify(x)!==JSON.stringify(old.data?.find(v=>v.id===x.id))).map(x=>cleanLabel(x.title)+' · '+cleanLabel(x.state)+' · '+cleanLabel(x.style)+' · '+cleanLabel(x.frequency)).join('\n'))
     for (const x of d.items) {
       check(
         /^[a-f0-9-]{36}$/.test(x.id) &&
@@ -1632,6 +1655,7 @@ async function route(req, env, ctx) {
     const d = await parse(req),
       f = await one('SELECT * FROM files WHERE id=?', d.id)
     check(f && f.access !== 'pending', '文件不可用')
+    describe(req,(d.restore?'还原':'移入回收站')+'\n'+fileInfo(f))
     if (d.restore) {
       check(f.access.startsWith('trash:'))
       await run('UPDATE files SET access=substr(access,7) WHERE id=?', f.id)
@@ -1639,7 +1663,7 @@ async function route(req, env, ctx) {
       check(!f.access.startsWith('trash:'))
       check(
         !(await one(
-          "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%') AND instr(data,?) LIMIT 1",
+          "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%' OR id GLOB 'e40:album:*') AND instr(data,?) LIMIT 1",
           f.id,
         )),
         '文件正在使用，请先解除引用',
@@ -1667,6 +1691,7 @@ async function route(req, env, ctx) {
       )
       check(parts.every(Boolean), '分片不完整')
       await obj.complete(parts)
+      describe(req,fileInfo({...await one('SELECT * FROM files WHERE id=?',id),access:info.access}))
       ctx.waitUntil(inc('r2:put'))
       await env.DB.batch([
         stmt(
@@ -2023,6 +2048,7 @@ async function route(req, env, ctx) {
     )
     check(r.meta.changes, '站内文件总量将超过 9 GB')
     try {
+      describe(req,fileInfo({name,bytes,mime,folder:q.get('folder'),access,expiry:days?now+days*86400000:0}))
       if (action === 'multipart') {
         const { uploadId } = await env.MEDIA.createMultipartUpload(id)
         ctx.waitUntil(inc('r2:put'))
@@ -2312,6 +2338,7 @@ async function route(req, env, ctx) {
     if(d.id==='site')ctx.waitUntil(notifySearch(env,protect))
     return json({ rev: d.rev + 1 })
   }
+  if(['deleteFile','file','package'].includes(action)){const info=await one('SELECT * FROM files WHERE id=?',d.id);if(info)describe(req,fileInfo(info)+(action==='file'?'\n变更后\n'+fileInfo({...info,name:d.name,folder:d.folder,access:d.access}):''))}
   if (action === 'deleteFile') {
     const f = await one(
       "SELECT id FROM files WHERE id=? AND access!='pending'",
@@ -2320,7 +2347,7 @@ async function route(req, env, ctx) {
     check(f)
     check(
       !(await one(
-        "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%') AND instr(data,?) LIMIT 1",
+        "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%' OR id GLOB 'e40:album:*') AND instr(data,?) LIMIT 1",
         f.id,
       )),
       '文件仍被引用，请先解除关联',
@@ -2373,8 +2400,8 @@ async function route(req, env, ctx) {
         d.shown ? 1 : 0,
         d.id,
       )
-    fire(ctx,env,d.remove?'remove':'approve',d.remove?'已删除':d.shown?'已公开':'已隐藏')
-    if(!d.remove&&d.reply)fire(ctx,env,'reply','已保存回复')
+    fire(ctx,env,d.remove?'remove':'approve',(d.remove?'已删除':d.shown?'已公开':'已隐藏')+' · 评论 '+cleanLabel(d.id).slice(0,12))
+    if(!d.remove&&d.reply)fire(ctx,env,'reply','已保存回复 · 评论 '+cleanLabel(d.id).slice(0,12))
   } else if (action === 'removeScore') {
     await run('DELETE FROM scores WHERE id=?', d.id)
   } else if (action === 'draw') {
@@ -2430,6 +2457,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(pump40(env))
     ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
     if(event.cron==="*/5 * * * *") return pump(env,protect)
     ctx.waitUntil(checkFriends(env))

@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import {
   settings,
   labels,
@@ -45,7 +46,7 @@ export async function signal(e, k, body = '', visit = '', customJob = '') {
     'INSERT INTO events354(at,kind,body,visit,job) VALUES(?,?,?,?,?)',
     now,
     k,
-    String(body).slice(0, periodic.includes(k) ? 5000 : 700),
+    String(body).slice(0, periodic.includes(k) ? 5000 : 2400),
     visit,
     job,
   )
@@ -70,16 +71,18 @@ export const fire = (ctx, e, ...args) =>
     signal(e, ...args).catch(() => console.error('event queue', args[0])),
   )
 export function format(c, k, text, at) {
+  const template=c.templates[k] || c.template || settings.template
+  const desc=[template,!template.includes('{{时间}}')?'{{时间}}':'',!template.includes('{{详情}}')?'{{详情}}':''].filter(Boolean).join('\n')
   return {
     title: '[' + alertLevel(k) + '] ' + labels[k] + ' · Eugene Space',
     body:
       safe(
-        (c.templates[k] || c.template || settings.template).replace(
+        desc.replace(
           /{{(事件|时间|详情)}}/g,
           (_, v) =>
             ({ 事件: labels[k], 时间: fmt(at) + ' 北京时间', 详情: text })[v],
         ),
-      ) + '\n<a href="https://duyuanjin2009.site/#pulse">查看通知中心 →</a>',
+      ) + '\n<a href="https://duyuanjin2009.site/#events40">查看事件详情 →</a>',
   }
 }
 export async function deliver(e, mail, to, msg, secret = protect) {
@@ -190,12 +193,12 @@ export function changes(ctx, e, old, next) {
   for (const a of next.items || []) {
     const b = map.get(a.id)
     map.delete(a.id)
-    const txt = (a.type || '内容') + ' · ' + (a.title || a.id)
+    const txt=cleanLabel(a.type)+' · '+cleanLabel(a.title||a.id)+(a.version?' · '+cleanLabel(a.version):'')+' · '+(a.draft?'草稿':a.publishAt>Date.now()?'定时发布':'公开')+' · '+(a.body||'').length+' 字'+(b?' · 修改 '+['标题','正文','封面','版本','标签','分类','状态','摘要'].filter((_,i)=>JSON.stringify(b[['title','body','cover','version','tags','type','draft','subtitle'][i]])!==JSON.stringify(a[['title','body','cover','version','tags','type','draft','subtitle'][i]])).join('、'):'')
     if (!b) batch.push(['create', txt])
     else if (
       b.updated !== a.updated ||
       b.title !== a.title ||
-      b.body !== a.body
+      b.body !== a.body || ['cover','version','type','tags','subtitle','draft'].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))
     )
       batch.push(['edit', (b.title !== a.title ? b.title + ' → ' : '') + txt])
     if ((!b && !a.draft) || (b && !!a.draft !== !!b.draft)) {
@@ -216,7 +219,7 @@ export function changes(ctx, e, old, next) {
         .map((k) =>
           ['brand', 'name', 'status', 'desktop', 'mobile'].includes(k)
             ? k + '：' + (old?.[k] || '空') + ' → ' + next[k]
-            : k + ' 已变更',
+            : k==='edition'?'外观与站点设置 · '+Object.keys(next.edition||{}).filter(n=>JSON.stringify(next.edition[n])!==JSON.stringify(old?.edition?.[n])).join('、'): k + ' 已变更',
         )
         .join(' · '),
     ])
@@ -238,6 +241,7 @@ export function outcome(ctx, e, req, r) {
   if (r.status >= 500)
     fire(ctx, e, 'api', 'HTTP ' + r.status + ' · ' + path.split('/')[0])
   if (!r.ok) {
+    if(post&&['admin/upload','account/upload','gallery/upload','admin/multipart'].includes(path))fire(ctx,e,'upload',noticeDetail(req,r,path))
     if (path === 'assist' && r.status === 429)
       fire(ctx, e, 'limit', '请求限额或频率限制')
     if (['account/login', 'account/signin', 'login'].includes(path) && post) {
@@ -281,16 +285,18 @@ export function outcome(ctx, e, req, r) {
     path === 'login' &&
     r.headers.get('set-cookie')?.includes('__Host-es=')
   )
-    fire(ctx, e, 'login', '管理员会话已建立')
-  else if (post && routes[key]) fire(ctx, e, routes[key], key + ' · 操作完成')
+    fire(ctx, e, 'login', '管理员会话已建立\n'+noticeDetail(req,r,key))
+  else if (key==='admin/multipart')return
+  else if(key==='admin/part'&&new URL(req.url).searchParams.has('finish'))fire(ctx,e,'upload',noticeDetail(req,r,key))
+  else if (post && routes[key]) fire(ctx, e, routes[key], noticeDetail(req,r,key))
   else if (post && key === 'v3/open')
-    fire(ctx, e, 'event', '收到表单或文件提交')
+    fire(ctx, e, 'event', noticeDetail(req,r,key))
   else if (
     post &&
     path.startsWith('admin/') &&
     !['admin/save', 'admin/part', 'admin/preview'].includes(key)
   )
-    fire(ctx, e, 'settings', key + ' · 操作完成')
+    fire(ctx, e, 'settings', noticeDetail(req,r,key))
   else if (!post && key === 'admin/backup') fire(ctx, e, 'backup', '已生成备份')
   else if (!post && key === 'admin/snapshot')
     fire(ctx, e, 'restore', '已读取历史快照，是否恢复以保存记录为准')

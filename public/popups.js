@@ -15,7 +15,7 @@ const styles = {
     center: '居中通知',
     poster: '图片海报',
     banner: '顶部横幅',
-    float: '底部浮窗',
+    float: '底部浮窗',corner:'右上角滑入 · 手机顶部',
   },
   audience = { all: '全部设备', mobile: '手机', desktop: '电脑' },
   frequencies = {
@@ -122,7 +122,15 @@ function display(x, done) {
       tick()
     } else clearInterval(timer)
   }, 1000)
+  let left=Math.max(0,Math.min(120,Number(x.autoClose)||0)),paused=false
+  const bar=document.createElement('progress')
+  if(x.style==='corner'&&left){
+    bar.max=bar.value=left;card.append(bar)
+    card.onmouseenter=()=>paused=true;card.onmouseleave=()=>paused=false
+  }
+  const ticker=x.style==='corner'&&left?setInterval(()=>{if(!wait&&!paused&&!document.hidden&&!card.contains(document.activeElement)){bar.value=--left;if(!left)exit('close')}},1000):0
   function exit(k) {
+    clearInterval(ticker)
     if (!box.isConnected) return
     clearInterval(timer)
     removeEventListener('hashchange', nav)
@@ -349,7 +357,7 @@ export async function popupAdmin() {
         'min=0 max=999',
       ) +
       field(
-        '确认倒计时（秒）',
+        '右上角停留秒数 · 0 常驻','autoClose',x.autoClose??8,'number','min=0 max=120') + field('确认倒计时（秒）',
         'delay',
         x.delay || 0,
         'number',

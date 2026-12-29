@@ -1,3 +1,4 @@
+import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import { fire } from './events.js'
 // Only reachable over the main Worker's private Durable Object binding.
 export class OrbitRoom {
@@ -197,7 +198,7 @@ export class OrbitRoom {
           uid: msg.uid,
           nick: msg.nick,
         })
-      if (msg) fire(this.ctx, this.env, 'report', '有新的举报')
+      if (msg) fire(this.ctx, this.env, 'report', '消息举报 · '+cleanLabel(msg.id)+' · '+cleanLabel(me.nick))
       return this.send(ws, { info: '已提交给管理员' })
     }
     if (d.op === 'reports' && admin)
@@ -268,7 +269,7 @@ export class OrbitRoom {
         msg.poll = d.poll.slice(0, 10).map((s) => String(s).slice(0, 70))
       ws.serializeAttachment({ ...state, last: now })
       await this.storage.put('m:' + msg.id, msg)
-      fire(this.ctx, this.env, 'chat', '收到新消息')
+      fire(this.ctx, this.env, 'chat', '房间 '+cleanLabel(settings.name||settings.id)+' · '+cleanLabel(me.nick)+' · '+text.length+' 字'+(msg.file?' · 附件 '+cleanLabel(msg.file.name):''))
       this.broadcast({ msg })
       return
     }

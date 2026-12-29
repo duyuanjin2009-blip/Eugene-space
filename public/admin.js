@@ -1336,7 +1336,7 @@ export async function adminClick(action, id, el) {
       }
       const src = a.package
         ? packageUrl(a, (await api('admin/preview?id=' + a.package)).token)
-        : '/slick/'
+        : '/slick/index.html'
       modal(
         (a.type === 'cinema' ? '预览 · ' : '试玩 · ') + a.title,
         `<div class="flow"><a class="soft" href="/play.html?preview=1&amp;id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">独立窗口试玩 ↗</a><small id="trialNote" role="status">正在装入游戏，试玩存档仅在本次页面内保留。</small></div><iframe title="游戏试玩" class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad" src="${esc(src)}"></iframe>`,
@@ -1476,6 +1476,8 @@ export async function adminSubmit(form, key, d) {
     if (d.code && d.password !== d.repeat) throw Error('两次输入的密码不一致')
     await signIn(d)
     await admin(S.page === 'vault' ? 'vault' : location.hash.split('/')[1])
+    ;(await import('./edition.js')).shell('admin')
+    await (await import('./bridges40.js')).enhance40('admin',location.hash.split('/')[1])
     return toast('登录成功')
   }
   const c = cfg(),
