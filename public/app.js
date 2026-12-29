@@ -165,6 +165,7 @@ function error(e) {
   toast(message)
 }
 import {remember,enhance} from './navigation.js'
+import {initV4Shell} from './v4.js'
 async function render() {
   if (!S.c) return // boot renders the latest hash once site data is ready
   const firstPage=!S.page
@@ -256,6 +257,7 @@ async function boot() {
     S.c = merge()
     toast('暂时无法同步站点数据，显示内置首页')
   }
+  initV4Shell()
   document.body.classList.toggle('aiOffline', !S.ai)
   apply()
   await localize()
