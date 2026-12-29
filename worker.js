@@ -15,6 +15,9 @@ import { services,dailyReport } from './hub.js'
 import { identity } from './security.js'
 import { systemInfo } from './system.js'
 import { excludedPath, gameDocument } from './public/package-rules.js'
+// Keep the class export for Cloudflare's existing Durable Object metadata.
+// The binding itself remains external and points to eugene-space-rooms.
+export { OrbitRoom } from './rooms.js'
 // Eugene Space — HTTPS API for a single-owner personal site.
 const cap = 9_000_000_000
 const shortLife = 6 * 3600
