@@ -182,7 +182,11 @@ const adminTitle = {
   system: '系统',
 }
 export const menuName = (k) => names[k] || adminTitle[k.split('/')[1]] || k
-export const cfg = () => S.c?.edition || {}
+export const cfg = () => {
+  const v=S.c?.edition||{}
+  // Legacy settings only had a single clock; preserve an explicit opt-out.
+  return v.clockCount||v.clock==='off'?v:{...v,clock:'dial',clockCount:2,clockPlace:'top'}
+}
 export const go = (k, t = menuName(k)) => link(k, esc(t), 'soft')
 export const button = (k, t, cl = 'soft') =>
   '<button type="button" data-e4="' +

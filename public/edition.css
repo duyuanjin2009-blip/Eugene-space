@@ -802,3 +802,31 @@ body[data-chat40='qq'] .messenger .avatar4 {
 .inside .top:has(#entry40) .brand{margin-right:auto}
 @media(min-width:761px) and (max-width:1180px){.inside .top:has(#entry40) nav{display:none}}
 @media(max-height:670px){.welcome:has(.dialset) .w-logo{margin-block:8px 12px}.dialset .dialface{width:min(var(--diam),22vw,11svh)}}
+/* The outer cover already owns the safe-area padding. */
+.welcome:has(.dialset) .w-center{padding-block:0}
+.welcome:has(.dialset) .w-logo{margin-block:clamp(12px,2vh,25px) clamp(20px,4vh,54px)}
+.os.mobile[data-flavor=hyper] .widgets{inset:auto;margin:8px 6% 20px}
+.os[data-flavor=hyper] .widgets .hyperdate{bottom:10px}
+.os.mobile[data-flavor=ios] .widgets>*{background:linear-gradient(154deg,#a7e2ff70,#eff5ff1a);border:1px solid #fff4}
+.os.mobile[data-flavor=ios] .widgets>.player{background:linear-gradient(144deg,#242033cb,#29214769)}
+.os[data-flavor=ios] .osicon>i:not(.osfolder){border-radius:23%;box-shadow:inset 0 1px 2px #fff9,0 2px 6px #04061730}
+.os[data-flavor=mac] .osicon>i:not(.osfolder){border-radius:24%;box-shadow:inset 0 2px 1px #fff6,inset 0 -3px 2px #05091e33,0 5px 8px #060e2240}
+.os[data-flavor=mac] .osicon svg{filter:drop-shadow(0 1px 2px #0003)}
+.os[data-flavor=win] .osicon>i:not(.osfolder){border-radius:6px;box-shadow:inset -4px -5px 0 #112b8333,1px 5px 12px #0002}
+.os .osicon>i.artIcon svg,.launcherOS i.artIcon svg,.taskOS i.artIcon svg{height:87%;width:87%}
+.os[data-flavor=win] i.artIcon,.os[data-flavor=mac] i.artIcon{background:none!important;box-shadow:none!important}
+.os:is([data-flavor=win],[data-flavor=mac]) .osicon>i.artIcon svg{height:100%;width:100%}
+.os.mobile .ospins{scrollbar-width:none}
+@media(max-height:820px){.welcome:has(.dialset) .w-logo{max-width:104svh}.welcome:has(.dialset) .w-status+.w-links{margin-top:14px}}
+@media(max-height:530px) and (orientation:landscape){
+.welcome:has(.dialset) .w-center{display:grid;grid-template-columns:38% 62%;gap:7px 0;justify-items:center}
+.welcome:has(.dialset) :is(.dialset,.time40){grid-column:1;grid-row:1/3;align-self:end;margin-bottom:5px}
+.welcome:has(.dialset) .elapsed37{grid-column:1;grid-row:3/5;align-self:start;font-size:11px;padding-inline:9px;gap:4px}
+.welcome:has(.dialset) .elapsed37 :is(b,u){font-size:12px}
+.welcome:has(.dialset) .w-center>:not(.dialset,.elapsed37,.time40){grid-column:2;margin:0}
+.welcome:has(.dialset) .w-logo{width:min(47vw,95svh)}
+.welcome:has(.dialset) .dialface{width:min(10vw,16vh)}
+.welcome:has(.dialset) .dialset{gap:6px;max-width:100%}
+.welcome:has(.dialset) .w-links{flex-direction:row;gap:6px}
+.welcome:has(.dialset) .w-links a{padding:7px 12px;font-size:12px;min-height:36px}
+}

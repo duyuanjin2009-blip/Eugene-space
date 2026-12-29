@@ -1,4 +1,4 @@
-import {glyph} from './symbols40.js'
+import {glyph,painted} from './symbols40.js'
 import {
   $,
   $$,
@@ -107,7 +107,7 @@ const color = [
   '#17aa84',
 ]
 const symbol = (k) =>
-  `<i style="--tone:${color[available.indexOf(k) % 10] || '#447ff2'}">${glyph(k)}</i>`
+  `<i class="${painted(k)?'artIcon':''}" style="--tone:${color[available.indexOf(k) % 10] || '#447ff2'}">${painted(k)||glyph(k)}</i>`
 const button = (k, txt, cls = '') =>
   `<button type="button" data-os="${esc(k)}" class="${cls}">${txt}</button>`
 export function desktop() {
@@ -299,7 +299,6 @@ export function desktop() {
     sheet.close()
     if (k === 'cinema')
       return window.open('/#cinema', '_blank', 'noopener,noreferrer')
-    sheet.close()
     if (k === 'home') {
       hideAll()
       return

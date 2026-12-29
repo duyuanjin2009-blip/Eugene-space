@@ -1,4 +1,58 @@
-# Eugene Space · 个人空间
+# Eugene Space · 杜源锦的个人空间
+
+**v4.0.0_Alpha_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+
+在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+| 想做什么 | 从这里进入 | 可以做的事 |
+| --- | --- | --- |
+| 浏览内容 | [博客](https://duyuanjin2009.site/#blog) · [作品](https://duyuanjin2009.site/#works) · [固件](https://duyuanjin2009.site/#firmware) | 继续上次阅读、查看适用平台、版本和下载信息 |
+| 体验与交流 | [游戏厅](https://duyuanjin2009.site/#games) · [游戏数据](https://duyuanjin2009.site/#rank) · [公共聊天室](https://duyuanjin2009.site/#rooms) | 试玩游戏、查看游玩记录、在房间中提及成员 |
+| 收藏和分享 | [纪念册](https://duyuanjin2009.site/#memory) · [表单](https://duyuanjin2009.site/#forms) · [资源库](https://duyuanjin2009.site/#files) | 翻阅开放的相册、填写问卷、查找文件 |
+| 创作与研究 | [AI 工作台](https://duyuanjin2009.site/#work40) · [联网研究](https://duyuanjin2009.site/#search40) · [创作台](https://duyuanjin2009.site/#studio) | 查阅来源、处理资料、预览网页作品 |
+| 个性化 | [显示偏好](https://duyuanjin2009.site/#look40) · [个人账号](https://duyuanjin2009.site/#account) · [赞赏支持](https://duyuanjin2009.site/#support) | 调整显示、管理登录方式、查看站主配置的联系方式和赞赏渠道 |
+
+## 站主操作指南
+
+先进入[管理后台](https://duyuanjin2009.site/#admin)。展开「全部后台功能」后可搜索“微信”“固件”“转存”等关键词。以下设置需要相应的管理权限。
+
+### 桌面、时钟和名片
+
+- 在[管理与设计](https://duyuanjin2009.site/#lab40)开启桌面模式 Beta，分别选择手机和电脑风格。手机可以选 HyperOS 4 或 iOS 风格，通过滑动切页、应用搜索和底栏启动应用。电脑可以选 Windows 或 macOS 风格，使用任务栏或程序坞切换窗口。键盘按 **Alt + 空格** 查找应用。桌面在浏览器内运行，布局偏好保存在当前设备。
+- 首屏默认显示本地和服务器两个圆形表盘。服务器时间按北京时间显示。切到三时钟可添加自定义时区，例如 `Europe/London`。可以单独选择数字、翻页、指针或关闭，设置秒针、直径、日期和 12 小时制。「建站至今」记录运行时长，起始日期在首页首屏设置中调整。
+- 在[社交名片](https://duyuanjin2009.site/#social40)选择微信、QQ、微博、小红书等平台，预设会带出名称、颜色、图标和操作方式。微信号可以设为复制，二维码可以上传图片。另可单独设置手机或电脑可见、未填写时是否隐藏、赞赏渠道及排列顺序。
+- 在[首页编辑器](https://duyuanjin2009.site/#layout)分别排列手机与电脑的栏目。通过[手写工坊](https://duyuanjin2009.site/#draw40)管理字体。公告频率仅在[弹窗公告](https://duyuanjin2009.site/#admin/popups)配置，访客端只显示公告内容和操作按钮。
+
+### 从草稿到发布
+
+1. 从[统一发布](https://duyuanjin2009.site/#create40)选择栏目。可直接写作，或用「链接转载」读取可公开访问的文章。核对原文出处、图片和排版，再使用图片、公式、代码块、表格、流程图或固件说明等预设。
+2. 固件展开「版本、平台与附件」，填写版本号、适用设备、下载地址和可选的 SHA-256。封面可以上传、选用已有图片、按标题生成或填写 HTTPS 图片直链。
+3. 用手机、平板和电脑宽度预览，再确认立即发布或定时公开。历史外链图片在[离线下载](https://duyuanjin2009.site/#load40)中检查，选择后转存。大文件续传需要来源支持分段读取。
+4. [图床与水印](https://duyuanjin2009.site/#media40)可调整水印内容、位置、颜色和透明度。文件分享默认将预览计入额度，允许下载时可改为预览不计次。分享前核对私有文件和隐藏在其他目录中的勾选项。
+
+### 纪念册、表单和短链
+
+在[制作纪念册](https://duyuanjin2009.site/#memo40)新建相册。点电影画幅、手账剪影、照片墙、时光轴、翻页相册或星夜即可预览。空相册使用示例图，示例不会写入作品。上传后可调整顺序、封面、时间、地点和说明，也可以填写成品网页地址。
+
+新上传的相册媒体默认私有，访客通过已开放的纪念册查看。可以设置口令、登录限制和开放时段。仅隐藏入口仍允许持链接的人访问。旧的公开文件和外部网页沿用各自的访问权限。
+
+[表单设计](https://duyuanjin2009.site/#form40)支持自定义字段、必填校验、限额与答卷导出。[短链接管理](https://duyuanjin2009.site/#links40)可指定目标、口令、开放时间和访问上限。
+
+### AI、通知与维护
+
+- [AI 配置](https://duyuanjin2009.site/#bots40)使用站主配置的模型 API。联网研究可配置 Tavily、Brave Search 或 Exa。访客搜索权限单独控制。AI 管家不代为操作 GitHub 或部署 Cloudflare。
+- [AI 管家](https://duyuanjin2009.site/#auto40)可检查内容、提出栏目排序和文章修改建议。要调整某一篇的正文，先选择文章并确认可以把全文发送给配置的模型服务。核对每项差异，勾选后保存。站点版本变动时重新生成建议。
+- 在[事件记录](https://duyuanjin2009.site/#events40)按时间、类型和关键词筛选，导出 CSV、Excel 或打印 PDF。上传详情包含文件名、目录、大小、类型和权限。内容修改显示改动字段，邮件是否发送由通知规则决定。
+- 在[备份与恢复](https://duyuanjin2009.site/#export40)选择数据类别并加密导出。**文件清单不包含 R2 文件本体**，请另行保存原文件。维护模式会限制访客访问，启用前请检查起止时间和维护文案。
+
+## 开发与发布
+
+主站使用 Cloudflare Workers、D1 和 R2。源码同步到本仓库的 `main` 分支，Cloudflare 手动发布。独立游戏站使用单独的项目及存储。
+
+[本地复测](#本地复测) · [代码索引](#开发维护) · [部署与回滚](docs/DEPLOYMENT.md) · [测试说明](docs/TESTING.md) · [故障排查](#故障排查)
+
+<details>
+<summary>展开 3.x 历史版本说明</summary>
 
 ## 3.7.0 首页分区和建站计时
 
@@ -70,18 +124,14 @@
 
 [3.1.0 新功能、聊天室配置和测试](docs/COMMUNITY.md)
 
-一个由站主管理的个人主页。访客可以浏览作品、读文章、听音乐、玩游戏和使用工具。站主在同一套后台维护内容，为电脑和手机分别选择首页布局。启动时以 Canvas 逐帧绘制，静态模式使用 SVG 呈现 Eugene Du. 字标，可跳过并适配减少动态效果的系统设置。
-
-[正式网站](https://duyuanjin2009.site/) · [管理后台](https://duyuanjin2009.site/#admin) · [外观设置](https://duyuanjin2009.site/#admin/appearance) · [游戏管理](https://duyuanjin2009.site/#admin/games) · [备用入口](https://eugene-space.duyuanjin2009.workers.dev/)
-
-**发布规则**　源码保存在仓库 `duyuanjin2009-blip/Eugene-space` 的 `main` 分支。本站使用 Cloudflare Workers 手动部署，GitHub 提交不会自动更新线上代码。修改站点资料、切换模板、上下架游戏和发布文章只需在后台保存。
+</details>
 
 ![B1 电脑端实测截图，雪山星空下方排列快捷入口、作品、游戏和播放器](docs/B1-desktop.jpg)
 
-## 3.0.0 使用入口
+## 常用操作
 
 - [创作台](https://duyuanjin2009.site/#studio)提供多文件编辑、设备预览、版本快照和 ZIP 导出。桌面使用三栏或双栏，手机通过对话、编辑、预览切换。临时对话默认不保存。自动保存只在当前浏览器有效，需要跨设备时请登录后保存到云端。
-- [分享与收件](https://duyuanjin2009.site/#shares)支持文件或目录快照、提取码、有效期和次数上限。每次预览也消耗一次额度。仅预览无法防止截屏或另存。收件默认私有。可建立投票、表单、报名抽取、排行榜和短链。
+- [分享与收件](https://duyuanjin2009.site/#shares)支持文件或目录快照、提取码、有效期和次数上限。默认每次预览也消耗一次额度，创建允许下载的分享时可以调整。仅预览无法防止截屏或另存。收件默认私有。可建立投票、表单、报名抽取、排行榜和短链。
 - [搜索与偏好](https://duyuanjin2009.site/#preferences)支持简体、繁体和英文，未翻译的内容沿用原文。按 Ctrl+K 或点击放大镜搜索。可调整字标速度、播放频率和重播。
 - [管理中心](https://duyuanjin2009.site/#control)可配置导航、维护提示和定时存储检查。另有[内容管理](https://duyuanjin2009.site/#library)、[翻译管理](https://duyuanjin2009.site/#languages)、[存储分析](https://duyuanjin2009.site/#storage)、[网站诊断](https://duyuanjin2009.site/#diagnose)和[更新日志](https://duyuanjin2009.site/#updates)。
 
@@ -400,7 +450,10 @@ M 是独立杂志版，使用后台配置的导航、卡片和音乐。原来保
 npm ci
 npx playwright install chromium
 npm test
+EDITION_SETUP=localtest npm run test:edition
 ```
+
+上面的 EDITION_SETUP 只适用于 tests/server.mjs 的内存测试环境。不要在这里填写生产凭据。
 
 如果系统已有 Chromium，可以通过 `CHROMIUM_PATH` 指向浏览器可执行文件。发布前执行 `npm run build` 生成主站认证模块，在 Git 工作区执行 `node build-manifest.mjs` 更新源文件清单。测试脚本会在 `tmp` 中构造示例文件，运行完关闭测试服务器。不要把测试目录作为静态资源上传。
 

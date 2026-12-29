@@ -98,3 +98,16 @@ const preset=brand(x), logo=x.mark?esc(x.mark):preset?.[2]||esc(x.name?.slice(0,
 const c=/^#[\da-f]{6}$/i.test(x.color)&&!(preset&&!x.preset&&x.color==='#4084ed')?x.color:'#'+(preset?.[0]||'4084ed')
 return '<span class="badge40" style="--brand:'+c+'">'+(logo.startsWith('<')&&!logo.startsWith('<svg')?'<svg viewBox="0 0 24 24" fill="white" aria-hidden="true">'+logo+'</svg>':logo)+'</span>'
 }
+
+// Layered versions for launchers. Keep flat line symbols on small controls.
+const artwork={
+ works:'<path fill="#7ec4ff" d="M2 5q0-2 2-2h5l3 3h8q2 0 2 2v12H2Z"/><path fill="#dff8ff" d="M4 7h16v8H4z"/><rect fill="#2489f6" x="1" y="9" width="22" height="12" rx="3"/><path fill="#56b7ff" d="M1 12q0-3 3-3h16q3 0 3 3Z"/>',
+ files:'<path fill="#71d5ff" d="M6 20a6 6 0 0 1-1-12 7 7 0 0 1 14 1 5.6 5.6 0 0 1-1 11Z"/><path d="M12 8v9m-4-4 4 4 4-4" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ games:'<path fill="#ffb9dc" d="M8 4h8q5 0 7 12 0 7-7 1H8q-7 6-7-1Q3 4 8 4Z"/><path d="M5 11h5M7.5 8.5v5" stroke="#9231a3" stroke-width="1.9" stroke-linecap="round"/><circle cx="15" cy="12" r="1.4" fill="#ff5076"/><circle cx="18" cy="9" r="1.4" fill="#6b5aff"/>',
+ tools:'<rect x="8" y="3" width="8" height="7" rx="2.5" stroke="#fff" stroke-width="2" fill="none"/><rect x="1" y="6" width="22" height="15" rx="3" fill="#ff8b45"/><path fill="#ffd37e" d="M1 9q0-3 3-3h16q3 0 3 3v3q-11 4-22 0Z"/><rect x="10" y="11" rx="1" width="4" height="5" fill="white"/>',
+ photos:'<rect x="2" y="2" width="20" height="20" rx="5" fill="white"/>'+['ff9142','ffce00','86c637','00bca6','3588eb','a35ecb','e8519e','ff4643'].map((c,i)=>'<ellipse cx="12" cy="7.5" rx="2.6" ry="4.2" fill="#'+c+'" opacity=".88" transform="rotate('+45*i+' 12 12)"/>').join(''),
+ music:'<rect x="2" y="2" width="20" height="20" rx="5" fill="#fb496d"/><path fill="white" d="M9 7l9-2v10a3 2.4 -15 1 1-1.7-2V9l-5.6 1.3v7a3 2.4 -15 1 1-1.7-2Z"/>',
+ blog:'<path d="M4 2h12l4 4v16H4z" fill="#fef7da"/><path d="M7 8h8M7 12h6M7 16h4" stroke="#a67432" stroke-width="1.4"/><path d="m12 17 8-9 2 2-8 9-3 1z" fill="#ff9d05"/>',
+ rooms:'<path fill="#52bbff" d="M4 10h19v10h-3v3l-5-3H4Z"/><path fill="white" d="M1 3h18v12H9l-5 3v-3H1Z"/><path d="M5 8h10m-10 3h6" stroke="#178cc1" stroke-width="1.7"/>'
+}
+export const painted=k=>Object.hasOwn(artwork,k)?'<svg viewBox="0 0 24 24" aria-hidden="true">'+artwork[k]+'</svg>':''
