@@ -230,6 +230,7 @@ async function render() {
     if(img&&alt)img.alt=alt
   }
   if(panel&&S.page==='home')await click({dataset:{act:panel}})
+  initV4Shell()
 }
 async function boot() {
   try {
@@ -262,6 +263,7 @@ async function boot() {
   apply()
   await localize()
   await render()
+  initV4Shell()
   if(embedded && location.search==='?layout-preview' && S.page==='home'){
     const parent=window.parent
     const preview=(e)=>{

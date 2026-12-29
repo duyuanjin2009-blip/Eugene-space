@@ -45,6 +45,8 @@ let lastFocus
 let clockTimer
 let selected = 0
 
+const menuGlyph = () => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+
 function routeItems() {
   const all = groups.flatMap((g) => g.items)
   if (S.admin) all.push(adminItem)
@@ -115,19 +117,62 @@ function drawerMarkup() {
   return `<aside class="v4-drawer" aria-label="全站导航" aria-hidden="true"><div class="v4-drawer-head"><div class="v4-shell-row"><a class="v4-drawer-brand" href="#home" data-v4-route="home"><img src="${esc(symbol)}" alt=""><span><strong>${esc(brand)}</strong><small>v4.0.0 alpha</small></span></a><button type="button" class="v4-close" data-v4-close aria-label="关闭导航">${icon('close')}</button></div>${accountMarkup()}</div><div class="v4-drawer-body">${navMarkup()}${historyMarkup('stars', '收藏', 'star')}${historyMarkup('recent', '最近使用', 'activity')}</div><div class="v4-drawer-foot"><div class="v4-clock"><time data-v4-clock>--:--</time><small data-v4-date>正在读取时间</small></div><button type="button" class="v4-drawer-action" data-v4-search>${icon('search')}<span>全站搜索</span></button><button type="button" class="v4-drawer-action" data-v4-theme>${icon(document.body.classList.contains('day') ? 'sun' : 'moon')}<span>${document.body.classList.contains('day') ? '日间模式' : '夜间模式'}</span></button></div></aside>`
 }
 
+function headerHost() {
+  return $('#app .top') || $('#app .bar2') || $('#app .mag-top')
+}
+
+function mountHeaderButton() {
+  const host = headerHost()
+  if (!host) {
+    toggle = null
+    return
+  }
+  let button = $('.v4-header-menu', host)
+  if (!button) {
+    button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'v4-header-menu'
+    button.setAttribute('aria-label', '打开全站导航')
+    button.setAttribute('aria-expanded', 'false')
+    button.innerHTML = menuGlyph()
+    button.addEventListener('click', () => (drawer.dataset.open === 'true' ? closeDrawer() : openDrawer()))
+    host.prepend(button)
+  }
+  toggle = button
+}
+
+function mountHomeClock() {
+  const home = $('#app.home')
+  if (!home) return
+  const existing = $('.timebox', home)
+  if (existing) {
+    existing.dataset.v4HomeClock = 'true'
+    return
+  }
+  if ($('.v4-home-clock', home)) return
+  const host = $('.mag-top-wrap', home) || $('.top', home) || $('.bar2', home)
+  if (!host) return
+  const clock = document.createElement('div')
+  clock.className = 'v4-home-clock'
+  clock.setAttribute('aria-label', '当前时间')
+  clock.innerHTML = '<time data-v4-home-time>--:--:--</time><span data-v4-home-date>正在读取时间</span>'
+  host.after(clock)
+}
+
 function createShell() {
   if (root) return
   root = document.createElement('div')
   root.id = 'v4-shell'
-  root.innerHTML = `<button type="button" class="v4-menu-toggle" aria-label="打开全站导航" aria-expanded="false">${icon('more')}</button><div class="v4-scrim" data-open="false"></div>${drawerMarkup()}<a class="v4-activity" href="#updates" data-v4-route="updates" aria-label="查看网站动态">${icon('activity')}<span>网站动态</span></a><div class="v4-command" hidden><div class="v4-command-box" role="dialog" aria-modal="true" aria-label="全站命令面板"><div class="v4-command-search">${icon('search')}<input type="search" autocomplete="off" placeholder="搜索功能、页面或快捷操作" aria-label="搜索功能、页面或快捷操作"><kbd>Esc</kbd></div><div class="v4-command-list" role="listbox"></div></div></div>`
+  root.innerHTML = `<div class="v4-scrim" data-open="false"></div>${drawerMarkup()}<a class="v4-activity" href="#updates" data-v4-route="updates" aria-label="查看网站动态">${icon('activity')}<span>网站动态</span></a><div class="v4-command" hidden><div class="v4-command-box" role="dialog" aria-modal="true" aria-label="全站命令面板"><div class="v4-command-search">${icon('search')}<input type="search" autocomplete="off" placeholder="搜索功能、页面或快捷操作" aria-label="搜索功能、页面或快捷操作"><kbd>Esc</kbd></div><div class="v4-command-list" role="listbox"></div></div></div>`
   document.body.append(root)
-  toggle = $('.v4-menu-toggle', root)
+  toggle = null
   scrim = $('.v4-scrim', root)
   drawer = $('.v4-drawer', root)
   command = $('.v4-command', root)
   commandInput = $('.v4-command-search input', root)
   commandList = $('.v4-command-list', root)
   bindEvents()
+  mountHeaderButton()
   clockTimer = setInterval(updateClock, 1000)
   updateClock()
 }
@@ -140,6 +185,10 @@ function updateClock() {
   const date = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' })
   $$('[data-v4-clock]', root).forEach((node) => (node.textContent = time))
   $$('[data-v4-date]', root).forEach((node) => (node.textContent = date))
+  $$('[data-v4-home-time]').forEach((node) => (node.textContent = time))
+  $$('[data-v4-home-date]').forEach((node) => (node.textContent = date))
+  $$('.timebox[data-v4-home-clock] time').forEach((node) => (node.textContent = time))
+  $$('.timebox[data-v4-home-clock] span').forEach((node) => (node.textContent = date))
 }
 
 function refresh() {
@@ -149,9 +198,11 @@ function refresh() {
   drawer = $('.v4-drawer', root)
   drawer.dataset.open = wasOpen ? 'true' : 'false'
   drawer.setAttribute('aria-hidden', wasOpen ? 'false' : 'true')
+  mountHeaderButton()
+  mountHomeClock()
   updateClock()
   const activity = $('.v4-activity', root)
-  activity.hidden = !on('updates')
+  activity.hidden = !(on('event') && on('updates') && S.c?.event?.id)
   updateCurrent()
 }
 
@@ -161,12 +212,13 @@ function updateCurrent() {
 }
 
 function openDrawer() {
+  if (!toggle) mountHeaderButton()
   lastFocus = document.activeElement
   drawer.dataset.open = 'true'
   scrim.dataset.open = 'true'
   drawer.setAttribute('aria-hidden', 'false')
-  toggle.setAttribute('aria-expanded', 'true')
-  toggle.setAttribute('aria-label', '关闭全站导航')
+  toggle?.setAttribute('aria-expanded', 'true')
+  toggle?.setAttribute('aria-label', '关闭全站导航')
   document.body.classList.add('v4-shell-open')
   requestAnimationFrame(() => $('.v4-close', drawer)?.focus())
 }
@@ -176,8 +228,8 @@ function closeDrawer() {
   drawer.dataset.open = 'false'
   scrim.dataset.open = 'false'
   drawer.setAttribute('aria-hidden', 'true')
-  toggle.setAttribute('aria-expanded', 'false')
-  toggle.setAttribute('aria-label', '打开全站导航')
+  toggle?.setAttribute('aria-expanded', 'false')
+  toggle?.setAttribute('aria-label', '打开全站导航')
   if (!command || command.hidden) document.body.classList.remove('v4-shell-open')
   if (lastFocus?.focus) lastFocus.focus({ preventScroll: true })
 }
@@ -210,7 +262,6 @@ function renderCommand() {
 }
 
 function bindEvents() {
-  toggle.addEventListener('click', () => (drawer.dataset.open === 'true' ? closeDrawer() : openDrawer()))
   scrim.addEventListener('click', closeDrawer)
   root.addEventListener('click', (event) => {
     const route = event.target.closest('[data-v4-route]')
@@ -281,6 +332,8 @@ function bindEvents() {
 export function initV4Shell() {
   if (!S.c) return
   createShell()
+  mountHeaderButton()
+  mountHomeClock()
   refresh()
 }
 

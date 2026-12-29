@@ -14,12 +14,13 @@ const assert = require('node:assert/strict')
     for (const width of [320, 390, 768, 1280, 1440]) {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('http://localhost:8888/', { waitUntil: 'networkidle' })
-      await page.waitForSelector('.v4-menu-toggle')
+      await page.waitForSelector('.v4-header-menu')
+      assert.equal(await page.locator('.v4-home-clock, .timebox[data-v4-home-clock]').count(), 1)
       const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       )
       assert(noOverflow, `v4 shell horizontal overflow at ${width}px`)
-      await page.click('.v4-menu-toggle')
+      await page.click('.v4-header-menu')
       assert.equal(await page.locator('.v4-drawer[data-open="true"]').count(), 1)
       assert.equal(await page.locator('.v4-nav-item').count() > 5, true)
       await page.keyboard.press('Escape')
