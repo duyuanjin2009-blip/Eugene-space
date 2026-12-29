@@ -44,13 +44,6 @@ const image = (c, name) =>
     ),
   )
 export function cover(fm, changed) {
-  const colors = {
-    sea: ['#082944', '#07adbe'],
-    mist: ['#362141', '#d18289'],
-    woods: ['#123b28', '#629457'],
-    ink: ['#161618', '#555561'],
-    fire: ['#541426', '#e96542'],
-  }
   modal(
     '设计封面',
     '<div class="stack e40">' +
@@ -75,54 +68,7 @@ export function cover(fm, changed) {
     c = $('canvas', root),
     g = c.getContext('2d')
   function draw() {
-    const grad = g.createLinearGradient(80, 0, 1330, 810),
-      col = colors[$('select', root).value]
-    grad.addColorStop(0, col[0])
-    grad.addColorStop(1, col[1])
-    g.fillStyle = grad
-    g.fillRect(0, 0, 1440, 810)
-    for (let i = 0; i < 30; i++) {
-      g.beginPath()
-      g.ellipse(
-        1340,
-        390,
-        440 + i * 12,
-        156 + i * 10,
-        i * 0.026,
-        0,
-        2 * Math.PI,
-      )
-      g.strokeStyle = '#ffffff3a'
-      g.lineWidth = 2
-      g.stroke()
-    }
-    g.fillStyle = 'white'
-    g.font = 'bold 32px system-ui'
-    g.fillText(S.c.brand, 96, 105, 1000)
-    const title = $('[name=line]', root).value || '未命名',
-      rows = []
-    g.font = 'bold 86px system-ui'
-    let line = ''
-    for (const ch of title) {
-      if (g.measureText(line + ch).width > 1120) {
-        rows.push(line)
-        line = ''
-      }
-      line += ch
-    }
-    rows.push(line)
-    rows
-      .slice(0, 4)
-      .forEach((t, i) =>
-        g.fillText(
-          t + (i === 3 && rows.length > 4 ? '…' : ''),
-          96,
-          432 + 110 * i - (Math.min(4, rows.length) - 1) * 55,
-          1210,
-        ),
-      )
-    g.font = '36px system-ui'
-    g.fillText($('[name=sub]', root).value, 96, 704, 1160)
+    paintCover(g,$('select',root).value,$('[name=line]',root).value,$('[name=sub]',root).value)
   }
   draw()
   root.oninput = draw
@@ -134,15 +80,15 @@ export function cover(fm, changed) {
     sheet.close()
   })
 }
-export async function watermark(c, w) {
+export async function watermark(c, w,picked) {
   if (!w?.enabled) return
   const g = c.getContext('2d'),
     s = Math.max(10, (c.width * (+w.size || 4)) / 100),
     p = Math.max(6, c.width * 0.03)
   let logo
-  if (safe(w.logo)) {
+  if (picked||safe(w.logo)) {
     logo = new Image()
-    logo.src = w.logo
+    logo.src = picked||safe(w.logo)
     await logo.decode()
   }
   g.save()
@@ -153,13 +99,13 @@ export async function watermark(c, w) {
   g.shadowColor = '#0006'
   g.shadowBlur = s / 7
   const width = logo
-    ? (s * 2 * logo.width) / logo.height
+    ? Math.min(c.width*.9,(s * 2 * logo.width) / logo.height)
     : g.measureText(w.text).width
   const paint = (x, y) => {
     g.save()
     g.translate(x, y)
     g.rotate((+w.angle * Math.PI) / 180 || 0)
-    if (logo) g.drawImage(logo, -width / 2, -s, width, 2 * s)
+    if (logo) {const h=width*logo.height/logo.width;g.drawImage(logo,-width/2,-h/2,width,h)}
     else {
       g.textAlign = 'center'
       g.fillText(w.text, 0, 0, c.width * 0.9)
@@ -281,11 +227,10 @@ export async function open(parent, k) {
           g.fillStyle = grad
           g.fillRect(0, 0, 960, 480)
           const d = values(el)
-          await watermark(cv, {
-            ...d,
-            enabled: true,
-            logo: d.clear ? '' : w.logo,
-          })
+          const picked=!d.clear&&d.logo?.size?URL.createObjectURL(d.logo):''
+          try{
+            await watermark(cv,{...d,enabled:true,logo:d.clear?'':picked||w.logo},picked)
+          }finally{if(picked)URL.revokeObjectURL(picked)}
         })
       el.oninput = preview
       await preview()
@@ -592,4 +537,68 @@ export async function open(parent, k) {
       }
     })
   })
+}
+
+function paintCover(g,style,lineText,sub){
+  const colors = {
+    sea: ['#082944', '#07adbe'],
+    mist: ['#362141', '#d18289'],
+    woods: ['#123b28', '#629457'],
+    ink: ['#161618', '#555561'],
+    fire: ['#541426', '#e96542'],
+  }
+    const grad = g.createLinearGradient(80, 0, 1330, 810),
+      col = colors[style]
+    grad.addColorStop(0, col[0])
+    grad.addColorStop(1, col[1])
+    g.fillStyle = grad
+    g.fillRect(0, 0, 1440, 810)
+    for (let i = 0; i < 30; i++) {
+      g.beginPath()
+      g.ellipse(
+        1340,
+        390,
+        440 + i * 12,
+        156 + i * 10,
+        i * 0.026,
+        0,
+        2 * Math.PI,
+      )
+      g.strokeStyle = '#ffffff3a'
+      g.lineWidth = 2
+      g.stroke()
+    }
+    g.fillStyle = 'white'
+    g.font = 'bold 32px system-ui'
+    g.fillText(S.c.brand, 96, 105, 1000)
+    const title = lineText || '未命名',
+      rows = []
+    g.font = 'bold 86px system-ui'
+    let line = ''
+    for (const ch of title) {
+      if (g.measureText(line + ch).width > 1120) {
+        rows.push(line)
+        line = ''
+      }
+      line += ch
+    }
+    rows.push(line)
+    rows
+      .slice(0, 4)
+      .forEach((t, i) =>
+        g.fillText(
+          t + (i === 3 && rows.length > 4 ? '…' : ''),
+          96,
+          432 + 110 * i - (Math.min(4, rows.length) - 1) * 55,
+          1210,
+        ),
+      )
+    g.font = '36px system-ui'
+    g.fillText(sub, 96, 704, 1160)
+}
+export function automatic(a){
+  const canvas=document.createElement('canvas')
+  canvas.width=1440;canvas.height=810
+  paintCover(canvas.getContext('2d'),({firmware:'ink',updates:'woods',notice:'fire',moments:'mist'})[a.type]||'sea',a.title,a.version||a.category||a.author||'Eugene Du.')
+  return {preview:canvas.toDataURL(),save:async()=>files(await image(canvas,'cover.png'),'文章封面','staged')}
 }

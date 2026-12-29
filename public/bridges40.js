@@ -52,12 +52,14 @@ export async function enhance40(k, id) {
         event: ['form40'],
       }[id] || []),
     )
-  if (arr.length) bar.innerHTML = nav(...arr)
+  if(arr.length)bar.innerHTML=nav(...new Set(arr))
   if (S.admin && k === 'admin')
     bar.innerHTML +=
-      '<details class="box"><summary>全部后台功能 · 按分类查找</summary><div class="pair40">' +
+      '<details class="box"><summary>全部后台功能 · 按分类查找</summary><div class="seek40"><span aria-hidden="true">⌕</span><input type="search" class="entry" placeholder="搜索功能，例如微信、固件、转存" aria-label="搜索后台功能"></div><div class="pair40">' +
       groups(staff) +
       '</div></details>'
+  const search=bar.querySelector('input[type=search]')
+  if(search)search.oninput=()=>{bar.querySelector('.pair40').innerHTML=groups(staff,search.value.trim().toLowerCase())||'<small>没有匹配的后台功能</small>'}
   if (k === 'seo') {
     const panels = $$('#seo35 section.stack').filter((x) =>
       /Google Search Console|Bing Webmaster/.test(

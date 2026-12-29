@@ -209,7 +209,7 @@ export async function open(parent, k) {
           items.length +
           ' 条 · 匹配 ' +
           filtered.length +
-          ' 条 · 导出匹配的记录'
+          ' 条 · 导出时自动读取全部匹配记录'
         cards.innerHTML =
           filtered
             .map((x) =>
@@ -233,7 +233,12 @@ export async function open(parent, k) {
             )
             .join('') || blank('没有符合条件的记录')
       }
+      let reading=false
       async function read(all = false) {
+        if(reading)return
+        reading=true
+        source.disabled=true
+        try{
         do {
           const a = await api(
             'next/events?skip=' + items.length + (visits ? '&visits=1' : ''),
@@ -243,6 +248,7 @@ export async function open(parent, k) {
         } while (all && !end)
         $('[data-e4=load]', root).hidden = end
         draw()
+        }finally{source.disabled=false;reading=false}
       }
       source.onchange = safeRun(() => {
         visits = source.value === 'visits'
@@ -250,10 +256,12 @@ export async function open(parent, k) {
         return read()
       })
       for (const el of $$('input', root)) el.oninput = draw
-      listen(root, (a) =>
-        ['load', 'all'].includes(a)
-          ? read(a === 'all')
-          : report(
+      listen(root, async (a) => {
+        if(reading)return toast('正在加载记录')
+        if(['load','all'].includes(a))return read(a==='all')
+        if(!end)await read(true)
+        if(!filtered.length)return toast('当前条件没有匹配记录')
+        return report(
               [
                 [
                   '时间',
@@ -274,7 +282,7 @@ export async function open(parent, k) {
               ],
               a,
               visits ? '访客记录' : '事件记录',
-            ),
+            )},
       )
       return read()
     }
@@ -357,22 +365,27 @@ export async function open(parent, k) {
         await open(parent, k)
       })
       submit(backup, async (d) => {
+        const hint=$('[role=status]',backup)
         const data = { at: Date.now(), origin: location.origin, entries: {} }
         for (const k of Object.keys(sets).filter((k) => d[k])) {
           const dest = (data.entries[k] = [])
           for (;;) {
             const a = await api('next/backup', { group: k, skip: dest.length })
             dest.push(...a)
+            hint.textContent='正在备份 '+sets[k]+' · '+dest.length+' 条'
             if (a.length < 50) break
           }
         }
         if (!Object.keys(data.entries).length) throw Error('请选择至少一项')
+        hint.textContent='正在加密备份…'
         blobDownload(
           new Blob([JSON.stringify(await crypt(d.pass, data))], {
             type: 'application/json',
           }),
           'Eugene-' + data.at + '.json',
         )
+        backup.elements.pass.value=''
+        toast('已导出 '+Object.values(data.entries).reduce((sum,list)=>sum+list.length,0)+' 条记录，文件清单不含文件本体')
       })
       submit(restore, async (d) => {
         const r = await crypt(d.pass, JSON.parse(await d.file.text()), true)
@@ -522,7 +535,10 @@ export async function open(parent, k) {
                 ' / ' +
                 (x.bytes ? size(x.bytes) : '—') +
                 ' · ' +
-                esc(x.note) +
+                esc(x.folder||'离线下载')+' · '+(x.access==='public'?'公开':'私有')+
+                (x.bytes?' · '+Math.floor(x.offset*100/x.bytes)+'%':'')+
+                (x.speed&&x.state==='queue'?' · 最近分片 '+size(x.speed)+'/秒':'')+
+                (x.note?' · '+esc(x.note):'') +
                 '</small>' +
                 row(
                   x.state === 'done'
@@ -530,7 +546,7 @@ export async function open(parent, k) {
                         fileUrl(x.id) +
                         '?download=1">保存文件</a>' +
                         b('copy:' + i, '复制地址')
-                    : b(
+                    : x.state==='cancelled'?b('resume:'+i,'重新下载'):b(
                         (x.state === 'queue' ? 'pause' : 'resume') + ':' + i,
                         x.state === 'queue' ? '暂停' : '继续',
                       ) + b('cancel:' + i, '取消'),

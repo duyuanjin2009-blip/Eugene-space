@@ -1,3 +1,5 @@
+import {clocks} from './dials40.js'
+import {badge} from './symbols40.js'
 import {
   $,
   $$,
@@ -224,6 +226,7 @@ export async function settings(update) {
 }
 export const files = async (f, folder = '站点素材', access = 'public') =>
   fileUrl(await (await import('./importer.js')).upload(f, { folder, access }))
+export const hints40={'admin/files':'上传 网盘 文件','gallery':'上传 图片 图床','admin/games':'上传 游戏包','admin/web':'上传 网页','create40':'写文章 发博客 固件 发布','lab40':'时钟 时间 桌面 左上角 菜单','draw40':'手写 字体','social40':'微信 联系方式 QQ 赞赏','export40':'恢复 备份 维护','bots40':'API 密钥 模型','events40':'访客 记录 日志','pulse':'通知 邮箱 邮件','memo40':'纪念册 相册 模板','load40':'离线 转存 下载','links40':'短链','admin/profile':'Logo 头像 简介'}
 export const groups = (lists, filter = '') =>
   Object.entries(lists)
     .map(([t, a]) => {
@@ -232,7 +235,7 @@ export const groups = (lists, filter = '') =>
           (k) =>
             !(k === 'desk' && cfg().beta === 'hide') &&
             on(k) &&
-            (!filter || (menuName(k) + t + k).toLowerCase().includes(filter)),
+            (!filter || (menuName(k)+t+k+(hints40[k]||'')).toLowerCase().includes(filter)),
         )
         .map((k) => go(k))
         .join('')
@@ -251,7 +254,7 @@ export function convenience(root) {
     [
       ...new Set([
         ...JSON.parse(localStorage.fav40 || '[]'),
-        ...JSON.parse(localStorage.last40 || '[]'),
+        ...(localStorage.esPrivate==='1'?[]:JSON.parse(localStorage.last40 || '[]')),
       ]),
     ]
       .filter((k) => names[k] && on(k))
@@ -260,7 +263,7 @@ export function convenience(root) {
       .join('') +
     '</div><input type="search" placeholder="搜索名称、分类或关键词" aria-label="查找功能"><div class="stack"></div>'
   const draw = () => {
-    const q = $('input', root).value.trim().toLowerCase()
+    const q = input.value.trim().toLowerCase()
     $('.stack', root).innerHTML =
       groups(stations, q) +
         (S.admin ? groups(staff, q) : '') +
@@ -268,8 +271,26 @@ export function convenience(root) {
           ? '<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">服务状态 ↗</a>'
           : '') || '<small>未找到入口</small>'
   }
-  $('input', root).oninput = draw
-  draw()
+  const input=$('input',root),bar=document.createElement('div')
+  bar.className='seek40'
+  bar.innerHTML='<span aria-hidden="true">⌕</span><button type="button" aria-label="清空搜索">×</button>'
+  input.className='entry'
+  bar.insertBefore(input,bar.lastChild)
+  const host=root.closest('.drawer40')?.querySelector('.sheetbody>.stack')||root
+  host.prepend(bar)
+  const update=()=>{bar.lastChild.hidden=!input.value;draw()
+    const seen=new Set()
+    for(const link of $$('.stack section a',root)){
+      if(seen.has(link.href))link.remove()
+      else seen.add(link.href)
+    }
+    for(const group of $$('section',root))if(!group.querySelector('a'))group.remove()
+    if(host!==root)for(const el of host.children)if(el!==bar&&el!==root)el.hidden=!!input.value
+    $('.line40',root).hidden=!!input.value
+  }
+  bar.lastChild.onclick=()=>{input.value='';update();input.focus()}
+  input.oninput=update
+  update()
 }
 export function skin() {
   const c = cfg(),
@@ -327,12 +348,13 @@ export function personal(root) {
   const c = cfg(),
     center = $('.w-center', root)
   if (!center || S.gate) return () => {}
-  let clock
+  let clock,release
   if (c.clock !== 'off') {
     clock = document.createElement('div')
-    clock.className = 'clock40 ' + (c.clock || 'line')
+    clock.className='dialset'
+    release=clocks(clock,c)
     const pill = $('.elapsed37', root)
-    if (pill && c.clockPlace !== 'top') {
+    if (pill && (c.clockPlace==='left'||(!c.clockPlace&&c.clock&&c.clock!=='dial')) && clock.childElementCount===1) {
       const row = document.createElement('div')
       row.className = 'time40'
       pill.before(row)
@@ -354,7 +376,9 @@ export function personal(root) {
       b.title = b.ariaLabel = x.name
       b.innerHTML = safe(x.icon)
         ? '<img alt="" src="' + esc(safe(x.icon)) + '">'
-        : esc(x.mark || x.name.slice(0, 2))
+        : badge(x)
+      const image=b.querySelector('img')
+      if(image)image.onerror=()=>{b.innerHTML=badge({...x,icon:''})}
       if (/^#[0-9a-f]{6}$/i.test(x.color))
         b.style.setProperty('--brand40', x.color)
       b.onclick = safeRun(async () => {
@@ -399,38 +423,7 @@ export function personal(root) {
     else center.append(promo)
   }
   function tick() {
-    const now = Date.now() + (S.clockOffset || 0),
-      d = new Date(now)
-    if (clock) {
-      const opt = {
-        timeZone: c.zone === 'device' ? undefined : 'Asia/Shanghai',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: c.seconds === false ? undefined : '2-digit',
-        hour12: !!c.hour12,
-      }
-      clock.textContent = d.toLocaleTimeString('zh-CN', opt)
-      if (c.date)
-        clock.title = d.toLocaleDateString('zh-CN', {
-          timeZone: opt.timeZone,
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          weekday: 'short',
-        })
-      if (c.date) clock.dataset.date = clock.title
-      if (c.clock === 'dial') {
-        const t = d
-          .toLocaleTimeString('en-GB', {
-            timeZone: opt.timeZone,
-            hour12: false,
-          })
-          .split(':')
-          .map(Number)
-        clock.style.setProperty('--hr', t[0] * 30 + t[1] / 2 + 'deg')
-        clock.style.setProperty('--mn', t[1] * 6 + 'deg')
-      }
-    }
+    const now=Date.now()+(S.clockOffset||0)
     if (promo.firstChild) {
       promo.hidden = !!(event.start > now || (event.end && event.end <= now))
       if (!promo.hidden && event.count && event.end)
@@ -440,7 +433,7 @@ export function personal(root) {
   }
   tick()
   const t = setInterval(tick, 1000)
-  return () => clearInterval(t)
+  return () => {clearInterval(t);release?.()}
 }
 export function shell(k) {
   $('#entry40')?.remove()
@@ -451,7 +444,7 @@ export function shell(k) {
   )
     return
   let recent = JSON.parse(localStorage.last40 || '[]')
-  if (Object.values(stations).flat().includes(k) && k !== 'home')
+  if (localStorage.esPrivate!=='1' && Object.values(stations).flat().includes(k) && k !== 'home' && !['messages','rooms','account'].includes(k))
     localStorage.last40 = JSON.stringify(
       [k, ...recent.filter((x) => x !== k)].slice(0, 6),
     )

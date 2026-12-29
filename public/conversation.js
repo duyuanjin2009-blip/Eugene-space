@@ -634,6 +634,30 @@ export async function rooms(root, id) {
     for(let n=sorted.length-1;n>=0;n--)add(sorted[n],'最近')
     return list
   })
+  const draftKey=()=> 'chat-draft:'+me.uid+':'+room?.id
+  function preserve(){
+    if(!room||editing||localStorage.esPrivate==='1')return
+    try{if(input.value)sessionStorage.setItem(draftKey(),input.value)
+    else sessionStorage.removeItem(draftKey())}catch{}
+  }
+  input.addEventListener('input',preserve)
+  let pendingText=null,expiry
+  function settle(ok){
+    if(!pendingText)return
+    clearTimeout(expiry)
+    const sent=pendingText
+    pendingText=null
+    if(ok&&sent.id===room?.id&&input.value===sent.raw){
+      input.value=''
+      mentions.reset()
+      reset()
+      preserve()
+      input.oninput()
+      plus.hidden=true
+      end()
+    }
+    if(!ok)hint.textContent='未收到确认，已保留输入。请核对聊天记录后重试。'
+  }
   const marks = 'room-stars:' + me.uid
   const send = (d) => {
     if (ws?.readyState !== 1) throw Error('请先连接房间')
@@ -791,6 +815,7 @@ export async function rooms(root, id) {
     }
     s.onmessage = (e) => {
       const d = JSON.parse(e.data)
+      if(d.error)settle(false)
       if (d.info || d.error) return toast(d.error || d.info)
       if (d.reports) {
         modal(
@@ -834,6 +859,7 @@ export async function rooms(root, id) {
         sorted = d.older ? [...d.history, ...sorted] : d.history
       }
       if (d.msg) {
+        if(pendingText&&d.msg.uid===me.uid&&String(d.msg.text||'').trim()===pendingText.raw.trim()&&(!pendingText.edit||pendingText.edit===d.msg.id))settle(true)
         const idx = sorted.findIndex((x) => x.id === d.msg.id)
         if (idx >= 0) sorted[idx] = d.msg
         else sorted.push(d.msg)
@@ -848,6 +874,7 @@ export async function rooms(root, id) {
     }
     s.onclose = (e) => {
       if (!root.isConnected || !alive || s !== ws) return
+      settle(false)
       if (e.code >= 4000 || ++attempts > 4) {
         hint.textContent = '连接已关闭，请返回大厅重新进入'
         return
@@ -872,7 +899,7 @@ export async function rooms(root, id) {
     }
     join()
     function join() {
-      stop()
+      preserve();settle(false);stop()
       room = r
       attempts = 0
       sorted = []
@@ -880,7 +907,7 @@ export async function rooms(root, id) {
       users = []
       more = false
       reset()
-      input.value = ''
+      input.value = localStorage.esPrivate==='1'?'':sessionStorage.getItem(draftKey())||''
       mentions.reset();input.oninput()
       main.dataset.phone = 'chat'
       draw()
@@ -1018,6 +1045,8 @@ export async function rooms(root, id) {
           .join('') || '暂无收藏',
       )
     if (a === 'send') {
+      if(pendingText)return toast('正在等待发送确认')
+      const raw=input.value
       const text = input.value.trim(),tags=mentions.selected(),
         roomAt = room.id
       if (!text && !selectedFile) return
@@ -1045,12 +1074,8 @@ export async function rooms(root, id) {
         file,
         quote: mention,mentions:tags,
       })
-      input.value = ''
-      mentions.reset()
-      input.oninput()
-      reset()
-      plus.hidden = true
-      end()
+      pendingText={raw,id:roomAt,edit:editing}
+      expiry=setTimeout(()=>settle(false),12000)
     }
     if (a === 'menu') {
       const m = sorted[i]

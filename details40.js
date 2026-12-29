@@ -10,6 +10,8 @@ export const describe = (req, txt) => notes.set(req, txt)
 export const fileInfo = (f) =>
   [
     '文件名　' + cleanLabel(f.name),
+    f.id?'文件编号　'+cleanLabel(f.id):'',
+    f.downloads!=null?'下载次数　'+Number(f.downloads):'',
     '目录　' + cleanLabel(f.folder || '根目录'),
     '大小　' +
       (f.bytes >= 1048576 ? (f.bytes / 1048576).toFixed(2) + ' MiB · ' : '') +
@@ -152,6 +154,7 @@ export function detail(req, r, key) {
             access: u.searchParams.get('access'),
           })
         : ''),
+    '时间　'+new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间',
     '来源　' +
       (key.startsWith('admin/')
         ? '管理后台'

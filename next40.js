@@ -4,6 +4,18 @@ import { web, inspect } from './web-read.js'
 import { jobs } from './transfer40.js'
 import { connect } from './connect40.js'
 const active = (x, now) => x.live && !(x.start > now || (x.end && x.end <= now))
+// A ticket is scoped to an album and expires on any change of its PIN.
+export async function albumAuth(req,x,env,now,hash,issue=false){
+  if(!x.pass)return true
+  const name='__Host-memo-'+x.id
+  const ticket=req.headers.get('Cookie')?.split(/; */).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||''
+  const [expires,sig]=ticket.split('.')
+  if(!issue&&!(+expires>now&&+expires<=now+3600000))return false
+  const until=issue?now+3600000:expires
+  const token=await hash([env.PEPPER,'memo',x.id,until,x.pass,env.PEPPER].join(':'))
+  return issue?name+'='+until+'.'+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600':sig===token
+}
+const publishedAsset=(src,id)=>/^\/api\/file\/[a-zA-Z0-9_-]+$/.test(src)?src+'?album='+encodeURIComponent(id):src
 export async function next(a) {
   const {
     env,
@@ -28,6 +40,7 @@ export async function next(a) {
     visitor,
     protect,
   } = a
+  if(path==='next/time'&&!post)return json({now:Date.now()})
   const admin = await isAdmin(),
     op = path.slice(5),
     d = post ? await parse(req, 1200000) : {},
@@ -170,7 +183,7 @@ export async function next(a) {
                     id: x.id,
                     title: x.title,
                     intro: x.intro,
-                    cover: x.cover,
+                    cover: op==='album'?x.pass||x.member?'':publishedAsset(x.cover,x.id):x.cover,
                     at: x.at,
                   },
                 ]
@@ -194,6 +207,11 @@ export async function next(a) {
       y.id = id
       y.at = now
       delete y.pass
+      if(op==='album'){
+        check(Array.isArray(y.media)&&y.media.length<=500&&(y.media.length||y.page),'请上传 1–500 项素材或填写成品地址')
+        if(d.pin)y.pass=await hash(env.PEPPER+':album:'+id+':'+d.pin)
+        else if(x?.pass&&!d.clear)y.pass=x.pass
+      }
       if (op === 'link') {
         let u
         try {
@@ -259,6 +277,17 @@ export async function next(a) {
       )
       check(hit.meta.changes, '已达到访问上限或链接已更新')
       return json({ url: x.url })
+    }
+    if(op==='album'){
+      const {pass,...view}=x
+      if(!admin&&x.member)check((await accounts.current()).user,'请登录后访问',403)
+      if(!admin&&pass&&!await albumAuth(req,x,env,now,hash)){
+        if(!post)return json({locked:true,title:x.title})
+        await throttle('memo-unlock',10)
+        check(d.pin && await hash(env.PEPPER+':album:'+id+':'+d.pin)===pass,'访问口令不正确',403)
+        return json({ok:true},200,{'Set-Cookie':await albumAuth(req,x,env,now,hash,true)})
+      }
+      return json({...view,rev,media:(view.media||[]).map(m=>({...m,src:publishedAsset(m.src,id)})),music:publishedAsset(view.music,id),cover:publishedAsset(view.cover,id)})
     }
     if (!post) return json({ ...x, rev })
     check(op === 'form')
@@ -474,7 +503,7 @@ export async function next(a) {
       content:
         "id='site' OR id GLOB 'detail:*' OR id GLOB 'web:*' OR id GLOB 'game:*' OR id GLOB 'project:*'",
       prefs: "id IN ('folders','popups','alert354','gate40')",
-      apps: "id GLOB 'e40:*'",
+      apps: "id GLOB 'e40:*' OR id GLOB 'link:*' OR id GLOB 'reply:*'",
       secrets: "id IN ('service33','ai','github','search40','google40')",
       records: "id GLOB 'event33:*' OR id GLOB 'delivery33:*'",
     }

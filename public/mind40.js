@@ -40,10 +40,10 @@ const allRoles = {
 }
 const slug = () => (S.admin ? 'owner' : S.member?.uid || 'visitor')
 const record = () => JSON.parse(localStorage['mind40' + slug()] || '[]')
-export async function research(query) {
+export async function research(query,signal) {
   const res = await api(
     'next/research',
-    S.admin && /^https?:\/\/\S+$/.test(query) ? { url: query } : { query },
+    S.admin && /^https?:\/\/\S+$/.test(query) ? { url: query } : { query }, {signal},
   )
   if (!res.length) throw Error('没有匹配的公开资料')
   return res.filter((x) => /^https?:\/\//i.test(x.url) && safe(x.url))
@@ -62,14 +62,15 @@ export const sources = (res) =>
         x.text.slice(0, S.admin ? 2200 : 280),
     )
     .join('\n')
-function changes(data, suggestions) {
+function changes(data, suggestions, target) {
   const result = []
   const add = (target, before, after, apply) =>
     result.push({ target, before, after, apply })
-  for (const s of suggestions.slice(0, 24)) {
+  for (const s of suggestions) {
     const val = String(s.value ?? '')
       .trim()
-      .slice(0, 5000)
+    if(val.length>(['body','draft'].includes(s.field)?45000:5000))throw Error('修改内容过长，已停止并保留原文')
+    if(s.field==='body'&&(!target||target!==s.id))throw Error('替换正文前请明确选择要编辑的文章')
     if (!val) continue
     if (['status', 'bio', 'tagline'].includes(s.field))
       add(
@@ -84,12 +85,12 @@ function changes(data, suggestions) {
       )
     ) {
       const x = data.items.find((x) => x.id === s.id)
-      if (!x) continue
+      if (!x||x.trash) continue
       add(
         x.title + ' · ' + s.field,
         x[s.field],
         val,
-        (c) => (c.items.find((x) => x.id === s.id)[s.field] = val),
+        (c) => Object.assign(c.items.find(x=>x.id===s.id),{[s.field]:val,updated:Date.now()}),
       )
     } else if (s.field === 'draft' && s.title) {
       add('新增草稿 · ' + String(s.title), '', val, (c) =>
@@ -173,7 +174,7 @@ export async function open(parent, k) {
       manage = k === 'auto40',
       researchMode = k === 'search40'
     const roles = { ...allRoles },
-      history = record()
+      history = localStorage.esPrivate==='1'?[]:record()
     const role = manage ? 'manager' : researchMode ? 'research' : 'writer'
     if (!admin) {
       delete roles.audit
@@ -228,6 +229,7 @@ export async function open(parent, k) {
                 check('only', '只查资料', false) +
                 (admin ? check('analysis', '附带访问量与文件名', false) : ''),
             ) +
+            (admin?sel('管理或巡检时附带以下文章全文 · 发送到已配置的 API','target','',{'':'仅提供目录，不替换正文',...Object.fromEntries(S.c.items.filter(x=>!x.trash&&x.body).map(x=>[x.id,x.title]))}):'')+
             '<details><summary>资料与记忆</summary>' +
             f(
               '上传参考资料 · 本地提取文本',
@@ -330,6 +332,7 @@ export async function open(parent, k) {
           )
         )
           return
+        if((await dashboard('content')).site.rev!==snapshot.rev)throw Error('站点已更新，请重新生成修改建议')
         const c = structuredClone(data)
         for (const i of indices) actions[i].apply(c)
         await storeSite(snapshot, c)
@@ -355,11 +358,20 @@ export async function open(parent, k) {
         if (d.file.size) {
           if (d.file.size > 16000000) throw Error('附件请控制在 16 MB 内')
           set('提取参考资料')
-          context += (await readDoc(d.file)).slice(0, admin ? 11000 : 1400)
+          const doc=await readDoc(d.file)
+          stop.throwIfAborted()
+          const limit=admin?30000:2700
+          let start=0
+          if(doc.length>limit){
+            const page=Number(prompt('资料共 '+doc.length+' 字，每段 '+limit+' 字。选择发送第几段（1–'+Math.ceil(doc.length/limit)+'）','1'))
+            if(!Number.isInteger(page)||page<1||page>Math.ceil(doc.length/limit))throw Error('未选择有效段落，未发送资料')
+            start=(page-1)*limit
+          }
+          context += doc.slice(start,start+limit)
         }
         if (d.web || d.only) {
           set('检索公开资料')
-          ref = await research(query)
+          ref = await research(query,stop)
           stop.throwIfAborted()
           answer.innerHTML = box(
             '<h2>参考来源 · ' +
@@ -392,12 +404,15 @@ export async function open(parent, k) {
           set('读取当前版本')
           snapshot = (await dashboard('content')).site
           data = merge(snapshot.data)
+          const selected=d.target&&data.items.find(x=>x.id===d.target&&!x.trash)
+          if(d.target&&!selected)throw Error('所选内容已变更，请刷新')
           const fields = {
+            selected:selected?{id:selected.id,title:selected.title,body:selected.body}:null,
             brand: data.brand,
             status: data.status,
             bio: data.bio,
             items: data.items
-              .slice(0, 100)
+              .filter(x=>!x.trash&&(!selected||x.id===selected.id))
               .map(({ id, type, title, category, cover, version, draft }) => ({
                 id,
                 type,
@@ -417,7 +432,7 @@ export async function open(parent, k) {
           context += '\n站内摘要：' + JSON.stringify(fields)
           if (controlling)
             instructions =
-              '仅输出 JSON 数组，不调用工具。每项为 {field,value,id?,title?,type?}。field 为 status/bio/tagline 或 theme(day/dark/black/auto/cycle)；调整首页用 desktop/mobile，value 为按目标顺序的区块名数组；内容按 id 修改 title/subtitle/body/tags/category/version；新建草稿用 draft，另给 title 和 type(blog/firmware/notice/updates)，value 为正文。只提出用户明确要求的修改。无法执行返回 []。'
+              '仅输出 JSON 数组，不调用工具。每项为 {field,value,id?,title?,type?}。field 为 status/bio/tagline 或 theme(day/dark/black/auto/cycle)；调整首页用 desktop/mobile，value 为按目标顺序的区块名数组；内容按 id 修改 title/subtitle/tags/category/version，只有 selected 非空时可以返回该条的完整 body；新建草稿用 draft，另给 title 和 type(blog/firmware/notice/updates)，value 为正文。只提出用户明确要求的修改。无法执行返回 []。'
         }
         answer.insertAdjacentHTML(
           'beforeend',
@@ -454,7 +469,8 @@ export async function open(parent, k) {
           const parsed = JSON.parse(
             last.replace(/^.*?\[/s, '[').replace(/\][^\]]*$/, ']'),
           )
-          actions = changes(data, parsed)
+          if(!Array.isArray(parsed)||parsed.length>40)throw Error('请分批处理，每次最多 40 项')
+          actions = changes(data, parsed, d.target)
           out.textContent = actions.length
             ? '待核对 · ' + actions.length + ' 项'
             : '没有可应用的修改'
@@ -486,7 +502,7 @@ export async function open(parent, k) {
           await markdown(out, last)
           $('#tools40', answer).innerHTML = tools()
         }
-        if (d.remember) {
+        if (d.remember&&localStorage.esPrivate!=='1') {
           localStorage['prefs40' + slug()] = d.prefs
           localStorage['mind40' + slug()] = JSON.stringify(
             [{ q: query, text: last }, ...record()].slice(0, 10),

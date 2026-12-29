@@ -26,7 +26,7 @@ export async function services({req,env,path,post,q,now,one,all,run,get,isAdmin,
    check(Array.isArray(d.files)&&d.files.length>0&&d.files.length<=300,'请选择 1–300 个文件')
    const f=await all("SELECT id FROM files WHERE "+live+" AND id IN (SELECT value FROM json_each(?))",now,JSON.stringify(d.files))
    check(f.length===d.files.length,'存在过期或受保护的文件')
-   v.files=d.files;v.preview=!!d.preview
+   v.files=d.files;v.preview=!!d.preview;v.freePreview=!v.preview&&!!d.freePreview
   }else if(type==='collect'){
    v.max=int(d.max,90)*1000000
    v.ext=clean(d.ext,150).toLowerCase().split(/[,，\s]+/).filter(t=>/^[a-z0-9]{1,10}$/.test(t))
@@ -90,7 +90,7 @@ export async function services({req,env,path,post,q,now,one,all,run,get,isAdmin,
     check(!v.preview||inline,'仅允许在线预览支持的格式',403)
     const obj=await env.MEDIA.get(file)
     check(obj,'文件暂不可用',404)
-    await count()
+    if(!inline||!v.freePreview)await count()
     await Promise.all([audit(inline?'预览':'下载',key,f.name),inc('r2:get')])
     return new Response(obj.body,{headers:{'Content-Type':f.mime,'Content-Length':String(f.bytes),'Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; sandbox",'X-Content-Type-Options':'nosniff','Content-Disposition':(inline?'inline':'attachment')+"; filename*=UTF-8''"+encodeURIComponent(f.name)}})
   }

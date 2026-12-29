@@ -46,7 +46,7 @@ export async function signal(e, k, body = '', visit = '', customJob = '') {
     'INSERT INTO events354(at,kind,body,visit,job) VALUES(?,?,?,?,?)',
     now,
     k,
-    String(body).slice(0, periodic.includes(k) ? 5000 : 2400),
+    String(body).length>5000?String(body).slice(0,4970)+'…（已截取，请查看站点记录）':String(body),
     visit,
     job,
   )
@@ -193,21 +193,24 @@ export function changes(ctx, e, old, next) {
   for (const a of next.items || []) {
     const b = map.get(a.id)
     map.delete(a.id)
-    const txt=cleanLabel(a.type)+' · '+cleanLabel(a.title||a.id)+(a.version?' · '+cleanLabel(a.version):'')+' · '+(a.draft?'草稿':a.publishAt>Date.now()?'定时发布':'公开')+' · '+(a.body||'').length+' 字'+(b?' · 修改 '+['标题','正文','封面','版本','标签','分类','状态','摘要'].filter((_,i)=>JSON.stringify(b[['title','body','cover','version','tags','type','draft','subtitle'][i]])!==JSON.stringify(a[['title','body','cover','version','tags','type','draft','subtitle'][i]])).join('、'):'')
-    if (!b) batch.push(['create', txt])
-    else if (
-      b.updated !== a.updated ||
-      b.title !== a.title ||
-      b.body !== a.body || ['cover','version','type','tags','subtitle','draft'].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))
-    )
-      batch.push(['edit', (b.title !== a.title ? b.title + ' → ' : '') + txt])
+    const fields={title:'标题',body:'正文',cover:'封面',version:'版本',tags:'标签',type:'栏目',category:'分类',draft:'草稿状态',subtitle:'摘要',platform:'适用平台',sha:'校验值',download:'下载文件',attachments:'附件',publishAt:'发布时间',endAt:'下架时间',trash:'回收站',url:'链接',featured:'推荐状态'}
+    const diff=b?Object.keys(fields).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])):[]
+    const status=a.trash?'回收站':a.draft?'草稿':a.publishAt>Date.now()?'定时发布':a.endAt&&a.endAt<=Date.now()?'已下架':'公开'
+    const describeTime=(ms)=>Number.isFinite(+ms)&&ms?new Date(+ms).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):''
+    const txt=[cleanLabel(a.type)+' · '+cleanLabel(a.title||a.id),status,a.version&&'版本 '+cleanLabel(a.version),a.platform&&cleanLabel(a.platform),(a.body||'').length+' 字',
+      a.publishAt&&'发布 '+describeTime(a.publishAt),a.endAt&&'下架 '+describeTime(a.endAt),
+      a.attachments?.length&&'附件 '+a.attachments.map(x=>cleanLabel(x?.name)).join('、'),
+      diff.length&&'修改 '+diff.map(k=>fields[k]).join('、'),diff.includes('version')&&'原版本 '+cleanLabel(b.version),
+      '编号 '+cleanLabel(a.id)].filter(Boolean).join(' · ')
+    if(!b)batch.push(['create',txt])
+    else if(diff.length||b.updated!==a.updated)batch.push(['edit',(b.title!==a.title?cleanLabel(b.title)+' → ':'')+txt])
     if ((!b && !a.draft) || (b && !!a.draft !== !!b.draft)) {
       batch.push([a.draft ? 'hide' : 'publish', txt])
       if (a.type === 'games')
         batch.push(['gameLive', txt + (a.draft ? ' · 下架' : ' · 发布')])
     }
   }
-  for (const b of map.values()) batch.push(['deleteItem', b.title])
+  for (const b of map.values()) batch.push(['deleteItem', [b.type,b.title,b.version,b.id].filter(Boolean).map(cleanLabel).join(' · ')])
   const diff = Object.keys(next).filter(
     (k) =>
       k !== 'items' && JSON.stringify(next[k]) !== JSON.stringify(old?.[k]),

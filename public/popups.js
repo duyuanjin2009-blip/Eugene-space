@@ -127,6 +127,8 @@ function display(x, done) {
   if(x.style==='corner'&&left){
     bar.max=bar.value=left;card.append(bar)
     card.onmouseenter=()=>paused=true;card.onmouseleave=()=>paused=false
+    card.addEventListener('touchstart',()=>paused=true,{passive:true})
+    for(const type of ['touchend','touchcancel'])card.addEventListener(type,()=>paused=false,{passive:true})
   }
   const ticker=x.style==='corner'&&left?setInterval(()=>{if(!wait&&!paused&&!document.hidden&&!card.contains(document.activeElement)){bar.value=--left;if(!left)exit('close')}},1000):0
   function exit(k) {

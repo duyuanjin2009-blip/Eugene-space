@@ -1,3 +1,4 @@
+import {albumAuth} from './next40.js'
 // Retain the existing Durable Object class for Cloudflare deployment compatibility.
 export { OrbitRoom } from "./rooms.js"
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
@@ -1387,6 +1388,13 @@ async function route(req, env, ctx) {
           403,
         )
       }
+    } else if(f.access==='private'&&q.has('album')&&!(await isAdmin())){
+      const aId=q.get('album')
+      check(/^[A-Za-z0-9_-]{2,64}$/.test(aId)&&['纪念册','纪念册音乐'].includes(f.folder),'资源不存在',404)
+      const {data:a}=await get('e40:album:'+aId)
+      const src='/api/file/'+id
+      check(a?.live && !(a.start>now||a.end&&a.end<=now) && (a.media?.some(m=>m.src===src)||a.music===src||a.cover===src)
+        && (!a.member||(await accounts.current()).user) && await albumAuth(req,a,env,now,hash),'纪念册不可用',404)
     } else if (!['public', 'attached', 'listed'].includes(f.access))
       check(await isAdmin(), '资源不存在', 404)
     if (ticket) return json({ name: f.name, bytes: f.bytes })

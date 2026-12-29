@@ -1,3 +1,4 @@
+import {stations as allStations, staff as staffRoutes,hints40} from './edition.js'
 import {kitTools} from './tool-list.js'
 import { drive, receive } from './drive.js'
 import {
@@ -272,6 +273,14 @@ export function search(query = '') {
         ].join(' '),
       })),
   ]
+  for (const [section,keys] of Object.entries({...allStations,...(S.admin?staffRoutes:{})})) {
+    for (const k of keys) {
+      if(!on(k)||k==='desk'&&S.c.edition?.beta==='hide') continue
+      const match=entries.find(e=>e.k===k)
+      if(match){match.b=[match.b,section,hints40[k]].join(' ');continue}
+      if(names[k]||hints40[k])entries.push({k,t:names[k]||hints40[k],d:section,b:hints40[k]})
+    }
+  }
   const q = $('#query')
   $('#searchKinds').onclick=e=>{if(e.target.dataset.kind){filter=+e.target.dataset.kind;q.oninput()}}
   q.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter')$('#hits :is(a,button)')?.click();if(e.key==='ArrowDown')$('#hits :is(a,button)')?.focus()}
@@ -307,7 +316,7 @@ export function search(query = '') {
     }
   }
   q.oninput()
-  Promise.all([api('files'), api('web'), api('site')])
+  Promise.all([api('files').catch(()=>[]), api('web').catch(()=>[]), api('site').catch(()=>({}))])
     .then(([files, web, full]) => {
       for (const a of full.data?.items || []) {
         const e = entries.find((e) => e.k === 'item/' + a.id)
@@ -508,7 +517,7 @@ export async function showPage(k, id) {
     if(k==='photos'&&on('gallery'))$('.section-title').insertAdjacentHTML('afterend',link('gallery',icon('gallery')+' 公共图床 · 上传与分享','soft'))
     if (k==='blog'&&S.admin) $('.section-title').insertAdjacentHTML('afterend','<div class="flow">'+link('publish','＋ 写文章','primary')+link('posts','文章管理','soft')+'</div>')
     if (k === 'games' && entries.length) {
-      const recent = entries.find((e) => e.id === localStorage.lastGame)
+      const recent = localStorage.esPrivate!=='1' && entries.find((e) => e.id === localStorage.lastGame)
       $('#catalog').insertAdjacentHTML(
         'beforebegin',
         `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">继续玩 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="star">我的收藏</option><option value="link">外链</option></select></div>`,
@@ -841,7 +850,7 @@ export function monitorGame(
     cleanup()
     if (!preview && item.type === 'games') {
       try {
-        localStorage.lastGame = item.id
+        if(localStorage.esPrivate!=='1')localStorage.lastGame = item.id
       } catch {}
       metric('game:' + item.id)
     }

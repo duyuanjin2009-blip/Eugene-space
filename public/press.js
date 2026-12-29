@@ -270,7 +270,7 @@ export async function publish(root, id = crypto.randomUUID()) {
  <textarea id="editor4" name="body" placeholder="开始写作…">${esc(x.body)}</textarea><div id="visual4" contenteditable="true" hidden></div><small id="length4"></small><details><summary>大纲 · 跳转标题</summary><div id="outline4"></div></details>
  ${row(b('export', '导出 Markdown') + b('import', '导入文本') + '<input type=file hidden id="source4" accept=".md,.txt,.html">')}
  </section><aside class="box stack vbox">
- <h2>发布设置</h2>${select('发布到','target40',x.type||initial||'blog',kinds40)}${field('版本号','version',x.version)}${field('下载地址','download',x.download)}${b('package40','上传固件或附件')}
+ <h2>发布设置</h2>${select('发布到','target40',x.type||initial||'blog',kinds40)}<details id="packageOptions"><summary>版本、平台与附件</summary>${field('版本号','version',x.version)}${field('下载地址','download',x.download)}${field('适用平台','platform',x.platform)}${field('SHA-256（可选）','sha',x.sha,'text','pattern="[a-fA-F0-9]{64}"')}${b('package40','上传固件或附件')}</details>
  <h2>文章设置</h2>${row(b('metadata','✦ 摘要、分类与关键词')+b('tidy','整理排版'))}
  ${field('摘要 · 空白自动提取', 'subtitle', x.subtitle, 'area')}
  ${field('作者', 'author', x.author || c.name)}${field('分类', 'category', x.category)}${field('标签 · 逗号分隔', 'tags', x.tags)}${field('专题', 'series', x.series)}
@@ -318,7 +318,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     return {
       ...existing,
       id,
-      type:v.target40,version:v.version,download:v.download,
+      type:v.target40,version:v.version,download:v.download.trim(),platform:v.platform,sha:v.sha.trim(),
       title: v.title.trim(),
       subtitle: v.subtitle.trim(),
       body: raw(),
@@ -453,10 +453,13 @@ export async function publish(root, id = crypto.randomUUID()) {
     editor.focus()
     changed()
   }
+  const expandPackage=()=>{$('#packageOptions',root).open=!!f.elements.download.value||['firmware','updates','hardware','models'].includes(f.elements.target40.value)}
+  expandPackage()
+  f.elements.target40.addEventListener('change',expandPackage)
   const presets=['图片','公式','行内公式','代码块','任务列表','引用','脚注','表格','折叠','流程图','固件说明','教程','更新日志','下载']
   const snippets=[['![说明](',')'],['\n$$\n','\n$$\n'],['$','$'],['\n```js\n','\n```\n'],['- [ ] '],['> '],['[^1]','\n\n[^1]: 注释'],['\n| 项目 | 内容 |\n| --- | --- |\n|  |  |\n'],['<details><summary>查看详情</summary>\n\n','\n\n</details>'],['\n```mermaid\nflowchart TD\n A[开始] --> B[完成]\n```\n'],['## 适用设备\n\n## 版本变化\n\n## 升级步骤\n\n## 下载与校验\n\n## 回退说明\n'],['## 准备工作\n\n## 操作步骤\n\n## 常见问题\n'],['## 新增\n\n## 改进\n\n## 修复\n'],['[下载文件](',')']]
   editor.insertAdjacentHTML('beforebegin','<div class="line40">'+presets.map((x,i)=>b('preset40:'+i,x)).join('')+'</div>')
-  f.elements.cover.closest('label').insertAdjacentHTML('afterend',row(b('generate40','生成封面')+b('picture40','本地上传')))
+  f.elements.cover.closest('label').insertAdjacentHTML('afterend','<label><input type="checkbox" name="automatic" '+(!existing?.id?'checked':'')+'> 留空时根据标题生成封面</label>'+row(b('generate40','生成封面')+b('picture40','本地上传')))
   const fmt = [
     [],
     [],
@@ -537,6 +540,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     if (a.endAt && a.endAt <= Math.max(Date.now(), a.publishAt))
       throw Error('下架时间需要晚于开始时间')
     if(a.sourceUrl&&!sourceInfo(a.sourceUrl))throw Error('原文链接无效')
+    const generated=!a.cover&&f.elements.automatic.checked?(await import('./art40.js')).automatic(a):null
     if (a.cover && !safe(a.cover)) throw Error('封面地址无效')
     modal(
       publish ? '发布前核对' : '文章预览',
@@ -548,7 +552,8 @@ export async function publish(root, id = crypto.randomUUID()) {
         '<div id="preview4" class="read4"><h1>' +
         esc(a.title) +
         '</h1>' +
-        (a.cover ? '<img alt="" src="' + esc(safe(a.cover)) + '">' : '') +
+        (a.cover||generated ? '<img alt="封面" style="max-width:100%" src="' + esc(generated?.preview||safe(a.cover)) + '">' : '') +
+        '<small>'+esc([a.author,a.category,a.platform,a.version,a.sha&&'SHA-256 '+a.sha,a.download&&'含下载附件'].filter(Boolean).join(' · '))+'</small>' +
         '<p>' +
         esc(a.subtitle) +
         '</p>'+credit(a,esc)+'<div></div></div>' +
@@ -573,6 +578,7 @@ export async function publish(root, id = crypto.randomUUID()) {
       if (act !== 'confirm' || !publish) return
       clearTimeout(cloudTimer)
       clearTimeout(timer)
+      if(generated&&!a.cover){a.cover=await generated.save();f.elements.cover.value=a.cover}
       await saveCloud(true)
       a.subtitle ||= a.body.replace(/[#*`>\n]/g, ' ').slice(0, 110)
       a.updated = Date.now()

@@ -17,7 +17,7 @@ export async function sharing(root,k,id){
     root.innerHTML=box(head+'<p>'+esc(v.url)+'</p><a class="primary" rel="noopener noreferrer" href="'+esc(v.url)+'">继续访问 ↗</a>');return
    }
    if(v.type==='share'){
-    root.innerHTML=box(head+'<small>每次获取文件都会占用次数，包括预览。</small>'+v.files.map(x=>{
+    root.innerHTML=box(head+'<small>'+(v.freePreview?'在线预览不消耗下载次数。':'每次获取文件都会占用次数，包括预览。')+'</small>'+v.files.map(x=>{
       const url='/api/'+path+'/'+x.id
       return `<div class="spread"><span>${esc(x.name)} · ${size(x.bytes)}</span>${row((previewable.test(x.mime)||/\.(pdf|txt|md)$/i.test(x.name)?'<a class="soft" target="_blank" rel="noopener" href="'+url+'?preview">预览</a>':v.preview?'不支持预览':'')+(v.preview?'':'<a class="primary" href="'+url+'" download>下载</a>'))}</div>`
     }).join(''));return
@@ -53,10 +53,14 @@ export async function sharing(root,k,id){
  const type=f.elements.type
  type.onchange=()=>{
    const o=$('#linkOptions')
-   o.innerHTML=type.value==='share'?select('按目录选择','folder','',{'':'全部目录',...Object.fromEntries([...new Set(files.map(x=>x.folder).filter(Boolean))].map(k=>[k,k]))})+row(b('folder','选中此目录及子目录')+b('clear','清除选择'))+'<div class="vscroll stack">'+files.map((x,i)=>`<label><input name=files type=checkbox value="${x.id}" data-index="${i}" ${chosen.includes(x.id)?'checked':''}> ${esc((x.folder||'根目录')+' / '+x.name)} · ${size(x.bytes)} · ${esc(x.access)}</label>`).join('')+'</div><small id="selection"></small><label><input type=checkbox name=preview> 仅预览 · 无法防止另存或截图</label>':type.value==='short'?field('HTTPS 目标网址','url','','url','required'):type.value==='collect'?field('允许扩展名','ext','jpg,png,pdf,zip')+field('单文件上限 MB','max',20,'number','min=1 max=90 required'):type.value==='ranking'?'<small>分数由参与者自行填写，每个网络限一次。</small>':field(type.value==='poll'?'选项，每行一个':'自定义问题，每行一个','fields','','area')
+   o.innerHTML=type.value==='share'?select('按目录选择','folder','',{'':'全部目录',...Object.fromEntries([...new Set(files.map(x=>x.folder).filter(Boolean))].map(k=>[k,k]))})+row(b('folder','选中此目录及子目录')+b('clear','清除选择'))+'<div class="vscroll stack">'+files.map((x,i)=>`<label><input name=files type=checkbox value="${x.id}" data-index="${i}" ${chosen.includes(x.id)?'checked':''}> ${esc((x.folder||'根目录')+' / '+x.name)} · ${size(x.bytes)} · ${esc(x.access)}</label>`).join('')+'</div><small id="selection"></small><label><input type=checkbox name=preview> 仅预览 · 无法防止另存或截图</label><label><input type=checkbox name=freePreview> 预览不计次（仅允许下载时生效，可能被另存）</label>':type.value==='short'?field('HTTPS 目标网址','url','','url','required'):type.value==='collect'?field('允许扩展名','ext','jpg,png,pdf,zip')+field('单文件上限 MB','max',20,'number','min=1 max=90 required'):type.value==='ranking'?'<small>分数由参与者自行填写，每个网络限一次。</small>':field(type.value==='poll'?'选项，每行一个':'自定义问题，每行一个','fields','','area')
    if(type.value==='share'){
      f.elements.folder.onchange=()=>$$('[name=files]',o).forEach(el=>{const folder=f.elements.folder.value,x=files[+el.dataset.index];el.parentNode.hidden=!!folder&&x.folder!==folder&&!x.folder?.startsWith(folder+'/')})
-     o.onchange=()=>$('#selection').textContent='已选 '+$$('[name=files]:checked',o).length+' 个文件'
+     o.onchange=()=>{
+      f.elements.freePreview.disabled=f.elements.preview.checked
+      const picked=$$('[name=files]:checked',o)
+      $('#selection').textContent='已选 '+picked.length+' 个文件 · 含 '+picked.filter(e=>e.parentNode.hidden).length+' 个其他目录文件 · 私有 '+picked.filter(e=>files[+e.dataset.index].access==='private').length+' 个'
+     }
      o.onchange()
    }else o.onchange=null
  }

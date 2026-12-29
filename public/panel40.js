@@ -1,3 +1,4 @@
+import {badge,brand} from './symbols40.js'
 import {
   S,
   api,
@@ -86,19 +87,25 @@ export async function open(container, k, id) {
                     wechat: '微信风格',
                     qq: 'QQ 风格',
                   }) +
-                  sel('实时时钟', 'clock', c.clock, {
+                  sel('实时时钟', 'clock', c.clock||'dial', {
                     line: '圆体数字',
                     flip: '翻页样式',
                     dial: '指针',
                     off: '关闭',
                   }) +
-                  sel('位置', 'clockPlace', c.clockPlace, {
+                  sel('时钟数量','clockCount',c.clockCount||(c.clock?'1':'2'),{'1':'单时钟','2':'本地 · 服务器','3':'本地 · 服务器 · 世界时钟'})+
+                  f('世界时钟 · 时区','zoneCustom',c.zoneCustom||'Europe/London','text','list="timezones40"')+
+                  '<datalist id="timezones40">'+(Intl.supportedValuesOf?.('timeZone')||['Asia/Tokyo','Europe/London','America/New_York']).map(x=>'<option>'+esc(x)+'</option>').join('')+'</datalist>'+
+                  f('世界时钟名称','zoneName',c.zoneName)+f('秒针颜色','hand',c.hand||'#fb6347','color')+
+                  f('表盘直径','diameter',c.diameter||94,'number','min=60 max=144')+
+                  check('digital','表盘下显示数字',c.digital!==false)+
+                  sel('位置', 'clockPlace', c.clockPlace||(c.clock?'left':'top'), {
                     left: '运行时间左侧',
                     top: 'Logo 上方独立一行',
                   }) +
                   sel('时区', 'zone', c.zone, {
                     cn: '北京时间',
-                    device: '访客本地',
+                    device: '访客本地',custom:'自定义时区',
                   }) +
                   sel('桌面模式 Beta', 'beta', c.beta, {
                     on: '开放',
@@ -186,7 +193,10 @@ export async function open(container, k, id) {
         }
         if (activity.end && activity.end <= activity.start)
           throw Error('结束时间应晚于开始')
+        const zoneCustom=d.zoneCustom.trim()||'Europe/London'
+        try{new Intl.DateTimeFormat('zh-CN',{timeZone:zoneCustom})}catch{throw Error('请从列表选择有效时区')}
         await settings({
+          zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
           chat,
           dark,
           clock,
@@ -234,7 +244,7 @@ export async function open(container, k, id) {
         'Telegram',
         '哔哩哔哩',
         '抖音',
-        'GitHub',
+        'GitHub','邮箱','电话',
         '自定义',
       ]
       root.innerHTML =
@@ -256,7 +266,7 @@ export async function open(container, k, id) {
                   sel(
                     '平台预设',
                     'preset',
-                    '',
+                    x.preset|| (brand(x)?x.name:''),
                     Object.fromEntries(
                       [
                         '',
@@ -285,7 +295,7 @@ export async function open(container, k, id) {
                   f('上传二维码', 'picture', '', 'file', 'accept="image/*"') +
                   pair(
                     f('图标文字', 'mark', x.mark) +
-                      f('品牌色', 'color', x.color || '#4084ed', 'color') +
+                      f('品牌色', 'color', x.color || (brand(x)?'#'+brand(x)[0]:'#4084ed'), 'color') +
                       f('图标图片地址', 'icon', x.icon) +
                       f('上传图标', 'logo', '', 'file', 'accept="image/*"') +
                       sel('设备', 'device', x.device, {
@@ -313,13 +323,32 @@ export async function open(container, k, id) {
           })
           .join('')
       for (const el of $$('form', root)) {
-        el.elements.preset.onchange = () =>
-          (el.elements.name.value = el.elements.preset.value)
+        const fieldset=el.elements,preview=document.createElement('div')
+        preview.className='flow socialPreview'
+        el.prepend(preview)
+        const show=()=>{
+          const v=Object.fromEntries(new FormData(el))
+          preview.innerHTML=(safe(v.icon)?'<img width="34" alt="" src="'+esc(safe(v.icon))+'">':badge(v))+'<b>'+esc(v.name||'平台预览')+'</b><small>'+esc(fieldset.action.selectedOptions[0].textContent)+'</small>'
+          fieldset.value.placeholder=({qr:'上传下方二维码，或填写二维码图片地址',copy:'填写账号或电话号码',info:'填写账号或说明',same:'https://',link:'https://'})[v.action]
+        }
+        fieldset.preset.onchange=()=>{
+          const name=fieldset.preset.value,def=brand({name})
+          if(!def)return
+          fieldset.name.value=name
+          fieldset.color.value='#'+def[0]
+          fieldset.action.value=fieldset.group.value==='reward'&&name!=='PayPal'?'qr':def[1]
+          show()
+        }
+        el.addEventListener('input',show)
+        el.addEventListener('change',show)
+        show()
         submit(el, async (d) => {
           const arr = [...(c[d.group] || [])]
+          if(!d.picture.size&&d.value&&['same','link','qr'].includes(d.action)&&!safe(d.value))throw Error('请填写有效链接或改用复制、信息弹窗')
+          if(!d.logo.size&&d.icon&&!safe(d.icon))throw Error('图标地址无效')
           const { name, mark, color, device, empty } = d
           arr[d.index] = {
-            name,
+            name,preset:d.preset,
             mark,
             color,
             device,
@@ -364,14 +393,14 @@ export async function open(container, k, id) {
           (arr
             .map((x, i) =>
               box(
-                '<h2>' +
+                (safe(x.icon)?'<img width="42" alt="" src="'+esc(safe(x.icon))+'">':badge(x))+'<h2>' +
                   esc(x.name) +
                   '</h2>' +
                   (x.action === 'qr' && safe(x.value)
                     ? '<img alt="收款码" src="' + esc(safe(x.value)) + '">'
                     : '') +
                   (x.value && ['same', 'link'].includes(x.action)
-                    ? '<a class="primary" target="_blank" rel="noopener" href="' +
+                    ? '<a class="primary" target="'+(x.action==='same'?'_self':'_blank')+'" rel="noopener" href="' +
                       esc(safe(x.value)) +
                       '">前往赞赏</a>'
                     : b('show:' + i, x.value ? '查看详情' : '暂未配置')),
@@ -526,7 +555,7 @@ export async function open(container, k, id) {
         ? [...(S.popups || []), ...list('notice')]
         : k === 'channel40'
           ? list('firmware')
-          : S.c.items.filter((x) => !S.c.hidden.includes(x.type) && x.updated)
+          : S.c.items.filter(x=>!S.c.hidden.includes(x.type)&&!x.draft&&!x.trash)
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
@@ -554,7 +583,7 @@ export async function open(container, k, id) {
               '<small>' +
                 esc(names[x.type] || '公告') +
                 ' · ' +
-                showDate(x.updated || x.start) +
+                (x.updated||x.start||x.publishAt||x.created?showDate(x.updated||x.start||x.publishAt||x.created):'早期记录') +
                 '</small>' +
                 (notices
                   ? '<details><summary>' +

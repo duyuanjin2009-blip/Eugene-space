@@ -78,6 +78,10 @@ const base = 'http://localhost:8888/'
     await p.click('[data-e4=new]')
     await p.fill('#page40 [name=title]', '纪念相册')
     await p.check('#page40 [name=live]')
+    await p.click('[data-e4=preview]')
+    await p.waitForSelector('#preview40 .shot40 img')
+    await p.keyboard.press('Escape')
+    assert.equal(await p.inputValue('#page40 [name=title]'),'纪念相册')
     await p.setInputFiles('[name=media]', 'public/media/board.webp')
     await p.waitForSelector('#mediaList img')
     await p.click('#page40 [type=submit]')
@@ -95,7 +99,7 @@ const base = 'http://localhost:8888/'
       logs.find(
         (x) =>
           x.kind === 'upload' &&
-          ['board.webp', '纪念册', '字节', '公开'].every((t) =>
+          ['board.webp', '纪念册', '字节', '私有'].every((t) =>
             x.body.includes(t),
           ),
       ),

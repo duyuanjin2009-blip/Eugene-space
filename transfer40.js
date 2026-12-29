@@ -199,6 +199,7 @@ export async function pump40(e) {
       j.parts.push(await mp.uploadPart(j.parts.length + 1, p.bytes))
       if (j.offset + p.bytes.length === j.bytes) await mp.complete(j.parts)
     } else await e.MEDIA.put(j.id, p.bytes)
+    j.speed=Math.round(p.bytes.length*1000/Math.max(1,Date.now()-t))
     j.offset += p.bytes.length
     if (j.offset === j.bytes) {
       await stmt(
@@ -257,7 +258,7 @@ export async function jobs(a, d) {
       .map((x) => x.trim())
       .filter(Boolean)
     check(urls.length && urls.length <= 25, '一次最多 25 项')
-    const batch = urls.map((url) => {
+    const batch = [...new Set(urls)].map((url) => {
       let u
       try {
         u = web(url)
@@ -301,6 +302,8 @@ export async function jobs(a, d) {
     const key = 'load40:' + d.id,
       { data: j, rev } = await get(key)
     check(j && !(j.lease > now) && j.state !== 'done', '任务处理中或已完成')
+    check(['pause','resume','cancel'].includes(d.op),'不支持的操作')
+    j.speed=0
     j.state =
       d.op === 'pause' ? 'paused' : d.op === 'cancel' ? 'cancelled' : 'queue'
     j.note = ''

@@ -56,7 +56,7 @@ const templates = {
   vote: ['选择一项'],
 }
 const make = (label = '问题', type = 'text') => ({
-  key: 'q' + crypto.randomUUID().slice(0, 8),
+  key: 'q' + crypto.randomUUID().replaceAll('-',''),
   label,
   type,
   options: ['选项一', '选项二'],
@@ -103,11 +103,12 @@ function question(x) {
     x.required ? 'required' : '',
   )
 }
+const samples=['alpine','board','portfolio','studio'].map((k,i)=>({src:'/media/'+k+'.webp',caption:['日照金山','手作的温度','山巅的第一束光','写给明天'][i],date:'2026-0'+(i+1)+'-16'}))
 function album(root, x) {
   let n = 0
   const media = x.media || []
   const card = (v, i) =>
-    '<figure class="shot40">' +
+    '<figure class="shot40">'+(x.style==='time'&&v.date?'<time>'+esc(v.date)+'</time>':'') +
     (v.video
       ? '<video controls playsinline preload="metadata"'
       : '<img loading="lazy" alt="' + esc(v.caption) + '"') +
@@ -116,7 +117,7 @@ function album(root, x) {
     '">' +
     (v.video ? '</video>' : '') +
     '<figcaption>' +
-    esc(v.caption || i + 1) +
+    esc([v.caption || i + 1,v.place].filter(Boolean).join(' · ')) +
     '</figcaption></figure>'
   root.innerHTML =
     '<article class="memo40 ' +
@@ -154,16 +155,27 @@ function album(root, x) {
         : media.map(card).join('')
   }
   listen(root, (a) => {
+    if(!['prev','next'].includes(a)||!media.length)return
     n = (n + (a === 'prev' ? -1 : 1) + media.length) % media.length
     draw()
   })
   draw()
-  view.onclick = (e) => {
-    if (e.target.matches('img'))
-      modal(
-        x.title,
-        '<img style="max-width:100%" src="' + esc(e.target.src) + '" alt="">',
-      )
+  let start
+  view.ontouchstart=e=>{start=e.touches[0]}
+  view.ontouchend=e=>{
+    if(!start||x.style!=='book')return
+    const t=e.changedTouches[0],dx=t.clientX-start.clientX
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(t.clientY-start.clientY)) $(dx<0?'[data-e4=next]':'[data-e4=prev]',view)?.click()
+  }
+  view.onclick=e=>{
+    if(!e.target.matches('img'))return
+    const light=document.createElement('dialog')
+    light.className='light40'
+    light.innerHTML='<button type="button" aria-label="返回相册">×</button><img alt="" src="'+esc(e.target.src)+'">'
+    root.append(light)
+    light.onclick=()=>light.close()
+    light.onclose=()=>light.remove()
+    light.showModal()
   }
 }
 export async function open(parent, k, id) {
@@ -200,6 +212,11 @@ export async function open(parent, k, id) {
     }
     if (k === 'respond' || k === 'albumview') {
       const x = await api(path + '?id=' + encodeURIComponent(id))
+      if(!isForm&&x.locked){
+        root.innerHTML=box('<h2>'+esc(x.title)+'</h2>'+form(f('访问口令','pin','','password','required'),'解锁纪念册'))
+        submit(root,async d=>{await api(path,{id,pin:d.pin});await reload()})
+        return
+      }
       if (!isForm) return album(root, x)
       root.innerHTML = box(
         '<h2>' +
@@ -268,7 +285,7 @@ export async function open(parent, k, id) {
         .map((x, i) =>
           box(
             '<small>' +
-              (x.live ? '已启用' : '未开放') +
+              (!x.live?'未开放':x.start>Date.now()?'尚未开始':x.end&&x.end<=Date.now()?'已截止':x.cap&&x.hits>=x.cap?'已达上限':'已启用') +
               ' · ' +
               showDate(x.at) +
               '</small><h2>' +
@@ -294,8 +311,9 @@ export async function open(parent, k, id) {
         .join('') +
       '</div>'
     listen(root, async (action, i) => {
+      if(!['new','edit','copy','qr','results'].includes(action))return
       const x = records[i] || {
-        id: crypto.randomUUID().slice(0, 8),
+        id: crypto.randomUUID().replaceAll('-',''),
         fields: [make('姓名')],
         media: [],
         live: false,
@@ -393,8 +411,7 @@ export async function open(parent, k, id) {
       }
       const edit = document.createElement('div')
       root.replaceChildren(edit)
-      const state = x.fields || [],
-        media = x.media || []
+      const state = structuredClone(x.fields||[]),media=structuredClone(x.media||[])
       edit.innerHTML = box(
         row(b('back', '返回列表')) +
           form(
@@ -450,7 +467,9 @@ export async function open(parent, k, id) {
                   ? ''
                   : sel('模板', 'style', x.style, styles) +
                     f('成品网页地址', 'page', x.page) +
-                    go('admin/web', '上传并预览成品 HTML / ZIP') +
+                    '<a class="soft" href="/#admin/web" target="_blank" rel="noopener">上传并预览成品 HTML / ZIP ↗</a>'+
+                  '<div class="templates40">'+Object.entries(styles).map(([v,t],i)=>'<button type="button" class="'+v+'" data-e4="sample:'+v+'"><img alt="" src="'+samples[i%4].src+'"><b>'+t+'</b><small>预览效果</small></button>').join('')+'</div>'+
+                  check('member','仅登录用户',x.member)+f('访问口令 · 留空保持','pin','','password','autocomplete=new-password')+(x.locked?check('clear','取消口令'):'')+
                     f('背景音乐', 'music', x.music) +
                     f(
                       '上传音乐',
@@ -473,6 +492,7 @@ export async function open(parent, k, id) {
           ),
       )
       const el = $('form', edit)
+      let cover=x.cover,busy=0
       function fields() {
         if (isForm)
           $('#fields40').innerHTML = state
@@ -510,7 +530,8 @@ export async function open(parent, k, id) {
                   '">' +
                   (m.video ? '</video>' : '') +
                   f('说明', 'caption' + i, m.caption) +
-                  b('up:' + i, '上移') +
+                  f('日期','date'+i,m.date,'date')+f('地点','place'+i,m.place)+
+                  b('up:' + i, '上移') + b('down:'+i,'下移')+(m.video?'':b('cover:'+i,m.src===cover?'✓ 封面':'设为封面'))+
                   b('del:' + i, '移除'),
               ),
             )
@@ -534,7 +555,7 @@ export async function open(parent, k, id) {
               required: !!d['req' + i],
             }),
           )
-        else media.forEach((t, i) => (t.caption = d['caption' + i]))
+        else media.forEach((t,i)=>Object.assign(t,{caption:d['caption'+i],date:d['date'+i],place:d['place'+i]}))
         return {
           title: d.title,
           intro: d.intro,
@@ -557,7 +578,7 @@ export async function open(parent, k, id) {
                   music: d.music,
                   page: d.page,
                   media,
-                  cover: media.find((x) => !x.video)?.src,
+                  member:!!d.member,cover:media.find(m=>m.src===cover)?.src||media.find(m=>!m.video)?.src,
                 }),
         }
       }
@@ -565,34 +586,36 @@ export async function open(parent, k, id) {
       if (!short && !isForm) {
         el.elements.media.onchange = safeRun(async () => {
           collect()
-          for (const file of el.elements.media.files) {
+          busy++
+          try{for (const file of el.elements.media.files) {
             toast('正在上传 ' + file.name)
-            media.push({
-              src: await files(file, '纪念册'),
+            const src=await files(file,'纪念册','private')
+            collect()
+            media.push({src,
               caption: file.name,
               video: file.type.startsWith('video/'),
             })
             fields()
           }
-          el.elements.media.value = ''
+          }finally{busy--;el.elements.media.value=''}
         })
         $('#audio40').onchange = safeRun(
-          async (e) =>
-            (el.elements.music.value = await files(
-              e.target.files[0],
-              '纪念册音乐',
-            )),
+          async e=>{if(!e.target.files[0])return;busy++;try{el.elements.music.value=await files(e.target.files[0],'纪念册音乐','private')}finally{busy--}},
         )
       }
       listen(edit, (a, j) => {
         if (a === 'back') return reload()
         const y = collect(),
           arr = isForm ? state : media
+        if(a==='sample'){el.elements.style.value=y.style=j;a='preview'}
         if (a === 'preview') {
           modal('发布预览', '<div class="stack e40" id="preview40"></div>')
           const p = $('#preview40')
           if (isForm) p.innerHTML = state.map(question).join('')
-          else album(p, y)
+          else {
+            if(!y.media.length&&!y.page){y.media=samples;y.title=y.title||'山海之间';y.intro='模板示例 · 示例照片不会保存到你的纪念册'}
+            album(p,y)
+          }
           return
         }
         if (a === 'add') state.push(make('新问题'))
@@ -616,11 +639,15 @@ export async function open(parent, k, id) {
             ),
           )
         if (a === 'up' && +j > 0) arr.splice(j - 1, 0, ...arr.splice(j, 1))
+        if(a==='down'&&+j<arr.length-1)arr.splice(+j+1,0,...arr.splice(+j,1))
+        if(a==='cover')cover=arr[+j].src
         if (a === 'del') arr.splice(+j, 1)
         fields()
       })
       submit(el, async (d) => {
+        if(busy)throw Error('素材上传中，请稍后保存')
         const data = collect()
+        if(isForm&&state.some(q=>['radio','multi','select'].includes(q.type)&&q.options.length<2))throw Error('选择题至少需要两个不同选项')
         if (isForm && new Set(state.map((t) => t.label)).size !== state.length)
           throw Error('问题名称不能重复')
         if (!short && !isForm && !(media.length || safe(data.page)))

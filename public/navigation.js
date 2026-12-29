@@ -13,6 +13,7 @@ export const saveList = (k, a) => {
   localStorage['es4:'+(S.member?S.member.uid+':':'')+k] = JSON.stringify(a)
 }
 export function remember() {
+  if(localStorage.esPrivate==='1'){positions.clear();return}
   if (!here) return
   const v = { top: scrollY }
   for (const el of $$('#gameFilter,#gameFind,#webList input,#webList select')) {
@@ -24,7 +25,7 @@ export function remember() {
 export function enhance(k, id) {
   here = location.hash.slice(1) || 'home'
   const a = k === 'item' ? find(id) : null
-  const v = positions.get(here)
+  const v = localStorage.esPrivate==='1'?null:positions.get(here)
   if (v) {
     for (const el of $$(
       '#gameFilter,#gameFind,#webList input,#webList select',

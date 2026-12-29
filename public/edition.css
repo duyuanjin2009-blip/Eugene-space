@@ -677,3 +677,128 @@ body[data-chat40='qq'] .messenger .avatar4 {
 .clock40 {
   font-family: NunitoClock, ui-rounded, system-ui, sans-serif;
 }
+/* System-specific desktops, inset-aware task rails and application launcher. */
+.os[data-flavor] .ostask{box-sizing:border-box;left:50%;right:auto;margin:0;transform:translateX(-50%);max-width:calc(100% - 16px);gap:clamp(2px,.5vw,8px);z-index:20000}
+.os.mobile[data-flavor] .ostask{padding:7px 8px;width:min(92vw,438px);bottom:max(12px,env(safe-area-inset-bottom));height:68px}
+.os.mobile.osinside .ostask{width:100%;bottom:0;max-width:100%;height:calc(52px + env(safe-area-inset-bottom));padding:0 10px env(safe-area-inset-bottom);border-radius:0;background:var(--card)}
+.os.mobile .oswindow{inset:0 0 calc(52px + env(safe-area-inset-bottom));animation:arriveOS .32s cubic-bezier(.2,.7,.25,1);transform-origin:var(--from,50% 80%)}
+@keyframes arriveOS{from{opacity:.25;transform:scale(.28);border-radius:52px}}
+.os .ostask .ospins{min-width:0}
+.os .ostask button{display:grid;place-items:center;min-width:0;flex-shrink:0}
+.os.mobile .ostask button{width:clamp(36px,13vw,60px)}
+.os.mobile .ostask .osicon i{width:clamp(34px,11vw,50px);height:auto;aspect-ratio:1}
+.os.mobile .ostask .oshome,.os.mobile .ostask time{display:none}
+.os.mobile.osinside .ostask .oshome{display:grid;width:40%}
+.os .ostask .start svg,.controlOS svg,.finder svg,.os .recent svg{width:22px;height:22px}
+.osbar .controlOS,.osbar .finder{display:grid;place-items:center;min-width:34px;min-height:36px}
+.os .osicon i svg,.launcherOS i svg,.taskOS i svg{display:block;width:61%;height:61%;color:white}
+.os .osicon i.osfolder{background:#d0def050;grid-template-rows:repeat(2,1fr)}
+.os .osicon i.osfolder svg{width:70%;height:70%}
+.os .osicon i:not(.osfolder),.launcherOS i,.taskOS i{background:radial-gradient(ellipse at 27% 0,#fff5,transparent 62%),linear-gradient(165deg,var(--tone),color-mix(in srgb,var(--tone),#111638 23%));box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #171a4125,0 4px 10px #040c241c}
+.os.mobile .osbar{padding:env(safe-area-inset-top) 4% 0;height:calc(50px + env(safe-area-inset-top));gap:5px;font-size:14px}
+.os.mobile .osbar b{display:none}
+.os.mobile .ospages{height:calc(100dvh - 152px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+.os.mobile .osicons{grid-template-columns:repeat(var(--columns),minmax(0,1fr));padding:5px 3% 14px;gap:7px 2px;align-items:start}
+.os.mobile .osicons .osicon{height:auto;min-height:0;gap:6px;padding:3px 0;font-size:12px}
+.os.mobile .osicons .osicon i{width:min(65px,calc(58vw / var(--columns)));aspect-ratio:1;height:auto}
+.os.mobile .osdots{bottom:calc(81px + env(safe-area-inset-bottom));background:#0c153726;backdrop-filter:blur(16px);border-radius:30px;padding:0 4px}
+.os.mobile .osdots button{width:22px;height:23px}
+.os[data-flavor=ios] .widgets>*{background:linear-gradient(145deg,#fafaff45,#bfc6e611);backdrop-filter:blur(28px) saturate(1.6);border:1px solid #fff4;border-radius:25px;box-shadow:inset 0 1px #fff3,0 5px 16px #0001;color:white}
+.os[data-flavor=ios] .widgets .player{background:linear-gradient(130deg,#22223ec4,#513441a1);color:white}
+.os[data-flavor=ios] .ostask{background:linear-gradient(132deg,#ffffff4a,#dedfff24);border:1px solid #ffffff52;box-shadow:inset 0 1px #fff3,0 8px 36px #07162629}
+.os[data-flavor=ios]:not(.osinside) .ostask .start{display:none}
+.os[data-flavor=ios] .ostask .ospins button{width:min(17vw,64px)}
+.os[data-flavor=ios] .ostask .ospins button i{width:min(13vw,52px)}
+.os[data-flavor=hyper] .widgets{grid-template-columns:1fr 1fr;position:relative;margin-top:5px}
+.os[data-flavor=hyper] .widgets>button:not(.hyperdate){background:none;border:none;box-shadow:none;text-align:left;backdrop-filter:none;padding:0 0 30px}
+.os[data-flavor=hyper] .widgets time{font-size:clamp(34px,10vw,52px);font-weight:350;letter-spacing:-2px}
+.os[data-flavor=hyper] .widgets .hyperdate{position:absolute;bottom:6px;left:0;height:24px;background:none;border:none;padding:0;color:white;font-size:13px;backdrop-filter:none;box-shadow:none}
+.os[data-flavor=hyper]:not(.osinside) .ostask{background:transparent;border:none;box-shadow:none;backdrop-filter:none}
+.os[data-flavor=hyper] .osicon>i:not(.osfolder){border-radius:36%;background:linear-gradient(35deg,var(--tone) 32%,color-mix(in srgb,var(--tone),white 47%))}
+.os.computer .ostask button{width:48px}
+.os.computer .ostask :is(.taskname,.oshome){width:auto;min-width:68px;padding:5px;font-size:12px}
+.os.computer .ostask .osrunning{overflow:auto;scrollbar-width:none;min-width:0}
+.os.computer .ostask .ospins{flex:none}
+.os.computer .osbar{justify-content:flex-start;gap:20px}
+.os.computer .finder{margin-left:auto}
+.os[data-flavor=win] .ostask{width:100%;max-width:100%;height:58px;bottom:0;border:0;border-top:1px solid #fff3;background:#16243aca;justify-content:center}
+.os[data-flavor=win] .ostask time{margin-left:14px}
+.winmark{display:block;width:24px;height:24px;background:linear-gradient(140deg,#70d9ff,#0083fc);clip-path:polygon(0 0,47% 0,47% 47%,0 47%,0 53%,47% 53%,47% 100%,53% 100%,53% 53%,100% 53%,100% 47%,53% 47%,53% 0,100% 0,100% 100%,0 100%)}
+.os[data-flavor=win] .osicons{grid-auto-flow:column;grid-template-rows:repeat(auto-fit,89px);grid-auto-columns:97px;height:100%;overflow:auto;justify-content:start}
+.os[data-flavor=win] .osicon i{border-radius:7px;box-shadow:inset -5px -5px 0 #112b8333,1px 5px 12px #0002}
+.os[data-flavor=win] .wbar{gap:0;padding-right:0}
+.os[data-flavor=win] .wbar button{width:46px;border-radius:0;height:100%}
+.os[data-flavor=win] .oswindow{border-radius:9px}
+.os[data-flavor=mac] .osbar{height:36px;background:#12132655;backdrop-filter:blur(20px)}
+.os[data-flavor=mac] .wbar{gap:9px}
+.os[data-flavor=mac] .wbar button:nth-child(-n+3){background:#ff5f57;width:13px;height:13px;border-radius:50%;font-size:0;padding:0}
+.os[data-flavor=mac] .wbar button:nth-child(2){background:#febc2e}
+.os[data-flavor=mac] .wbar button:nth-child(3){background:#28c840}
+.os[data-flavor=mac] .wbar button:nth-child(-n+3):hover{font-size:11px;color:#151717}
+.os[data-flavor=mac] .wbar b{margin:auto}
+.os[data-flavor=mac] .ostask{background:#eaf5ff36;padding:8px 14px;box-shadow:inset 0 1px 1px #fff4,0 10px 44px #08091a45}
+.os[data-flavor=mac] .ostask button{transition:transform .18s}
+.os[data-flavor=mac] .ostask .osicon i{width:40px;height:40px}
+.os[data-flavor=mac] .ostask button:hover{transform:translateY(-5px) scale(1.19)}
+.os[data-flavor=mac] .osicons{margin-left:auto}
+.os[data-flavor=mac] .widgets{left:22px;right:auto}
+.os.computer .osbar button,.os .osbar a{white-space:nowrap}
+.os .osbar{overflow:auto;scrollbar-width:none}
+.launcherOS{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:16px 6px}
+.launcherOS button{font-size:12px;min-width:0}
+.launcherOS i,.taskOS i{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;margin:0 auto 7px}
+.taskOS i{display:inline-grid;vertical-align:middle;margin:0 12px 0 0}
+#sheet.launchOS{width:min(94vw,666px);backdrop-filter:blur(36px);background:color-mix(in srgb,var(--bg) 83%,transparent)}
+#sheet.launchOS.mac{width:min(1060px,94vw)}
+#sheet.launchOS.win{margin:auto auto 70px}
+@media(max-height:550px){.os.mobile .osicons{grid-template-columns:repeat(6,minmax(0,1fr))}.os.mobile .osicons .osicon i{width:36px}.os.mobile .osbar{height:36px}.os.mobile .ospages{height:calc(100dvh - 136px)}}
+@media(max-width:700px){.os.computer .ostask{overflow-x:auto;justify-content:flex-start}.os.computer .osbar{gap:10px}}
+.templates40{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.templates40 button{border:1px solid var(--line);border-radius:17px;background:var(--soft);padding:8px;display:grid;gap:6px}
+.templates40 img{width:100%;height:98px;object-fit:cover}
+.templates40 .paper img{transform:rotate(-3deg);border:6px solid white}
+.templates40 .night img{filter:hue-rotate(60deg) brightness(.66)}
+.templates40 .film img{border-block:8px solid #111}
+.light40{max-width:98vw;background:#12131a;border:0;border-radius:20px;padding:10px}
+.light40::backdrop{background:#000a}
+.light40 button{position:absolute;right:12px;top:12px;background:#12131aaa;color:white;border-radius:50%;width:42px;height:42px;font-size:22px}
+#page40 .light40 img,.light40 img{max-height:86dvh;max-width:90vw;object-fit:contain}
+.memo40.time time{display:block;color:var(--accent);margin-block:16px}
+.memo40.night{background:radial-gradient(ellipse at 30% 0,#734f8d77,transparent),radial-gradient(#ffe4 1px,transparent 1px) 0 0/31px 37px,#101832}
+.memo40.book .shot40{transform-origin:left;animation:turn40 .42s ease}
+.memo40.grid section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.memo40.grid img{width:100%;aspect-ratio:1;object-fit:cover}
+@keyframes turn40{from{transform:perspective(900px) rotateY(-37deg);opacity:.4}}
+#mediaList>.flow{padding:12px;border:1px solid var(--line);border-radius:18px}
+#mediaList .field{flex:1 1 138px;min-width:0}
+/* Shared access, clocks and contact presets */
+.dialset{display:flex;justify-content:center;align-items:start;gap:clamp(9px,3.6vw,34px);margin:0 auto clamp(10px,2vh,24px);max-width:90vw}
+.time40 .dialset{margin:0}
+.dialset .clock40{min-width:0;max-width:100%;text-align:center}
+.dialset:not([data-count="1"]) .clock40{font-size:clamp(13px,3.7vw,20px)}
+.dialset .dialface{display:block;flex:none;width:min(var(--diam),25vw,13svh);height:auto;stroke-linecap:round;border-radius:50%;box-shadow:0 3px 16px #0001,inset 0 0 0 1px color-mix(in srgb,currentColor 20%,transparent);background:color-mix(in srgb,var(--card) 68%,transparent);backdrop-filter:blur(12px);margin-bottom:4px}
+.dialface text{font:800 9px NunitoClock,system-ui;text-anchor:middle;fill:currentColor;letter-spacing:0}
+.dialset small{max-width:100%;font:600 clamp(10px,2.7vw,13px)/1.4 system-ui;opacity:.82;overflow-wrap:anywhere}
+.dialset small:empty{display:none}
+.dialset .face40 time{font:800 clamp(12px,3vw,15px)/1.2 NunitoClock,system-ui;letter-spacing:.03em}
+.welcome:has(.dialset){height:auto;min-height:100svh}
+.welcome:has(.dialset) .w-center{padding-block:max(65px,env(safe-area-inset-top)) 75px}
+.badge40{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;overflow:hidden;color:white;background:var(--brand);font:700 15px/1 system-ui}
+.badge40 svg{width:78%;height:78%}
+.social40 button .badge40{width:100%;height:100%;border-radius:50%}
+.socialPreview{padding-block:10px}
+.seek40{display:flex;align-items:center;min-width:0;gap:8px;border:1px solid var(--line);background:var(--panel2,var(--card));color:var(--sub);border-radius:16px;padding:0 10px 0 14px;min-height:46px}
+.seek40:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.seek40 span{font:24px/1 system-ui}
+#sheet .seek40 input.entry,#page40 .seek40 input.entry{appearance:none;background:none;box-shadow:none;border:0;outline:0;padding:0;font:inherit;font-size:16px;color:var(--fg);flex:1;width:0;min-width:0}
+.seek40 input::-webkit-search-cancel-button{display:none}
+.seek40 button{border:0;background:none;color:inherit;font-size:22px;width:32px;height:36px}
+.drawer40 .line40,.quick40 .line40{flex-wrap:wrap;overflow:visible}
+.drawer40 .line40:empty,.quick40 .line40:empty,[hidden].line40{display:none}
+.drawer40 .quick40 .flow,.drawer40 .line40{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:7px}
+.drawer40 .quick40 a{font-size:14px;padding:10px 6px;min-height:42px;white-space:normal;justify-content:center}
+#short40{grid-column:1/-1;max-width:100%}
+.inside .top:has(#entry40) nav{position:static;transform:none;min-width:0;gap:clamp(9px,1.8vw,30px);white-space:nowrap}
+.inside .top:has(#entry40) .brand{margin-right:auto}
+@media(min-width:761px) and (max-width:1180px){.inside .top:has(#entry40) nav{display:none}}
+@media(max-height:670px){.welcome:has(.dialset) .w-logo{margin-block:8px 12px}.dialset .dialface{width:min(var(--diam),22vw,11svh)}}

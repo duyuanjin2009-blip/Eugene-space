@@ -205,7 +205,14 @@ export async function read(a, node) {
     if (act === 'ask' || act === 'summary') {
       const q = act === 'ask' ? prompt('针对本文提问') : '概括文章重点'
       if (!q) return
-      modal('文章助手', '<div id="answer4">正在阅读…</div>')
+      const size=(S.admin?44000:3600)-q.length-a.title.length
+      if(size<200)return toast('问题过长，请精简后再问')
+      const pages=Math.ceil(a.body.length/size)||1
+      const page=pages>1?Number(prompt('文章共 '+pages+' 段，请选择阅读段落（1–'+pages+'）',1)):1
+      if(!Number.isInteger(page)||page<1||page>pages)return
+      const ctrl=new AbortController()
+      modal('文章助手', '<small>阅读范围 · '+page+' / '+pages+'</small><div id="answer4">正在阅读…</div>')
+      sheet.addEventListener('close',()=>ctrl.abort(),{once:true})
       const out = $('#answer4')
       try {
         const { ask } = await import('./studio3.js')
@@ -216,9 +223,9 @@ export async function read(a, node) {
               '\n文章资料：' +
               a.title +
               '\n' +
-              a.body.slice(0, S.admin ? 44500 : 3400),
+              a.body.slice((page-1)*size,page*size),
             {},
-            undefined,
+            ctrl.signal,
             (t) => (out.textContent = t),
           ),
         )
