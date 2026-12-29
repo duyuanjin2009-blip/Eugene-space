@@ -137,8 +137,7 @@ export function dress(main, human) {
     replace('options', '会话详情', v === 'qq' ? 'menu' : 'dots')
     main.dataset.wall = localStorage.imWall || 'plain'
     input.enterKeyHint = preference() === 'send' ? 'send' : 'enter'
-    input.placeholder =
-      v === 'wechat' ? ' ' : v === 'qq' ? '发消息…' : '输入消息'
+    input.placeholder = v === 'wechat' ? ' ' : human ? '输入消息，@ 提及成员' : v === 'qq' ? '发消息…' : '输入消息'
     if (q.matches) compose.after(bar)
     else compose.before(bar)
   }

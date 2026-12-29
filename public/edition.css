@@ -834,7 +834,7 @@ body.still40 *:after {
 .messenger .bubble4>div+div{min-width:0;max-width:min(75%,650px)}
 .messenger .payload4 audio{width:min(44vw,265px)}
 .messenger .payload4 img{max-width:100%;width:auto}
-.messenger[data-look]:not([data-look=original]){
+.messenger:where([data-look=wechat],[data-look=qq]){
  --imPage:#111;--imBar:#1c1c1e;--imPaper:#292929;--imText:#eee;--imOwn:#57b668;--imInk:#081d0e;--imMute:#999;--imLine:#ffffff0f;--imSelect:#333;
  --imRail:#262626;--imAction:#07ad5d;--imAvatar:6px;
  background:var(--imPage);color:var(--imText);border-radius:9px;isolation:isolate
@@ -932,3 +932,24 @@ body .messenger[data-look=qq] .compose4 [data-do=send]{border-radius:20px;paddin
 @media(prefers-reduced-motion:no-preference){.memo40.book .shot40{animation:turnpage40 .42s ease-out both;transform-origin:left center}@keyframes turnpage40{from{opacity:.25;transform:perspective(800px) rotateY(24deg)}to{opacity:1;transform:none}}}
 .messenger[data-look=wechat] .compose4:has(#send4:placeholder-shown) [data-do=send].busy40{display:block}
 .messenger .dialog4 .jump4{z-index:2}
+.messenger:is([data-look=qq],[data-look=wechat]) #send4:focus{outline:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--imAction) 40%,transparent)}
+.messenger:is([data-look=qq],[data-look=wechat]) .imWhen{display:none}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4>div+div{position:relative}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4 [data-menu]{opacity:.35;font-size:10px}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4 :is([data-menu]:focus,[data-menu]:hover){opacity:1}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4.out4>div+div>small{position:absolute;left:-28px;top:6px;color:var(--imMute)}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4.out4 .imAuthor{display:none}
+.messenger[data-look=wechat] .bubble4.out4>div+div:before{top:13px}
+.messenger[data-look=qq] .avatar4,.messenger[data-look=qq] .thread4>span{border-radius:50%}
+.messenger[data-look=qq] .bubble4>div+div>.payload4{border-radius:17px}
+.messenger[data-look=qq] .bubble4:not(.out4) .imAuthor{font-size:12px}
+.messenger[data-look=qq] .bubble4.out4 .payload4 :is(a,.at4){color:inherit;text-decoration:underline}
+.messenger:is([data-look=qq],[data-look=wechat]) .bubble4.out4>div+div{max-width:min(650px,calc(100% - 82px))}
+@media(max-width:760px){
+ .messenger[data-look=wechat] .bubble4 .avatar4{flex-basis:38px;height:38px}
+ .messenger[data-look=qq] .bubble4 .avatar4{flex-basis:40px;height:40px}
+ .messenger[data-look=qq] .imTools{padding-inline:4px}
+ .messenger:is([data-look=qq],[data-look=wechat]) .imTitle{font-size:16px}
+ .messenger[data-look=wechat] .dialog4 header{background:var(--imPage)}
+ .messenger[data-look=wechat] .dialog4 #hint4{background:var(--imPage);border-bottom:1px solid var(--imLine)}
+}

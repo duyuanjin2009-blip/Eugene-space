@@ -142,7 +142,7 @@ const thread = (id, n, sub, active, at, unread) =>
   `<button type="button" class="thread4 ${active ? 'selected' : ''}" data-do="open:${esc(id)}"><span>${esc([...n][0])}</span><div><strong>${esc(n)}</strong><small>${esc(sub)}</small></div><em>${at?esc(time(at)):''}${unread?'<b>'+unread+'</b>':''}</em></button>`
 const stamp=(items,i)=>i&&items[i].at-items[i-1].at<300000?'':'<div class="imStamp">'+esc(time(items[i].at))+'</div>'
 const bubble = (mine, n, t, i, html) =>
-  `<article class="bubble4 ${mine ? 'out4' : ''}"><div class="avatar4">${esc([...n][0])}</div><div><small>${esc(n)} · ${time(t)} <button data-menu type="button" aria-label="消息操作" data-do="menu:${i}">•••</button></small><div class="payload4">${html}</div></div></article>`
+  `<article class="bubble4 ${mine ? 'out4' : ''}"><div class="avatar4">${esc([...n][0])}</div><div><small><span class="imAuthor">${esc(n)}</span><time class="imWhen"> · ${time(t)}</time> <button data-menu type="button" aria-label="消息操作" data-do="menu:${i}">•••</button></small><div class="payload4">${html}</div></div></article>`
 const speak = (t) => {
   speechSynthesis.cancel()
   speechSynthesis.speak(new SpeechSynthesisUtterance(t))
@@ -454,6 +454,11 @@ export async function messages(root) {
     }
     if (control) throw Error('请先停止当前回答')
     if (a === 'open') open(data.chats.find((c) => c.id === i))
+    if(a==='new'&&!chat.rows.length&&!chat.temp&&!chat.pin&&!input.value&&!attachment&&chat.members.length===1&&chat.members[0]?.name===data.agents[0]?.name&&chat.title===chat.members[0]?.name){
+      main.dataset.phone='chat'
+      input.focus()
+      return
+    }
     if (a === 'new' || a === 'temporary')
       open(initial(undefined, a === 'temporary'))
     if (a === 'contacts' || a === 'group') editContacts(a === 'group')
@@ -634,7 +639,7 @@ export async function rooms(root, id) {
     alive = true,
     attempts = 0,
     editing = ''
-  input.placeholder='输入消息，@ 提及成员'
+  if(main.dataset.look!=='wechat')input.placeholder='输入消息，@ 提及成员'
   const mentions=picker(input,()=>{
     const seen=new Set([me.uid]),list=[]
     const add=(m,status)=>{
@@ -663,8 +668,8 @@ export async function rooms(root, id) {
     clearTimeout(expiry)
     const sent=pendingText
     pendingText=null
-    if(ok&&sent.id===room?.id&&selectedFile===sent.file)reset()
-    if(ok&&sent.id===room?.id&&input.value===sent.raw){
+    if(ok&&sent.id===room?.id&&selectedFile===sent.file&&editing===sent.edit&&mention===sent.mention)reset()
+    if(ok&&sent.id===room?.id&&input.value===sent.raw&&(!editing||editing===sent.edit)){
       input.value=''
       mentions.reset()
       preserve()
@@ -987,6 +992,7 @@ export async function rooms(root, id) {
         recording.stop()
         return
       }
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('当前浏览器无法录音，可以通过附件发送音频')
       const startRoom=room
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       try {
@@ -1079,7 +1085,7 @@ export async function rooms(root, id) {
       if (!text && !selectedFile) return
       if(tags.length>20)throw Error('每条消息最多提及 20 次')
       if(text.length>4000)throw Error('消息最多 4000 个字符')
-      const attachmentAt=selectedFile
+      const attachmentAt=selectedFile,editAt=editing,mentionAt=mention
       let file
       if (selectedFile) {
         if (room.noFiles) throw Error('附件已关闭')
@@ -1092,7 +1098,7 @@ export async function rooms(root, id) {
           },
           body: f,
         })
-        if (roomAt !== room.id || selectedFile!==f) return
+        if (roomAt !== room.id || selectedFile!==f||editing!==editAt||mention!==mentionAt) return
         file = { ...r, name: f.name }
       }
       send({
@@ -1102,7 +1108,7 @@ export async function rooms(root, id) {
         file,
         quote: mention,mentions:tags,
       })
-      pendingText={raw,id:roomAt,edit:editing,file:attachmentAt}
+      pendingText={raw,id:roomAt,edit:editing,mention,file:attachmentAt}
       expiry=setTimeout(()=>settle(false),12000)
     }
     if (a === 'menu') {
