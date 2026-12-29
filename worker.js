@@ -1,3 +1,5 @@
+// Retain the existing Durable Object class for Cloudflare deployment compatibility.
+export { OrbitRoom } from "./rooms.js"
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import {next} from './next40.js'
 import {pump40} from './transfer40.js'

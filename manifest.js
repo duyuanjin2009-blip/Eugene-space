@@ -144,5 +144,5 @@ export const manifest={
   "watch.js": "91e4765cc05b801cbbc7b6dbe626826aacde5379",
   "web-read.js": "b09b2bc2e94ad246328dc827fc46d8d03fe9f574",
   "webmaster.js": "5abc97b2b537adb533d9fbc7d3887738e77eff5e",
-  "worker.js": "5d8b2a969fa53d8f887c41aad2ede8c3f1257ad0"
+  "worker.js": "e42784abbc7d42de869e562d28983c9d9038e68d"
 }
