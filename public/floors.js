@@ -190,7 +190,7 @@ function tile(v, o, i) {
   const meta = [
     blog ? (v.sourceUrl ? '转载' : '原创') : v.category || sections[type],
     !tool && !game && date,
-    (game || blog) && v.hits37 != null
+    (game || blog) && v.hits37 > 0
       ? v.hits37 + (game ? ' 次游玩 · 30 天' : ' 次阅读 · 30 天')
       : '',
   ]
@@ -320,7 +320,9 @@ export function floor(key, d) {
       : 'cover'
     el.querySelector('.more37').innerHTML = link(
       t || available[0] || types[0],
-      (t ? '查看' + sections[t] : '查看全部') + ' ↗',
+      (t || available.length > 1
+        ? '查看' + sections[t || available[0]]
+        : '查看全部') + ' ↗',
     )
     grid.className = 'grid37 layout-' + layout + ' style-' + style
     grid.style.setProperty(

@@ -307,6 +307,26 @@
     color: var(--accent);
   }
 }
+/* A paired feature when only two posts are available. */
+@container (min-width:621px) {
+  .layout-mag.style-cover:has(> .tile37:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2.4cqw, 32px);
+  }
+  .layout-mag.style-cover:has(> .tile37:nth-child(2):last-child) > .tile37 {
+    grid-area: auto;
+    padding: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .layout-mag.style-cover > .tile37:nth-child(2):last-child .cover37 {
+    width: 100%;
+    aspect-ratio: 16/9;
+  }
+  .layout-mag.style-cover:has(> .tile37:nth-child(2):last-child) strong {
+    font-size: clamp(19px, 2.1cqw, 24px);
+  }
+}
 @container (max-width:850px) {
   .layout-4,
   .layout-3 {

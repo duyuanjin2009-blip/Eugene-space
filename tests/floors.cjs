@@ -91,6 +91,27 @@ const assert = require('node:assert/strict')
         Math.abs((await p.locator('.floor37').first().boundingBox()).y - 18) <
           5,
       )
+      if (width === 1440) {
+        await p.evaluate(async () => {
+          const { S } = await import('/ui.js'),
+            { home } = await import('/home.js')
+          S.c.items = S.c.items.filter(
+            (v) => v.type !== 'blog' || v.id.startsWith('test'),
+          )
+          home('M')
+        })
+        const covers = p.locator('[data-block37=journal] .tile37 .cover37')
+        assert.equal(await covers.count(), 2)
+        const [x, y] = await Promise.all(
+          [0, 1].map((i) => covers.nth(i).boundingBox()),
+        )
+        assert.ok(
+          Math.abs(x.width - y.width) < 1 &&
+            Math.abs(x.y - y.y) < 1 &&
+            y.x > x.x,
+        )
+        console.log('PASS balanced two-column magazine')
+      }
       await p.screenshot({ path: 'tmp/floor' + width + '.png' })
       await p.locator('.floor37 [data-tab37=projects]').click()
       assert.equal(
