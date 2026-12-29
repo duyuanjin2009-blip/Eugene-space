@@ -418,6 +418,8 @@ export async function open(parent, k) {
         const missing = old.items.filter(
           (x) => !c.items.some((t) => t.id === x.id),
         )
+        const changed=old.items.filter(x=>c.items.some(y=>y.id===x.id&&(y.title!==x.title||y.body!==x.body||y.version!==x.version)))
+        view.insertAdjacentHTML('beforeend','<details><summary>备份差异 · 缺失 '+missing.length+' · 同 ID 内容有变动 '+changed.length+'</summary>'+[...missing,...changed].map(x=>'<p>'+ (missing.includes(x)?'可补回':'仅对照')+' · '+esc(x.title)+' · '+esc(x.version||x.type)+'</p>').join('')+'</details>')
         if (missing.length) {
           view.insertAdjacentHTML(
             'beforeend',
@@ -537,7 +539,7 @@ export async function open(parent, k) {
                 ' · ' +
                 esc(x.folder||'离线下载')+' · '+(x.access==='public'?'公开':'私有')+
                 (x.bytes?' · '+Math.floor(x.offset*100/x.bytes)+'%':'')+
-                (x.speed&&x.state==='queue'?' · 最近分片 '+size(x.speed)+'/秒':'')+
+                (x.speed&&x.state==='queue'?' · 最近分片 '+size(x.speed)+'/秒'+(x.bytes>x.offset?' · 预计 '+Math.ceil((x.bytes-x.offset)/x.speed)+' 秒':''):'')+
                 (x.note?' · '+esc(x.note):'') +
                 '</small>' +
                 row(

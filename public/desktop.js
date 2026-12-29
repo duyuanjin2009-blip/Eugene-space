@@ -582,6 +582,15 @@ export function desktop() {
     if(!os.isConnected||sheet.open)return
     if(e.altKey&&e.key===' '){e.preventDefault();q('.finder').click()}
     if(e.key==='Escape'&&topKey)hide(topKey)
+    if(e.altKey&&!mobile&&windows.size&&!e.target.closest('input,textarea,select')){
+      if(e.key.toLowerCase()==='m'&&topKey){e.preventDefault();hide(topKey)}
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault()
+        const ids=[...windows.keys()],index=ids.indexOf(topKey)
+        const next=ids[(index+ids.length+(e.key==='ArrowLeft'?-1:1))%ids.length]
+        focus(next)
+      }
+    }
   },{signal:abort.signal})
   let resize
   addEventListener('resize',()=>{

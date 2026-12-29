@@ -54,6 +54,7 @@ const profile = (u) => ({
   newsletter: u.newsletter !== false,
   email: u.email || '',
   avatar: u.avatar || '',
+  photo:u.photo||'',
   bio: u.bio || '',
   role: u.role,
   created: u.created,
@@ -622,6 +623,7 @@ export function accountService(x) {
         u.epoch++
       } else if (d.op === 'reset') {
         validatePassword(d.pass)
+        u.googleOnly=false
         u.proof = await proof(d.pass, uid)
         u.epoch++
         delete u.recovery
@@ -728,6 +730,7 @@ export function accountService(x) {
         403,
       )
       const recovery = uuid()
+      user.googleOnly=false
       user.proof = await proof(d.pass, user.uid)
       user.epoch++
       user.recovery = await hash(env.PEPPER + recovery)
@@ -819,6 +822,7 @@ export function accountService(x) {
         const remove = [
           accountKey(uid),
           await username(u.name),
+          'gBind40:' + uid,
           'cloud33:' + uid,
         ]
         if (u.email) remove.push(await emailKey(u.email))
@@ -868,6 +872,7 @@ export function accountService(x) {
         return json({ recovery })
       } else {
         validatePassword(d.pass)
+        u.googleOnly=false
         u.proof = await proof(d.pass, uid)
         u.epoch++
         await change(accountKey(uid), u, rev)
@@ -934,6 +939,46 @@ export function accountService(x) {
     }
     return json({ ok: true, delay: 60 })
   }
-  async function google(uid){const u=(await get(accountKey(uid))).data;check(u?.status==='active','账号不可用',403);return createSession(await config(),u,false)}
-  return { route, guard, publicConfig, current, adminMail, google }
+
+  // Only create a member after the registration challenge. Do not link by email.
+  async function google(uid, info, binding, signup) {
+    const c=await config()
+    function syncProfile(u) {
+      const nick=normalize(info.name||'')
+      try{ validateName(nick); u.nick=nick }catch{}
+      if(/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(info.picture||''))u.photo=info.picture.slice(0,512)
+    }
+    if(!uid){
+      const to=email(info.email)
+      check(signup&&c.register&&c.byMail&&!c.invite&&mailValid(to),'请先注册本站账号，再绑定 Google',403)
+      const key=await emailKey(to)
+      check(!(await get(key)).data,'此邮箱已有账号，请先用原方式登录并绑定 Google',409)
+      uid=uuid()
+      const name='G_'+uid.slice(0,12)
+      const u={uid,name,nick:name,email:to,created:now,role:'member',status:c.review?'pending':'active',epoch:1,googleOnly:true,proof:await proof(uuid()+uuid(),uid),recovery:await hash(env.PEPPER+uuid())}
+      if(binding.sync)syncProfile(u)
+      try{await env.DB.batch([insert(await username(name),{uid}),insert(key,{uid}),insert(accountKey(uid),u),stmt("INSERT INTO config(id,data) SELECT CASE WHEN EXISTS(SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>'gBind40:owner' AND json_extract(data,'$.sub')=?) THEN ? ELSE ? END,?",binding.sub,accountKey(uid),'gBind40:'+uid,JSON.stringify(binding))])}
+      catch{check(false,'注册信息已变动，请重新登录',409)}
+      await track('注册',uid)
+      if(c.welcome)ctx.waitUntil(sendMail(x,c,to,'welcome').catch(()=>{}))
+      return createSession(c,u,false)
+    }
+    const {data:u,rev}=await get(accountKey(uid))
+    check(u?.status==='active',u?.status==='pending'?'账号待审核':'账号不可用',403)
+    if(binding.sync){syncProfile(u);await change(accountKey(uid),u,rev)}
+    return createSession(c,u,false)
+  }
+  async function firstPassword(d){
+    const {user:u,rev}=await current()
+    check(u?.googleOnly,'账号已有密码')
+    validatePassword(d.pass)
+    u.proof=await proof(d.pass,u.uid)
+    u.googleOnly=false
+    u.epoch++
+    await change(accountKey(u.uid),u,rev)
+    await revoke(u.uid)
+    await track('设置首次登录密码',u.uid)
+    return json({ok:true},200,sessionCookie('',0))
+  }
+  return { route, guard, publicConfig, current, adminMail, google,firstPassword }
 }

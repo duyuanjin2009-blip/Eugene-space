@@ -49,24 +49,32 @@ const timeFields = (x) =>
       f('结束时间', 'end', when(x.end), 'datetime-local'),
   )
 export async function google(root, owner) {
-  const c = await api('next/googleStatus' + (owner ? '?owner' : ''))
-  if (!c.enabled && !c.bound) return
-  const box = document.createElement('div')
-  box.className = 'flow'
+  const c=await api('next/googleStatus'+(owner?'?owner':''))
+  if(!c.enabled&&!c.bound&&!c.stale)return
+  const box=document.createElement('section')
+  box.className='googleBox40 stack'
   root.append(box)
-  box.innerHTML = b(
-    'google',
-    c.bound
-      ? '解除 Google 绑定'
-      : c.uid
-        ? '绑定 Google 账号'
-        : '使用 Google 登录',
-  )
-  listen(box, async () => {
-    if (c.bound && !confirm('确认解除绑定？原登录方式仍可使用。')) return
-    const res = await api('next/googleStart', { owner, unlink: c.bound })
-    if (res.url) location.assign(res.url)
-    else location.reload()
+  const has=c.bound||c.stale
+  const challenge=(scene)=>'<div class="turn" data-key="'+esc(c.key)+'" data-scene="'+scene+'"></div>'
+  box.innerHTML='<strong>'+(owner?'管理员 · ':'')+'Google 快捷登录</strong>'+
+    (has?'<small>'+esc(c.email||'已关联 Google')+' · '+(c.stale?'客户端已更换，请重新绑定':'绑定于 '+showDate(c.at))+' · '+(c.last?'上次登录 '+showDate(c.last):'尚未登录')+'</small>':owner?'<small>仅供已绑定的管理员登录。首次绑定请先登录后台，打开「Google 快捷登录」。</small>':'')+
+    (c.first?'<div>'+f('首次设置本站密码，设置后请重新登录','firstPassword','','password','autocomplete=new-password')+b('first','设置密码')+'</div>':'')+
+    (c.enabled?'<div class="stack">'+(c.loginGuard?challenge(owner?'admin':'login'):'')+
+      (!owner&&c.uid?check('sync','登录时同步 Google 昵称与头像',!!c.sync):'')+
+      b('google',has?'重新授权 / 换绑 Google':c.uid?'绑定 Google 账号':'使用 Google 登录')+'</div>':'')+
+    (c.signup&&c.enabled?'<details><summary>首次使用 Google 注册</summary><div class="stack">'+(c.signupGuard?challenge('register'):'')+check('sync','同步 Google 昵称与头像',true)+b('signup','用 Google 注册普通账号')+'</div></details>':'')+
+    (has&&!c.first?b('unlink','解除 Google 绑定'):'')
+  const refresh=async()=>{(await import('./pages.js')).challenges()}
+  if(c.loginGuard||c.signupGuard)await refresh()
+  listen(box,async(a,id,btn)=>{
+    if(a==='unlink'&&!confirm('确认解除绑定？原登录方式仍可使用。'))return
+    if(a==='google'&&has&&!confirm('授权成功后将替换原绑定。是否继续？'))return
+    const parent=btn.parentNode
+    try{
+      const res=await api('next/googleStart',{owner,bind:c.uid,signup:a==='signup',unlink:a==='unlink',first:a==='first',pass:a==='first'?parent.querySelector('input').value:undefined,sync:!!parent.querySelector('[name=sync]')?.checked,token:parent.querySelector('[name=cf-turnstile-response]')?.value})
+      if(res.url)location.assign(res.url)
+      else location.reload()
+    }catch(e){const turn=parent.querySelector('.turn');if(turn)window.turnstile?.reset(turn);throw e}
   })
 }
 export async function open(container, k, id) {
@@ -87,6 +95,8 @@ export async function open(container, k, id) {
                     wechat: '微信风格',
                     qq: 'QQ 风格',
                   }) +
+                  ['roomsPhone','roomsPC','messagesPhone','messagesPC'].map((k,i)=>sel(['手机 · 公共聊天室','电脑 · 公共聊天室','手机 · AI 消息','电脑 · AI 消息'][i],k,c[k]||'',{'':'跟随默认',original:'经典',wechat:'微信',qq:'QQ'})).join('')+
+                  check('allowLook','允许访客自行切换聊天外观',c.allowLook!==false)+
                   sel('实时时钟', 'clock', c.clock||'dial', {
                     line: '圆体数字',
                     flip: '翻页样式',
@@ -97,6 +107,7 @@ export async function open(container, k, id) {
                   f('世界时钟 · 时区','zoneCustom',c.zoneCustom||'Europe/London','text','list="timezones40"')+
                   '<datalist id="timezones40">'+(Intl.supportedValuesOf?.('timeZone')||['Asia/Tokyo','Europe/London','America/New_York']).map(x=>'<option>'+esc(x)+'</option>').join('')+'</datalist>'+
                   f('世界时钟名称','zoneName',c.zoneName)+f('秒针颜色','hand',c.hand||'#fb6347','color')+
+                  sel('表盘设计','dialStyle',c.dialStyle||'regular',{regular:'经典数字',night:'夜光刻度',roman:'机械罗马字',simple:'极简四刻'})+
                   f('表盘直径','diameter',c.diameter||94,'number','min=60 max=144')+
                   check('digital','表盘下显示数字',c.digital!==false)+
                   sel('位置', 'clockPlace', c.clockPlace||(c.clock?'left':'top'), {
@@ -196,7 +207,8 @@ export async function open(container, k, id) {
         const zoneCustom=d.zoneCustom.trim()||'Europe/London'
         try{new Intl.DateTimeFormat('zh-CN',{timeZone:zoneCustom})}catch{throw Error('请从列表选择有效时区')}
         await settings({
-          zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
+          roomsPhone:d.roomsPhone,roomsPC:d.roomsPC,messagesPhone:d.messagesPhone,messagesPC:d.messagesPC,allowLook:!!d.allowLook,
+          dialStyle:d.dialStyle,zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
           chat,
           dark,
           clock,
@@ -497,18 +509,18 @@ export async function open(container, k, id) {
                   'password',
                   'autocomplete=new-password',
                 ) +
-                check('enabled', '允许已绑定用户登录', x.enabled),
+                check('enabled', '允许已绑定用户登录', x.enabled)+check('signup','允许 Google 创建普通账号（遵循注册、邀请码和审核设置）',x.signup),
             ),
         )
       submit(root, async (d) => {
         await api('next/googleConfig', {
           ...d,
-          enabled: !!d.enabled,
+          enabled: !!d.enabled,signup:!!d.signup,
           rev: x.rev,
         })
         await again()
       })
-      listen(root, () => copy(x.redirect_uri))
+      listen(root, a => {if(a==='copy')return copy(x.redirect_uri)})
       await google(root, true)
       return
     }
@@ -516,6 +528,7 @@ export async function open(container, k, id) {
       const stats = await api('next/rank')
       root.innerHTML =
         nav('games', 'recent') +
+        f('游戏搜索','gameQuery','','search','placeholder="按名称筛选"')+
         sel('按启动次数排序', 'period', 'week', {
           today: '今日',
           week: '近七日',
@@ -525,7 +538,7 @@ export async function open(container, k, id) {
       const draw = () => {
         const p = $('select', root).value
         $('.stack', root).innerHTML =
-          list('games')
+          list('games').filter(x=>x.title.toLowerCase().includes($('[name=gameQuery]',root).value.trim().toLowerCase()))
             .map((x) => ({
               ...x,
               n: stats.find((y) => y.id === x.id)?.[p] || 0,
@@ -547,6 +560,7 @@ export async function open(container, k, id) {
             .join('') || blank('暂时没有公开游戏')
       }
       $('select', root).onchange = draw
+      $('[name=gameQuery]',root).oninput=draw
       draw()
       return
     }
@@ -559,8 +573,9 @@ export async function open(container, k, id) {
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
-        ? '<div class="hero40"><b>RELEASE</b><h2>v4.0.0_Alpha_Ultra</h2>新增全站入口、统一发布与联网研究</div>'
+        ? '<div class="hero40"><b>RELEASE</b><h2>v4.0.0_Alpha_Ultra</h2>聊天外观与输入、Google 绑定、条件表单和纪念册放映</div>'
         : '') +
+      f('查找记录','historyQuery','','search','placeholder="标题、版本、平台或分类"')+
       sel('筛选', 'filter', '', {
         '': '所有分类',
         ...Object.fromEntries(
@@ -570,7 +585,7 @@ export async function open(container, k, id) {
       '<div class="stack"></div>'
     const draw = () => {
       $('.stack', root).innerHTML =
-        arr
+        arr.filter(x=>[x.title,x.version,x.platform,names[x.type]].join(' ').toLowerCase().includes($('[name=historyQuery]',root).value.trim().toLowerCase()))
           .filter(
             (x) =>
               !$('select', root).value || x.type === $('select', root).value,
@@ -600,6 +615,7 @@ export async function open(container, k, id) {
           .join('') || blank('暂无记录')
     }
     $('select', root).onchange = draw
+    $('[name=historyQuery]',root).oninput=draw
     draw()
   })
 }

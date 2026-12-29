@@ -1,3 +1,4 @@
+import {dress} from './chatlook.js'
 import {picker,mentionText} from './mentions.js'
 import {
   $,
@@ -51,11 +52,11 @@ function shell(root, human) {
   const vv = window.visualViewport
   if (vv) {
     const update = () => {
-      if (vv.scale !== 1) return
+      if (Math.abs(vv.scale - 1) > .015) return
       const near = log.scrollHeight - log.clientHeight - log.scrollTop < 45
       main.classList.toggle('short4', vv.height<480)
       main.style.setProperty('--visual-height', Math.floor(vv.height) + 'px')
-      main.style.setProperty('--visual-top', vv.offsetTop + 'px')
+      main.style.setProperty('--visual-top', Math.max(0,vv.offsetTop) + 'px')
       if (near) requestAnimationFrame(end)
     }
     update()
@@ -76,22 +77,14 @@ function shell(root, human) {
       jump.hidden = true
   }
   input.oninput = () => {
-    input.style.height = 'auto'
-    input.style.height = Math.min(150, input.scrollHeight) + 'px'
+    const near=log.scrollHeight-log.clientHeight-log.scrollTop < 65
+    input.style.height='0px'
+    input.style.height=Math.min(150,input.scrollHeight+2)+'px'
+    if(near)requestAnimationFrame(end)
   }
-  input.onkeydown = (e) => {
-    if (
-      !e.isComposing &&
-      e.key === 'Enter' &&
-      !e.shiftKey &&
-      !matchMedia('(pointer:coarse)').matches
-    ) {
-      e.preventDefault()
-      el('[data-do=send]').click()
-    }
-  }
+  dress(main,human)
   const common = (a) => {
-    if (a === 'back') main.dataset.phone = 'list'
+    if(a==='back'){input.blur();main.dataset.phone='list'}
     else if (a === 'plus') el('#plus4').hidden = !el('#plus4').hidden
     else if (a === 'copy') return false
     else return false
@@ -111,14 +104,17 @@ function shell(root, human) {
     )
       main.dataset.phone = 'list'
   }
-  let hold
+  let hold,point
   log.onpointerdown = (e) => {
     const btn = e.target.closest('article')?.querySelector('[data-menu]')
-    if (btn) hold = setTimeout(() => btn.click(), 600)
+    clearTimeout(hold);point=[e.clientX,e.clientY]
+    if(btn&&e.pointerType==='touch'&&!e.target.closest('button,a,audio,video'))hold=setTimeout(()=>{if(btn.isConnected)btn.click()},520)
   }
-  for (const ev of ['pointerup', 'pointercancel', 'pointermove'])
+  log.onpointermove=e=>{if(point&&Math.hypot(point[0]-e.clientX,point[1]-e.clientY)>9)clearTimeout(hold)}
+  for (const ev of ['pointerup', 'pointercancel'])
     log.addEventListener(ev, () => clearTimeout(hold))
   log.oncontextmenu = (e) => {
+    clearTimeout(hold);if(sheet.open||e.target.closest('img,a,video'))return
     const btn = e.target.closest('article')?.querySelector('[data-menu]')
     if (btn) {
       e.preventDefault()
@@ -142,8 +138,9 @@ function shell(root, human) {
     quote: el('#quote4'),
   }
 }
-const thread = (id, n, sub, active) =>
-  `<button type="button" class="thread4 ${active ? 'selected' : ''}" data-do="open:${esc(id)}"><span>${esc([...n][0])}</span><div><strong>${esc(n)}</strong><small>${esc(sub)}</small></div></button>`
+const thread = (id, n, sub, active, at, unread) =>
+  `<button type="button" class="thread4 ${active ? 'selected' : ''}" data-do="open:${esc(id)}"><span>${esc([...n][0])}</span><div><strong>${esc(n)}</strong><small>${esc(sub)}</small></div><em>${at?esc(time(at)):''}${unread?'<b>'+unread+'</b>':''}</em></button>`
+const stamp=(items,i)=>i&&items[i].at-items[i-1].at<300000?'':'<div class="imStamp">'+esc(time(items[i].at))+'</div>'
 const bubble = (mine, n, t, i, html) =>
   `<article class="bubble4 ${mine ? 'out4' : ''}"><div class="avatar4">${esc([...n][0])}</div><div><small>${esc(n)} · ${time(t)} <button data-menu type="button" aria-label="消息操作" data-do="menu:${i}">•••</button></small><div class="payload4">${html}</div></div></article>`
 const speak = (t) => {
@@ -210,7 +207,7 @@ export async function messages(root) {
             c.id,
             (c.pin ? '★ ' : '') + c.title,
             c.rows.at(-1)?.text || '新会话',
-            c === chat,
+            c === chat,c.at,
           ),
         )
         .join('') || '<small>没有匹配会话</small>'
@@ -245,7 +242,7 @@ export async function messages(root) {
     log.innerHTML =
       chat.rows
         .map((m, i) =>
-          bubble(
+          stamp(chat.rows,i)+bubble(
             m.user,
             m.user ? '我' : m.name,
             m.at,
@@ -264,12 +261,23 @@ export async function messages(root) {
     })
     requestAnimationFrame(end)
   }
+  function draft(write){
+    if(!chat||chat.temp||localStorage.esPrivate==='1')return ''
+    const k=key+'-draft:'+chat.id
+    try{
+      if(!write)return sessionStorage.getItem(k)||''
+      if(input.value)sessionStorage.setItem(k,input.value)
+      else sessionStorage.removeItem(k)
+    }catch{}
+    return ''
+  }
+  input.addEventListener('input',()=>draft(true))
   const open = (c) => {
     if (control) control.abort()
     chat = c
     if (!c.temp && !data.chats.includes(c)) data.chats.unshift(c)
     main.dataset.phone = 'chat'
-    input.value = ''
+    input.value=draft(false)
     bots.reset();input.oninput()
     pending = attachment = quote.textContent = ''
     paint()
@@ -283,10 +291,13 @@ export async function messages(root) {
   }
   el('#attachment4').onchange = async (e) => {
     try {
-      attachment = ''
+      const target=chat
+      let text=''
       for (const f of e.target.files)
-        attachment +=
+        text +=
           '\n【' + f.name + '】\n' + (await readDoc(f)).slice(0, 35000)
+      if(target!==chat)return
+      attachment=text;e.target.value=''
       quote.textContent =
         '将随下条消息发送至模型 · ' + attachment.length + ' 字 · 点击移除'
     } catch (err) {
@@ -315,6 +326,7 @@ export async function messages(root) {
     control = new AbortController()
     const abort = control
     pending = attachment = quote.textContent = input.value = ''
+    draft(true)
     bots.reset()
     input.oninput()
     plus.hidden = true
@@ -641,22 +653,29 @@ export async function rooms(root, id) {
     else sessionStorage.removeItem(draftKey())}catch{}
   }
   input.addEventListener('input',preserve)
+  const previews=new Map()
+  const clearUnread=()=>{const p=previews.get(room?.id);if(p?.count){p.count=0;draw()}}
+  new MutationObserver(()=>{if(main.dataset.phone==='chat')clearUnread()}).observe(main,{attributes:true,attributeFilter:['data-phone']})
+  main.addEventListener('focusin',()=>{if(main.dataset.phone==='chat')clearUnread()})
   let pendingText=null,expiry
   function settle(ok){
     if(!pendingText)return
     clearTimeout(expiry)
     const sent=pendingText
     pendingText=null
+    if(ok&&sent.id===room?.id&&selectedFile===sent.file)reset()
     if(ok&&sent.id===room?.id&&input.value===sent.raw){
       input.value=''
       mentions.reset()
-      reset()
       preserve()
       input.oninput()
       plus.hidden=true
       end()
     }
-    if(!ok)hint.textContent='未收到确认，已保留输入。请核对聊天记录后重试。'
+    if(!ok){
+      hint.textContent='未收到确认，已保留输入。请核对记录后重试。'
+      if(sent.id===room?.id&&sent.raw===input.value){const r=document.createElement('button');r.textContent='重试发送';r.className='soft';r.onclick=()=>{r.remove();el('[data-do=send]').click()};hint.append(r)}
+    }
   }
   const marks = 'room-stars:' + me.uid
   const send = (d) => {
@@ -698,8 +717,8 @@ export async function rooms(root, id) {
           r.id,
           r.title,
           (r.closed ? '已关闭 · ' : r.locked ? '密码 · ' : '') +
-            (r.notice || '进入聊天'),
-          r === room,
+            (previews.get(r.id)?.text||r.notice || '进入聊天'),
+          r === room,previews.get(r.id)?.at,previews.get(r.id)?.count,
         ),
       )
       .join('')
@@ -724,7 +743,7 @@ export async function rooms(root, id) {
   }
   quote.onclick = reset
   el('#file4').onchange = (e) => {
-    selectedFile = e.target.files[0]
+    selectedFile = e.target.files[0];e.target.value=''
     if (selectedFile) quote.textContent = selectedFile.name + ' · 点击移除'
   }
   input.addEventListener('input', () => {
@@ -778,7 +797,7 @@ export async function rooms(root, id) {
                 : '') +
               (m.edited ? ' <small>已编辑</small>' : '') +
               (m.likes ? ' ♥ ' + m.likes : '')
-          return bubble(
+          return stamp(sorted,i)+bubble(
             m.uid === me.uid,
             (m.avatar||'')+m.nick +
               (m.admin
@@ -863,6 +882,12 @@ export async function rooms(root, id) {
         const idx = sorted.findIndex((x) => x.id === d.msg.id)
         if (idx >= 0) sorted[idx] = d.msg
         else sorted.push(d.msg)
+        const latest=sorted.at(-1)
+        if(latest){
+          const unread=idx<0&&latest.uid!==me.uid&&(document.hidden||(main.dataset.phone==='list'&&matchMedia('(max-width:760px)').matches))
+          previews.set(room.id,{at:latest.at,text:latest.deleted?'消息已撤回':latest.nick+' · '+(latest.text||latest.file?.name||'新消息'),count:(previews.get(room.id)?.count||0)+Number(unread)})
+          draw()
+        }
         if (
           idx<0 && d.msg.uid !== me.uid &&
           d.msg.mentions?.some(x=>x.uid===me.uid) &&
@@ -883,7 +908,7 @@ export async function rooms(root, id) {
       timer = setTimeout(connect, 1000 * 2 ** attempts)
     }
   }
-  async function enter(r) {
+  async function enter(r,forward) {
     if (!r || !available) throw Error('当前房间不可用')
     if (!me.admin && r.locked) {
       modal(
@@ -908,6 +933,7 @@ export async function rooms(root, id) {
       more = false
       reset()
       input.value = localStorage.esPrivate==='1'?'':sessionStorage.getItem(draftKey())||''
+      if(forward){input.value+=(input.value?'\n':'')+forward;preserve()}
       mentions.reset();input.oninput()
       main.dataset.phone = 'chat'
       draw()
@@ -961,9 +987,10 @@ export async function rooms(root, id) {
         recording.stop()
         return
       }
+      const startRoom=room
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       try {
-        if (!root.isConnected) return
+        if (!root.isConnected||startRoom!==room) return
         const chunks = []
         const recorder = (recording = new MediaRecorder(stream))
         recorder.ondataavailable = (e) => chunks.push(e.data)
@@ -1052,6 +1079,7 @@ export async function rooms(root, id) {
       if (!text && !selectedFile) return
       if(tags.length>20)throw Error('每条消息最多提及 20 次')
       if(text.length>4000)throw Error('消息最多 4000 个字符')
+      const attachmentAt=selectedFile
       let file
       if (selectedFile) {
         if (room.noFiles) throw Error('附件已关闭')
@@ -1064,7 +1092,7 @@ export async function rooms(root, id) {
           },
           body: f,
         })
-        if (roomAt !== room.id) return
+        if (roomAt !== room.id || selectedFile!==f) return
         file = { ...r, name: f.name }
       }
       send({
@@ -1074,7 +1102,7 @@ export async function rooms(root, id) {
         file,
         quote: mention,mentions:tags,
       })
-      pendingText={raw,id:roomAt,edit:editing}
+      pendingText={raw,id:roomAt,edit:editing,file:attachmentAt}
       expiry=setTimeout(()=>settle(false),12000)
     }
     if (a === 'menu') {
@@ -1085,7 +1113,7 @@ export async function rooms(root, id) {
         row(
           b('copy', '复制') +
             b('quote', '引用') +
-            b('mention', '@ 提及') + (!m.guest&&!m.admin?link('member/'+m.uid,'个人主页','soft'):'')+
+            b('batch','多选 / 转发')+b('mention', '@ 提及') + (!m.guest&&!m.admin?link('member/'+m.uid,'个人主页','soft'):'')+
             b('star', '收藏') +
             b('like', '♥ 回应') +
             b('report', '举报') +
@@ -1105,6 +1133,20 @@ export async function rooms(root, id) {
       )
       bind($('.sheetbody'), async (act) => {
         sheet.close()
+        if (act === 'batch'){
+          const entries=sorted.filter(x=>!x.deleted&&(x.text||x.file)).slice()
+          const choices=items.filter(x=>x!==room&&!x.closed)
+          modal('多选消息', '<div class="imBatch">'+entries.map((x,j)=>'<label><input type="checkbox" value="'+j+'" '+(x===m?'checked':'')+'>'+esc(x.nick+' · '+(x.text||x.file.name))+'</label>').join('')+'</div>'+row(b('copy','复制所选')+choices.map((r,j)=>b('fwd:'+j,'转到 '+r.title)).join(''))+'<small>仅复制文字和文件名。转发到房间草稿，确认后再发送。</small>')
+          $('.imBatch input:checked')?.scrollIntoView({block:'center'})
+          bind($('.sheetbody'),async(a,i)=>{
+            const value=$$('.imBatch input:checked').map(v=>entries[v.value]).filter(x=>sorted.some(s=>s.id===x.id&&!s.deleted)).map(x=>x.nick+'：'+(x.text||x.file.name)).join('\n')
+            if(!value)throw Error('请先选择有效消息')
+            if(a==='copy'){await copy(value);sheet.close();return}
+            if(value.length>4000)throw Error('所选文字超过 4000 字')
+            sheet.close();await enter(choices[i],value)
+          })
+          return
+        }
         if (act === 'copy') return copy(m.text)
         if (act === 'star') {
           const old = JSON.parse(localStorage[marks] || '[]')

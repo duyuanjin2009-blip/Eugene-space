@@ -293,6 +293,11 @@ export function convenience(root) {
     $('.line40',root).hidden=!!input.value
   }
   bar.lastChild.onclick=()=>{input.value='';update();input.focus()}
+  input.onkeydown=e=>{
+    if(e.isComposing||e.keyCode===229)return
+    if(e.key==='Enter'&&input.value.trim()){e.preventDefault();$('.stack section a',root)?.click()}
+    if(e.key==='Escape'&&input.value){e.preventDefault();bar.lastChild.click()}
+  }
   input.oninput=update
   update()
 }

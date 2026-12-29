@@ -164,7 +164,7 @@ export async function pump40(e) {
   const t = Date.now(),
     r = await stmt(
       e,
-      "SELECT * FROM config WHERE id GLOB 'load40:*' AND json_extract(data,'$.state')='queue' AND coalesce(json_extract(data,'$.lease'),0)<? ORDER BY json_extract(data,'$.touch') LIMIT 1",
+      "SELECT * FROM config WHERE id GLOB 'load40:*' AND json_extract(data,'$.state')='queue' AND max(coalesce(json_extract(data,'$.lease'),0),coalesce(json_extract(data,'$.retryAt'),0))<? ORDER BY json_extract(data,'$.touch') LIMIT 1",
       t,
     ).first()
   if (!r) return
@@ -184,6 +184,7 @@ export async function pump40(e) {
   if (!(await update())) return
   try {
     const p = await remote(j.url, j.offset, chunk, j.tag)
+    j.retryAt=0;j.retries=0;j.note=''
     if (!j.offset) {
       j.bytes = p.total
       j.tag = p.tag
@@ -218,6 +219,13 @@ export async function pump40(e) {
       ).catch(() => {})
     }
   } catch (err) {
+    if((j.retries||0)<2&&(/HTTP (408|429|5\d\d)/.test(err.message)||['TimeoutError','AbortError','TypeError'].includes(err.name))&&!j.parts?.length&&!j.upload){
+      await release(e,j)
+      j.retries=(j.retries||0)+1
+      j.retryAt=Date.now()+j.retries*15000
+      j.note='来源暂时不可用，等待第 '+j.retries+' 次重试'
+      j.lease=0;await update();return
+    }
     await release(e, j)
     j.state = 'failed'
     j.note = /^[\u4e00-\u9fa5]/.test(err.message)
@@ -303,7 +311,7 @@ export async function jobs(a, d) {
       { data: j, rev } = await get(key)
     check(j && !(j.lease > now) && j.state !== 'done', '任务处理中或已完成')
     check(['pause','resume','cancel'].includes(d.op),'不支持的操作')
-    j.speed=0
+    j.speed=0;j.retries=0;j.retryAt=0
     j.state =
       d.op === 'pause' ? 'paused' : d.op === 'cancel' ? 'cancelled' : 'queue'
     j.note = ''

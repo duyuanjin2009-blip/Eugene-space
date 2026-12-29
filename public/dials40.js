@@ -15,8 +15,9 @@ export function clocks(container,c){
     const label=fmt({hour:'2-digit',minute:'2-digit',second:c.seconds===false?undefined:'2-digit',hour12:!!c.hour12})
     const el=document.createElement('div')
     el.className='clock40 '+(dial?'face40':c.clock)
+    el.dataset.design=c.dialStyle||'regular'
     const ring=Array.from({length:60},(_,j)=>'<path transform="rotate('+6*j+' 50 50)" stroke="currentColor" stroke-width="'+(j%5?0.65:1.65)+'" opacity="'+(j%5?.42:.9)+'" d="M50 4v'+(j%5?2:5)+'"/>').join('')
-    const digits=Array.from({length:12},(_,j)=>'<text x="'+(50+33*Math.sin(j*Math.PI/6))+'" y="'+(53-33*Math.cos(j*Math.PI/6))+'">'+(j||12)+'</text>').join('')
+    const digits=Array.from({length:12},(_,j)=>'<text x="'+(50+33*Math.sin(j*Math.PI/6))+'" y="'+(53-33*Math.cos(j*Math.PI/6))+'">'+(c.dialStyle==='roman'?['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][j]:c.dialStyle==='simple'&&j%3?'':j||12)+'</text>').join('')
     el.innerHTML=(dial?'<svg viewBox="0 0 100 100" class="dialface" aria-hidden="true">'+ring+digits+'<path stroke="currentColor" stroke-width="4" d="M50 54V29"/><path stroke="currentColor" stroke-width="2.7" d="M50 56V16"/><path d="M50 59V10" stroke="var(--clock-hand,#fb6347)" stroke-width="1.45" opacity="'+(c.seconds===false?0:1)+'"/><circle fill="var(--clock-hand,#fb6347)" cx="50" cy="50" r="2.8"/></svg>':'')+'<time></time>'+(dial||count>1?'<small>'+esc(title)+'</small>':'')+'<small></small>'
     if(/^#[a-f0-9]{6}$/i.test(c.hand))el.style.setProperty('--clock-hand',c.hand)
     container.append(el)
@@ -39,7 +40,7 @@ export function clocks(container,c){
   const timer=setInterval(tick,dial&&c.seconds!==false&&!matchMedia('(prefers-reduced-motion:reduce)').matches?125:1000)
   tick()
   async function sync(){
-    if(document.hidden)return
+    if(document.hidden||!spec.some(k=>k))return
     const start=Date.now()
     try{const r=await fetch('/api/next/time',{cache:'no-store'}),v=await r.json(),end=Date.now()
       if(Number.isFinite(v.now)&&end-start<5000)S.clockOffset=v.now-(start+end)/2

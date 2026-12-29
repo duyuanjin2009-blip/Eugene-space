@@ -103,6 +103,24 @@ function question(x) {
     x.required ? 'required' : '',
   )
 }
+function questionnaire(target,fields){
+  target.innerHTML=fields.map(q=>'<div class="question40">'+question(q)+'</div>').join('')+'<small class="formProgress" aria-live="polite"></small>'
+  const update=()=>{
+    let passed=new Map(),total=0,answered=0
+    for(const [i,wrap] of [...target.querySelectorAll('.question40')].entries()){
+      const q=fields[i],active=!q.when||passed.get(q.when)?.includes(q.equals)
+      wrap.hidden=!active
+      const vals=[]
+      for(const el of wrap.querySelectorAll('input,textarea,select')){
+        el.disabled=!active
+        if(active&&el.value.trim()&&(!['radio','checkbox'].includes(el.type)||el.checked))vals.push(el.value.trim())
+      }
+      if(active){passed.set(q.key,vals);total++;if(vals.length)answered++}
+    }
+    target.querySelector('.formProgress').textContent='已填 '+answered+' / '+total+' 项'
+  }
+  target.oninput=update;target.onchange=update;update()
+}
 const samples=['alpine','board','portfolio','studio'].map((k,i)=>({src:'/media/'+k+'.webp',caption:['日照金山','手作的温度','山巅的第一束光','写给明天'][i],date:'2026-0'+(i+1)+'-16'}))
 function album(root, x) {
   let n = 0
@@ -139,6 +157,33 @@ function album(root, x) {
       : '') +
     '</header><section></section></article>'
   const view = $('section', root)
+  const player=$('audio',root)
+  if(media.length){
+    $('header',root).insertAdjacentHTML('beforeend',row(b('full','全屏欣赏')+b('auto','自动播放')))
+    let timer
+    const stop=()=>{clearInterval(timer);timer=null;const next=$('[data-e4=auto]',root);if(next)next.textContent='自动播放'}
+    listen(root,async(a,_,button)=>{
+      if(a==='full'){
+        const el=$('.memo40',root)
+        if(document.fullscreenElement)return document.exitFullscreen()
+        if(el.requestFullscreen)return el.requestFullscreen()
+        el.classList.toggle('memoFull')
+        button.textContent=el.classList.contains('memoFull')?'退出全屏':'全屏欣赏'
+      }
+      if(a!=='auto')return
+      if(timer)return stop()
+      button.textContent='暂停播放'
+      let current=-1
+      timer=setInterval(()=>{
+        if(!root.isConnected||root.closest('dialog:not([open])'))return stop()
+        if(document.hidden||root.querySelector('dialog[open]')||[...view.querySelectorAll('video')].some(v=>!v.paused))return
+        if(x.style==='book')$('[data-e4=next]',view)?.click()
+        else{current=(current+1)%media.length;view.querySelectorAll('figure')[current]?.scrollIntoView({block:'center',behavior:'smooth'})}
+      },4500)
+    })
+    root.closest('dialog')?.addEventListener('close',()=>{stop();player?.pause();view.querySelectorAll('video').forEach(v=>v.pause())},{once:true})
+    view.addEventListener('play',e=>{if(e.target.matches('video'))player?.pause()},true)
+  }
   const draw = () => {
     view.innerHTML =
       x.style === 'book' && media.length
@@ -173,7 +218,11 @@ function album(root, x) {
     light.className='light40'
     light.innerHTML='<button type="button" aria-label="返回相册">×</button><img alt="" src="'+esc(e.target.src)+'">'
     root.append(light)
-    light.onclick=()=>light.close()
+    const shots=[...view.querySelectorAll('img')]
+    let index=shots.indexOf(e.target)
+    const move=i=>{index=(index+i+shots.length)%shots.length;const img=light.querySelector('img');img.src=shots[index].src;img.alt=shots[index].alt}
+    light.onkeydown=e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}
+    light.onclick=e=>{if(e.target.matches('img')&&shots.length>1)move(e.clientX<innerWidth/2?-1:1);else light.close()}
     light.onclose=()=>light.remove()
     light.showModal()
   }
@@ -227,8 +276,9 @@ export async function open(parent, k, id) {
           (x.end ? '<small>截止 ' + showDate(x.end) + '</small>' : '') +
           (x.member && !S.member
             ? go('account', '请先登录')
-            : form(x.fields.map(question).join(''), '提交')),
+            : form('<div id="questions40" class="stack"></div>', '提交')),
       )
+      if($('#questions40',root))questionnaire($('#questions40',root),x.fields)
       if ($('form', root))
         submit(root, async (_, el) => {
           const data = new FormData(el),
@@ -238,12 +288,12 @@ export async function open(parent, k, id) {
                 data.getAll(q.key).length ? data.getAll(q.key) : [''],
               ]),
             )
-          await api(path, { id, values })
+          const receipt=await api(path, { id, values })
           root.innerHTML = box(
             '<h2>' +
               esc(x.thanks || '已收到，感谢参与！') +
               '</h2>' +
-              go('forms'),
+              '<p>回执编号 '+esc(receipt.receipt||'')+' · '+showDate(receipt.at||Date.now())+'</p>'+go('forms'),
           )
         })
       return
@@ -512,6 +562,7 @@ export async function open(parent, k, id) {
                     'opt' + i,
                     t.options.join('|'),
                   ) +
+                  (i?pair(sel('显示条件','when'+i,t.when||'',Object.fromEntries([['','始终显示'],...state.slice(0,i).map((q,n)=>[q.key,(n+1)+' · '+q.label])]))+f('前题答案等于','equals'+i,t.equals||'')):'')+
                   row(
                     check('req' + i, '必填', t.required) +
                       b('up:' + i, '上移') +
@@ -552,7 +603,7 @@ export async function open(parent, k, id) {
                     .filter(Boolean),
                 ),
               ],
-              required: !!d['req' + i],
+              when:d['when'+i]||'',equals:(d['equals'+i]||'').trim(),required: !!d['req' + i],
             }),
           )
         else media.forEach((t,i)=>Object.assign(t,{caption:d['caption'+i],date:d['date'+i],place:d['place'+i]}))
@@ -611,7 +662,7 @@ export async function open(parent, k, id) {
         if (a === 'preview') {
           modal('发布预览', '<div class="stack e40" id="preview40"></div>')
           const p = $('#preview40')
-          if (isForm) p.innerHTML = state.map(question).join('')
+          if (isForm) questionnaire(p,state)
           else {
             if(!y.media.length&&!y.page){y.media=samples;y.title=y.title||'山海之间';y.intro='模板示例 · 示例照片不会保存到你的纪念册'}
             album(p,y)

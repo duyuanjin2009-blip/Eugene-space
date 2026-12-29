@@ -52,7 +52,7 @@ const authTitle = {
   bind: '绑定或更换邮箱',
 }
 const avatar = (u) =>
-  '<span class="face33">' + esc(u.avatar || [...u.nick][0]) + '</span>'
+  '<span class="face33">' + (u.photo&&!u.avatar&&/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(u.photo)?'<img style="width:100%;height:100%;border-radius:inherit" referrerpolicy="no-referrer" src="'+esc(u.photo)+'" alt="">':esc(u.avatar || [...u.nick][0])) + '</span>'
 function refresh() {
   try{localStorage.esMemberChanged=Date.now()}catch{}
   if (location.hash !== '#account') history.replaceState(null, '', '#account')

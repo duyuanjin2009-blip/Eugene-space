@@ -597,7 +597,16 @@ export async function publish(root, id = crypto.randomUUID()) {
     if(a==='generate40')return (await import('./art40.js')).cover(f,changed)
     if(['picture40','package40'].includes(a)){
       const pick=document.createElement('input');pick.type='file';if(a==='picture40')pick.accept='image/*'
-      pick.onchange=async()=>{try{if(!pick.files.length)return;const {files}=await import('./edition.js');f.elements[a==='picture40'?'cover':'download'].value=await files(pick.files[0],a==='picture40'?'文章封面':'附件与固件');changed();toast('上传完成')}catch(e){toast(e.message)}};pick.click();return}
+      pick.onchange=async()=>{try{if(!pick.files.length)return;const {files}=await import('./edition.js');const file=pick.files[0]
+        const url=await files(file,a==='picture40'?'文章封面':'附件与固件')
+        if(a==='package40'){
+          f.elements.download.value=url;f.elements.sha.value='';changed()
+          if(file.size<=64*1024*1024){
+            const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
+            if(f.elements.download.value===url&&!f.elements.sha.value)f.elements.sha.value=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+          }
+        }else f.elements.cover.value=url
+        changed();toast(a==='package40'&&file.size>64*1024*1024?'已上传大文件，请手动填写校验值':'上传完成 · '+file.name)}catch(e){toast(e.message)}};pick.click();return}
     if(a==='tidy'||a==='metadata'){
       const current=value()
       if(!current.body.trim())throw Error('请先填写正文')
@@ -731,6 +740,8 @@ export async function publish(root, id = crypto.randomUUID()) {
         const v = versions[n].draft
         modal(
           '版本对照',
+          '<p>当前正文 '+raw().length+' 字 · 历史正文 '+(v.body||'').length+' 字</p>'+
+          ['title','category','version','download','platform','sha'].filter(k=>String(value()[k]||'')!==String(v[k]||'')).map(k=>'<p>'+({title:'标题',category:'分类',version:'版本',download:'附件',platform:'平台',sha:'校验值'})[k]+' · '+esc(value()[k]||'空')+' ← '+esc(v[k]||'空')+'</p>').join('')+
           '<div class="split"><pre class="copy">' +
             esc(raw()) +
             '</pre><pre class="copy">' +

@@ -1,6 +1,12 @@
 import { S, $, $$, esc, api, toast } from './ui.js'
 import { nav, go, staff, groups, button as b, listen } from './edition.js'
 export async function enhance40(k, id) {
+  const url=new URL(location.href)
+  if(url.searchParams.has('googleResult')){
+    toast(url.searchParams.get('googleResult').slice(0,85))
+    url.searchParams.delete('googleResult')
+    history.replaceState(history.state,'',url)
+  }
   const place = $('#app .section-title') || $('#seo35 > div') || $('#app main')
   if (!place || $('#short40')) return
   const bar = document.createElement('div')
@@ -52,6 +58,13 @@ export async function enhance40(k, id) {
         event: ['form40'],
       }[id] || []),
     )
+  if(S.admin&&localStorage.esPrivate!=='1'){
+    const keys=Object.values(staff).flat()
+    let recent=[]
+    try{recent=JSON.parse(localStorage.adminRecent40||'[]').filter(v=>keys.includes(v))}catch{}
+    if(keys.includes(k)&&k!=='admin')localStorage.adminRecent40=JSON.stringify([k,...recent.filter(v=>v!==k)].slice(0,5))
+    if(k==='admin')arr.unshift(...recent)
+  }
   if(arr.length)bar.innerHTML=nav(...new Set(arr))
   if (S.admin && k === 'admin')
     bar.innerHTML +=

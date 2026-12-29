@@ -244,6 +244,12 @@ export async function next(a) {
             ),
           '请检查字段',
         )
+        const previous=new Set()
+        for(const f of y.fields){
+          check(/^[a-zA-Z0-9_-]{1,80}$/.test(f.key)&&!previous.has(f.key),'问题标识无效')
+          check(!f.when||(previous.has(f.when)&&typeof f.equals==='string'&&f.equals.trim()),'显示条件需要选择在前的问题并填写匹配答案')
+          previous.add(f.key)
+        }
         y.hits = x?.hits || 0
       }
       const res = await put(key, y, d.rev)
@@ -294,7 +300,9 @@ export async function next(a) {
     await throttle('form40', 12)
     const user = (await accounts.current()).user
     check(!x.member || user, '请先登录', 403)
+    const shown=new Map()
     const answers = x.fields.map((f) => {
+      if(f.when&&!shown.get(f.when)?.includes(f.equals))return [f.label,'']
       const raw = d.values?.[f.key],
         v = Array.isArray(raw) ? raw.map(String) : [String(raw ?? '').trim()]
       check(
@@ -315,6 +323,7 @@ export async function next(a) {
           check(/^[+0-9 ()-]{5,25}$/.test(t), '电话格式不正确')
         if (f.type === 'date') check(Number.isFinite(Date.parse(t)))
       }
+      shown.set(f.key,v.map(t=>t.trim()))
       return [f.label, v.join('、')]
     })
     const rid =
@@ -322,8 +331,9 @@ export async function next(a) {
       id +
       ':' +
       (x.once ? await hash(id + (user?.uid || visitor)) : uuid())
+    const receipt=uuid().slice(0,13).toUpperCase()
     const payload = JSON.stringify({
-      at: now,
+      at: now,receipt,
       who: user?.nick || '访客',
       answers,
     })
@@ -352,10 +362,10 @@ export async function next(a) {
         answers.filter((x) => x[1]).length +
         ' / ' +
         answers.length +
-        ' 项 · 已保存',
+        ' 项 · 已保存 · 回执 '+receipt,
       'event',
     )
-    return json({ ok: true })
+    return json({ ok: true,receipt,at:now })
   }
   if (op === 'research' && post) {
     const c = (await get('search40')).data || {}

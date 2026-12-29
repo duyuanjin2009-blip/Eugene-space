@@ -361,34 +361,6 @@ body.still40 *:after {
 .os[data-flavor='ios'] .osicons button > :first-child {
   border-radius: 25%;
 }
-body[data-chat40='wechat'] .messenger {
-  --accent: #16a665;
-  --chat40: #95ec69;
-  --radius40: 8px;
-}
-body[data-chat40='qq'] .messenger {
-  --accent: #2885ee;
-  --chat40: #2985ed;
-  --radius40: 20px;
-}
-body:is([data-chat40='wechat'], [data-chat40='qq'])
-  .messenger
-  .bubble4.out4
-  .payload4 {
-  background: var(--chat40);
-  color: #0d2014;
-  border-radius: var(--radius40);
-  padding: 10px 14px;
-}
-body[data-chat40='qq'] .messenger .bubble4.out4 .payload4 {
-  color: white;
-}
-body[data-chat40='wechat'] .messenger .avatar4 {
-  border-radius: 8px;
-}
-body[data-chat40='qq'] .messenger .avatar4 {
-  border-radius: 50%;
-}
 @media (max-width: 760px) {
   #entry40 {
     width: 35px;
@@ -830,3 +802,133 @@ body[data-chat40='qq'] .messenger .avatar4 {
 .welcome:has(.dialset) .w-links{flex-direction:row;gap:6px}
 .welcome:has(.dialset) .w-links a{padding:7px 12px;font-size:12px;min-height:36px}
 }
+
+/* Conversations. The phone keyboard owns the viewport. */
+.googleBox40{border:1px solid var(--line);border-radius:18px;padding:16px;flex:1 1 100%;min-width:0;overflow-wrap:anywhere;background:var(--paper)}
+.googleBox40 summary{cursor:pointer;padding:8px 0}
+.imTitle,.imTools,.imBtn,.imFaces:not([hidden]){display:flex;align-items:center}
+.imTitle{gap:3px;margin-bottom:8px}
+.imTitle b{flex:1;font-size:19px}
+.imBtn,.messenger [data-do=plus],.messenger .dialog4 header button{justify-content:center;padding:0;border:0;background:none;color:inherit;min-height:36px;min-width:36px}
+.imBtn:hover{background:var(--active);border-radius:8px}
+.messenger :is(.imBtn,nav a,header button,[data-do=plus],#plus4 a,#plus4 button) svg{width:23px;height:23px;flex:none;vertical-align:middle}
+.imRecording [data-im=talk]{color:#f04c45;background:#ff525226;border-radius:100%}
+.imRecording .dialog4 footer:before{content:"录音中 · 再点语音键结束";font-size:12px;color:#ec5740}
+.messenger .imTools,.messenger .imGrip,.messenger[data-look=original] nav svg,.messenger[data-look=original] .compose4 .imBtn,.messenger[data-look=original] .imStamp{display:none}
+.imFaces:not([hidden]){flex-wrap:wrap;overflow:auto;max-height:min(190px,30dvh);margin-top:8px;justify-content:space-between}
+.imFaces button{width:12.5%;height:40px;font-size:23px;background:none;border:0;padding:0}
+.imPhoto{display:block;max-width:100%;max-height:68dvh;object-fit:contain;margin:0 auto 14px}
+.imBatch{display:grid;gap:6px;max-height:54dvh;overflow:auto;margin-bottom:15px}
+.imBatch label{display:flex;align-items:start;gap:12px;overflow-wrap:anywhere;padding:10px;border-radius:10px;background:var(--paper)}
+.imBatch input{flex:none;width:20px;height:20px}
+.messenger .thread4>div{min-width:0;flex:1}
+.messenger .thread4 em{font-style:normal;font-size:10px;color:var(--sub);max-width:40px;text-align:right;line-height:1.45}
+.thread4 em b{display:block;background:#f14d44;color:white;border-radius:16px;text-align:center}
+.messenger .dialog4{min-width:0}
+.messenger .dialog4 footer{padding:9px 12px}
+.messenger .compose4{align-items:center;gap:5px}
+.messenger .dialog4 #send4{margin:0;min-height:40px;padding:8px 10px;line-height:22px;min-width:0;box-sizing:border-box;font-size:16px;overscroll-behavior:contain}
+.messenger .dialog4 #quote4{padding:2px 6px 7px}
+.messenger .dialog4 #hint4:empty{padding:0}
+.messenger .dialog4 #log4{scrollbar-width:thin}
+.messenger .bubble4>div+div{min-width:0;max-width:min(75%,650px)}
+.messenger .payload4 audio{width:min(44vw,265px)}
+.messenger .payload4 img{max-width:100%;width:auto}
+.messenger[data-look]:not([data-look=original]){
+ --imPage:#111;--imBar:#1c1c1e;--imPaper:#292929;--imText:#eee;--imOwn:#57b668;--imInk:#081d0e;--imMute:#999;--imLine:#ffffff0f;--imSelect:#333;
+ --imRail:#262626;--imAction:#07ad5d;--imAvatar:6px;
+ background:var(--imPage);color:var(--imText);border-radius:9px;isolation:isolate
+}
+body.day .messenger[data-look=wechat]{--imPage:#ededed;--imBar:#f7f7f7;--imPaper:#fff;--imText:#181818;--imOwn:#95ec69;--imMute:#767676;--imLine:#0000000e;--imSelect:#dedede;--imRail:#303030}
+body .messenger[data-look=qq]{--imPage:#151824;--imBar:#202332;--imPaper:#2b3044;--imRail:#191c2a;--imSelect:#343e59;--imOwn:#2576dd;--imInk:white;--imAction:#1681fa;--imAvatar:50%;border-radius:19px}
+body.day .messenger[data-look=qq]{--imPage:#f0f2f6;--imBar:#f8f9fc;--imPaper:#fff;--imText:#141825;--imMute:#687383;--imLine:#1114;--imSelect:#dfedff;--imRail:#e8ecf4;--imOwn:#0879eb}
+.messenger:is([data-look=wechat],[data-look=qq]){--accent:var(--imAction);--sub:var(--imMute);--fg:var(--imText)}
+.messenger:is([data-look=wechat],[data-look=qq])>nav{background:var(--imRail)}
+.messenger:is([data-look=wechat],[data-look=qq])>aside{background:var(--imBar);padding:12px 10px;scrollbar-width:thin}
+.messenger:is([data-look=wechat],[data-look=qq]) nav a{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:11px;background:none;border:0;padding:9px 2px;color:var(--imMute);border-radius:10px}
+.messenger[data-look=wechat] nav a.primary{color:#10c668}
+.messenger[data-look=qq] nav a.primary{color:#1682ff;background:var(--imSelect)}
+.messenger:is([data-look=wechat],[data-look=qq]) #features4 button{border:0;min-height:31px;padding:5px 9px;font-size:12px}
+.messenger:is([data-look=wechat],[data-look=qq]) #find4{background:var(--imSelect);border:none;color:inherit;font-size:14px;height:35px;border-radius:6px;padding:6px 12px;margin:12px 0}
+.messenger[data-look=qq] #find4{border-radius:24px;text-align:center}
+.messenger:is([data-look=wechat],[data-look=qq]) .thread4{background:transparent;border-radius:0;gap:10px;padding:13px 9px;border-bottom:1px solid var(--imLine)}
+.messenger[data-look=qq] .thread4{border:0;border-radius:12px}
+.messenger:is([data-look=wechat],[data-look=qq]) .thread4:is(:hover,.selected){background:var(--imSelect)}
+.messenger:is([data-look=wechat],[data-look=qq]) .thread4 strong{font-weight:500;font-size:15px;margin-bottom:4px}
+.messenger:is([data-look=wechat],[data-look=qq]) .thread4 small{font-size:12px;color:var(--imMute)}
+.messenger:is([data-look=wechat],[data-look=qq]) :is(.thread4>span,.avatar4){border-radius:var(--imAvatar);background:linear-gradient(148deg,#82bad9,#4073ab);color:white;font-size:17px}
+.messenger:is([data-look=wechat],[data-look=qq]) :is(.thread4:nth-child(3n)>span,.out4 .avatar4){background:linear-gradient(135deg,#f4c079,#dc7559)}
+.messenger:is([data-look=wechat],[data-look=qq]) .thread4:nth-child(3n+2)>span{background:linear-gradient(135deg,#7cd9bb,#269d89)}
+.messenger:is([data-look=wechat],[data-look=qq]) .dialog4 :is(header,footer){background:var(--imBar);border-color:var(--imLine)}
+.messenger:is([data-look=wechat],[data-look=qq]) .dialog4 #hint4{background:var(--imBar);font-size:12px;text-align:center;color:var(--imMute);padding:0 8px 6px}
+.messenger:is([data-look=wechat],[data-look=qq]) .dialog4 #log4{background:var(--imPage)}
+.messenger[data-wall=sea] .dialog4 #log4{background-image:linear-gradient(140deg,#35afec29,#7595db54)}
+.messenger[data-wall=rose] .dialog4 #log4{background-image:linear-gradient(160deg,#ee8d852e,#a178ba44)}
+.messenger[data-wall=mint] .dialog4 #log4{background-image:linear-gradient(160deg,#8ade8536,#269d8954)}
+.imStamp{text-align:center;font-size:12px;color:var(--imMute);margin:8px auto 16px}
+.messenger:is([data-look=wechat],[data-look=qq]) .bubble4{gap:11px}
+.messenger:is([data-look=wechat],[data-look=qq]) .bubble4>div+div>small{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.3;min-height:22px;color:var(--imMute)}
+.messenger:is([data-look=wechat],[data-look=qq]) .out4>div+div>small{justify-content:flex-end}
+.messenger:is([data-look=wechat],[data-look=qq]) .bubble4 [data-menu]{min-height:22px;min-width:25px;padding:0;color:inherit}
+.messenger:is([data-look=wechat],[data-look=qq]) .payload4{background:var(--imPaper);color:var(--imText);padding:9px 13px;font-size:16px;line-height:1.48;border:none;width:fit-content;border-radius:5px}
+.messenger:is([data-look=wechat],[data-look=qq]) .out4 .payload4{background:var(--imOwn);color:var(--imInk);margin-left:auto}
+.messenger[data-look=wechat] .bubble4>div+div{position:relative}
+.messenger[data-look=wechat] .bubble4>div+div:before{content:"";position:absolute;left:-5px;top:36px;border-right:6px solid var(--imPaper);border-block:6px solid transparent}
+.messenger[data-look=wechat] .out4>div+div:before{left:auto;right:-5px;border-right:none;border-left:6px solid var(--imOwn)}
+body .messenger[data-look=qq] .payload4{border-radius:4px 17px 17px;padding:10px 15px}
+body .messenger[data-look=qq] .out4 .payload4{border-radius:17px 4px 17px 17px}
+.messenger:is([data-look=wechat],[data-look=qq]) .dialog4 #send4{background:var(--imPaper);border:none;outline-offset:1px;border-radius:6px;color:var(--imText)}
+.messenger:is([data-look=wechat],[data-look=qq]) .compose4 [data-do=send]{background:var(--imAction);color:white;border:none;border-radius:5px;min-height:36px;font-size:15px;padding:7px 14px}
+.messenger[data-look=qq] .imTools{display:flex;justify-content:space-between}
+.messenger[data-look=qq] .compose4 :is(.imBtn,[data-do=plus]){display:none}
+body .messenger[data-look=qq] .compose4 #send4{border-radius:20px;padding-inline:16px}
+body .messenger[data-look=qq] .compose4 [data-do=send]{border-radius:20px;padding-inline:19px}
+.messenger:is([data-look=wechat],[data-look=qq]) .dialog4 footer{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.messenger #plus4[hidden]{display:none}
+.messenger:is([data-look=wechat],[data-look=qq]) #plus4{order:5;max-height:min(215px,30dvh);padding:6px 0;overflow:auto}
+.messenger:is([data-look=wechat],[data-look=qq]) #plus4 .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.messenger:is([data-look=wechat],[data-look=qq]) #plus4 :is(button,a){display:grid;justify-items:center;gap:6px;border:0;background:none;padding:0;font-size:12px;color:inherit}
+.messenger:is([data-look=wechat],[data-look=qq]) #plus4 svg{background:var(--imPaper);box-sizing:content-box;padding:13px;border-radius:12px}
+@media(min-width:901px) and (min-height:501px),(min-width:1025px){
+ .messenger:is([data-look=wechat],[data-look=qq]){position:relative;max-width:1320px;grid-template-columns:68px clamp(210px,var(--imWidth),38%) minmax(0,1fr)}
+ .messenger:is([data-look=wechat],[data-look=qq]) .imGrip{position:absolute;display:block;left:calc(63px + clamp(210px,var(--imWidth),38%));width:10px;height:100%;padding:0;background:transparent;cursor:col-resize;touch-action:none;z-index:4}
+ .messenger:is([data-look=wechat],[data-look=qq]) .imGrip:hover{background:var(--active)}
+ .messenger:is([data-look=wechat],[data-look=qq]) .imTools{display:flex;justify-content:flex-start;gap:6px}
+ .messenger:is([data-look=wechat],[data-look=qq]) .compose4 :is(.imBtn,[data-do=plus]){display:none}
+ .messenger:is([data-look=wechat],[data-look=qq]) .dialog4 footer{padding:6px 16px 13px}
+ .messenger:is([data-look=wechat],[data-look=qq]) .compose4{align-items:end}
+ .messenger:is([data-look=wechat],[data-look=qq]) .compose4 #send4{min-height:62px;background:transparent;padding-left:4px;border-radius:4px}
+ .messenger[data-look=wechat] .compose4 [data-do=send]{background:var(--imSelect);color:#08ac60;padding-inline:24px}
+ .messenger:is([data-look=wechat],[data-look=qq]) #hint4{text-align:left;padding-left:18px}
+}
+@media(max-width:760px),(max-height:500px) and (max-width:1024px){
+ body:has(.messenger) .messenger[data-phone=chat]{inset:var(--visual-top,0px) 0 auto;position:fixed;height:var(--visual-height,100dvh);max-height:var(--visual-height,100dvh);border-radius:0;box-sizing:border-box;z-index:710}
+ .messenger[data-phone=chat] .dialog4 header{padding:5px 8px;gap:3px}
+ .messenger[data-look=wechat] #who4{text-align:center;padding-left:36px}
+ .messenger[data-look=wechat] .compose4 [data-do=plus]{order:4}
+ .messenger[data-look=wechat] .compose4:has(#send4:not(:placeholder-shown)) [data-do=plus]{display:none}
+ .messenger[data-look=wechat] .compose4:has(#send4:placeholder-shown):has(~ .imTools) [data-do=send]{display:none}
+ .messenger[data-look=wechat] footer:has(#quote4:not(:empty)) .compose4 [data-do=send]{display:block}
+ .messenger[data-look=qq] .dialog4 header{padding-inline:10px}
+ .messenger .dialog4 footer{padding:6px 8px}
+ .messenger .compose4 .imBtn,.messenger .compose4 [data-do=plus]{min-width:32px;min-height:39px;padding:0}
+ .messenger .dialog4 #send4{max-height:clamp(42px,calc(var(--visual-height,100dvh)*.18),128px)}
+ .messenger.short4 .dialog4 #send4{max-height:55px}
+ .messenger.short4 .imTools:has(~ .imFaces[hidden]){min-height:0}
+ .messenger.short4 .imFaces,.messenger.short4 .dialog4 #plus4{max-height:calc(var(--visual-height,100dvh)*.24)}
+ .messenger.short4 .imTools .imBtn{min-height:30px}
+ .messenger .dialog4 .compose4 button{padding-inline:5px}
+ .messenger[data-look=qq] .imTools{padding-top:2px}
+ .messenger .bubble4>div+div{max-width:calc(100% - 57px)}
+}
+.dialset [data-design=night] .dialface{background:radial-gradient(#123537,#041015);color:#b8f9db;box-shadow:inset 0 0 0 2px #6bf2cc55,0 0 19px #27be9a26}
+.dialset [data-design=roman] .dialface{background:radial-gradient(#fff8ea,#e7d3ab);color:#492f1b;box-shadow:inset 0 0 0 3px #9a7348,0 3px 13px #0003}
+[data-design=roman] .dialface text{font:700 7px Georgia,serif}
+[data-design=simple] .dialface text{font-size:11px}
+.memo40:is(:fullscreen,.memoFull){padding:20px;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.memo40.memoFull{position:fixed;inset:0;z-index:950}
+.memo40 header audio{max-width:100%}
+.question40[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.memo40.book .shot40{animation:turnpage40 .42s ease-out both;transform-origin:left center}@keyframes turnpage40{from{opacity:.25;transform:perspective(800px) rotateY(24deg)}to{opacity:1;transform:none}}}
+.messenger[data-look=wechat] .compose4:has(#send4:placeholder-shown) [data-do=send].busy40{display:block}
+.messenger .dialog4 .jump4{z-index:2}

@@ -46,7 +46,16 @@ export async function research(query,signal) {
     S.admin && /^https?:\/\/\S+$/.test(query) ? { url: query } : { query }, {signal},
   )
   if (!res.length) throw Error('没有匹配的公开资料')
-  return res.filter((x) => /^https?:\/\//i.test(x.url) && safe(x.url))
+  const seen=new Set()
+  const clean=res.filter(x=>{
+    if(!/^https?:\/\//i.test(x.url)||!safe(x.url))return false
+    const u=new URL(x.url);u.hash=''
+    for(const key of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(key))u.searchParams.delete(key)
+    if(seen.has(u.href))return false
+    seen.add(u.href);return true
+  })
+  if(!clean.length)throw Error('没有可供引用的网页')
+  return clean
 }
 export const sources = (res) =>
   res
