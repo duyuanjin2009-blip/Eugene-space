@@ -477,3 +477,146 @@ body[data-skin=magazine] #app .mag-top .mag-actions{justify-content:space-around
   body.onCover .rail37:not(.open37) i {max-width: 9px}
   body.onCover .rail37:not(.open37) [aria-current] i {max-width: 13px}
 }
+
+/* The first-screen clock is a real analog dial. It stays above the handwritten
+   logo and follows the same paper, ink, and mint colors as the welcome cover. */
+.front-clock37 {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin: 2px auto 0;
+  color: var(--hint);
+  font-family: MaruClock, ui-rounded, "PingFang SC", sans-serif;
+}
+.analog-clock37 {
+  position: relative;
+  width: clamp(78px, 10vw, 104px);
+  aspect-ratio: 1;
+  border: 2px solid var(--type);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--soft) 72%, transparent);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--type) 10%, transparent), inset 0 0 0 5px color-mix(in srgb, var(--type) 5%, transparent);
+}
+.analog-clock37::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid color-mix(in srgb, var(--type) 14%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.clock-marks37 {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+}
+.clock-marks37 i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: rotate(calc(var(--mark) * 30deg));
+}
+.clock-marks37 i::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--type);
+  transform: translateX(-50%);
+  opacity: .72;
+}
+.clock-marks37 i:nth-child(3n)::after { height: 10px; width: 2.5px; opacity: .95; }
+.clock-number37 {
+  position: absolute;
+  z-index: 1;
+  color: var(--type);
+  font: 800 10px/1 NunitoClock, ui-rounded, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.clock-number37.n12 { top: 15px; left: 50%; transform: translateX(-50%); }
+.clock-number37.n3 { top: 50%; right: 14px; transform: translateY(-50%); }
+.clock-number37.n6 { bottom: 14px; left: 50%; transform: translateX(-50%); }
+.clock-number37.n9 { top: 50%; left: 14px; transform: translateY(-50%); }
+.clock-hand37 {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 50%;
+  display: block;
+  border-radius: 99px 99px 3px 3px;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) rotate(calc(var(--clock-hour) * 1deg));
+}
+.clock-hand37.hour {
+  width: 4px;
+  height: 25%;
+  background: var(--type);
+}
+.clock-hand37.minute {
+  width: 3px;
+  height: 35%;
+  background: var(--type);
+  transform: translateX(-50%) rotate(calc(var(--clock-minute) * 1deg));
+}
+.clock-hand37.second {
+  width: 1.5px;
+  height: 40%;
+  background: var(--mint);
+  transform: translateX(-50%) rotate(calc(var(--clock-second) * 1deg));
+}
+.clock-center37 {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--soft);
+  border-radius: 50%;
+  background: var(--mint);
+  transform: translate(-50%, -50%);
+}
+.front-clock37-date {
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: .02em;
+}
+@media (max-width: 760px) {
+  .front-clock37 { gap: 6px; margin-top: 0; }
+  .analog-clock37 { width: 84px; }
+  .clock-number37.n12 { top: 13px; }
+  .clock-number37.n3 { right: 12px; }
+  .clock-number37.n6 { bottom: 12px; }
+  .clock-number37.n9 { left: 12px; }
+  .front-clock37-date { font-size: 11px; }
+}
+#wSample .front-clock37 { margin: 2px auto 0; }
+#wSample .analog-clock37 { width: 76px; }
+
+/* Keep the circular dial inside short landscape covers without changing the
+   handwritten logo's configured size. */
+@media (max-height: 820px) {
+  .analog-clock37 { width: 72px; }
+  .front-clock37-date { font-size: 11px; }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .front-clock37 { gap: 2px; margin: -3px auto 0; }
+  .analog-clock37 { width: 52px; border-width: 1.5px; box-shadow: none; }
+  .analog-clock37::before { inset: 4px; }
+  .clock-marks37 { inset: 4px; }
+  .clock-marks37 i::after { height: 4px; width: 1px; }
+  .clock-marks37 i:nth-child(3n)::after { height: 6px; width: 1.5px; }
+  .clock-number37 { font-size: 7px; }
+  .clock-number37.n12 { top: 9px; }
+  .clock-number37.n3 { right: 8px; }
+  .clock-number37.n6 { bottom: 8px; }
+  .clock-number37.n9 { left: 8px; }
+  .clock-hand37.hour { width: 2.5px; }
+  .clock-hand37.minute { width: 2px; }
+  .clock-hand37.second { width: 1px; }
+  .clock-center37 { width: 5px; height: 5px; border-width: 1px; }
+  .front-clock37-date { display: none; }
+}

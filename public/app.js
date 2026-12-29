@@ -258,12 +258,10 @@ async function boot() {
     S.c = merge()
     toast('暂时无法同步站点数据，显示内置首页')
   }
-  initV4Shell()
   document.body.classList.toggle('aiOffline', !S.ai)
   apply()
   await localize()
   await render()
-  initV4Shell()
   if(embedded && location.search==='?layout-preview' && S.page==='home'){
     const parent=window.parent
     const preview=(e)=>{

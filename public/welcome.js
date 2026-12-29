@@ -82,6 +82,17 @@ function counter37(w){
  const [day,h,m,s]=clock37(w)
  return w.counter===false?'':`<div class="elapsed37" role="timer" aria-live="off" title="起始时间 · ${new Date(since37(w)).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}（北京时间）" translate="no"><i></i><span>建站至今</span><b>${day}</b><span>天</span><em></em><b>${h}</b><u>:</u><b>${m}</b><u>:</u><b>${s}</b></div>`
 }
+function frontClock37(){
+ const now=new Date(Date.now()+(S.clockOffset||0))
+ const hour=(now.getHours()%12)+(now.getMinutes()/60)
+ const minute=now.getMinutes()+(now.getSeconds()/60)
+ const second=now.getSeconds()+(now.getMilliseconds()/1000)
+ const use12=localStorage.getItem('esClock12')==='1'
+ const time=now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:use12})
+ const date=now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'short'})
+ const marks=Array.from({length:12},(_,i)=>`<i style="--mark:${i}"></i>`).join('')
+ return `<div class="front-clock37" aria-label="当前时间 ${esc(time)}，${esc(date)}" translate="no"><div class="analog-clock37" data-front-clock style="--clock-hour:${hour*30};--clock-minute:${minute*6};--clock-second:${second*6}"><div class="clock-marks37" aria-hidden="true">${marks}</div><span class="clock-number37 n12" aria-hidden="true">12</span><span class="clock-number37 n3" aria-hidden="true">3</span><span class="clock-number37 n6" aria-hidden="true">6</span><span class="clock-number37 n9" aria-hidden="true">9</span><i class="clock-hand37 hour" aria-hidden="true"></i><i class="clock-hand37 minute" aria-hidden="true"></i><i class="clock-hand37 second" aria-hidden="true"></i><i class="clock-center37" aria-hidden="true"></i></div><span class="front-clock37-date" data-front-date>${date}</span><time data-front-time hidden>${time}</time></div>`
+}
 function welcomeHTML(c, preview = false) {
   const w = c.welcome || {},
     theme = ['day', 'night', 'black', 'auto'].includes(w.theme)
@@ -101,6 +112,7 @@ function welcomeHTML(c, preview = false) {
   return `<section class="welcome w-${theme} size-${width}" aria-label="${esc(c.name)} 的首页封面" ${preview ? 'inert' : 'id="welcome"'}>
  <div class="w-center">
  ${counter37(w)}
+ ${frontClock37()}
  <div class="w-logo">${img ? `<img src="${esc(img)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><div hidden>${mark}</div>` : mark}</div>
  ${c.status ? `<p class="w-status"><i aria-hidden="true">★</i><span>${esc(c.status)}</span></p>` : ''}
  ${/^\+?[0-9 ()-]{6,25}$/.test(phone)?`<a class="w-phone" href="tel:${phone.replace(/[^0-9+]/g,'')}" translate="no"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3h4l2 5-3 3q2 4 6 6l3-3 5 2v4q0 2-3 2Q4 20 2 6q0-3 2-3Z"/></svg>${esc(phone)}</a>`:''}
@@ -204,11 +216,27 @@ export function showWelcome(initial) {
     jump = $('.w-down', root)
   fallback(root)
   const digits=root.querySelectorAll('.elapsed37 b')
+  const frontClock=$('[data-front-clock]',root), frontTime=$('[data-front-time]',root), frontDate=$('[data-front-date]',root)
   function update(){
-    if(document.hidden||!digits.length)return
-    clock37(S.c.welcome||{}).forEach((v,i)=>{if(digits[i].textContent!==String(v))digits[i].textContent=v})
+    if(document.hidden)return
+    if(digits.length)clock37(S.c.welcome||{}).forEach((v,i)=>{if(digits[i].textContent!==String(v))digits[i].textContent=v})
+    if(frontClock){
+      const now=new Date(Date.now()+(S.clockOffset||0))
+      const hour=(now.getHours()%12)+(now.getMinutes()/60)
+      const minute=now.getMinutes()+(now.getSeconds()/60)
+      const second=now.getSeconds()+(now.getMilliseconds()/1000)
+      const use12=localStorage.getItem('esClock12')==='1'
+      const time=now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:use12})
+      frontClock.style.setProperty('--clock-hour',String(hour*30))
+      frontClock.style.setProperty('--clock-minute',String(minute*6))
+      frontClock.style.setProperty('--clock-second',String(second*6))
+      frontClock.parentElement?.setAttribute('aria-label',`当前时间 ${time}，${now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'short'})}`)
+      if(frontTime)frontTime.textContent=time
+      if(frontDate)frontDate.textContent=now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'short'})
+    }
   }
-  const timer=digits.length?setInterval(update,1000):0
+  update()
+  const timer=(digits.length||frontClock)?setInterval(update,1000):0
   document.addEventListener('visibilitychange',update)
   let stop
   const start = () => {
