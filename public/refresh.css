@@ -176,3 +176,38 @@ body:has(input:focus,textarea:focus,[contenteditable]:focus,dialog[open],.newsLa
 #seo35 :is(.index36,.seo516) button{justify-self:start}
 #seo35 .seo516[data-fail="true"] strong{color:#d77455}
 @media(min-width:850px){#seo35 :is(.index36,.seo516){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+/* One control on the right edge. Reserve room below it for the mobile dock. */
+#quick517{
+ --base517:22px;--glass517:var(--card,#192322);--ink517:var(--fg,#ecf8f5);
+ position:fixed;bottom:calc(var(--base517) + env(safe-area-inset-bottom));right:calc(18px + env(safe-area-inset-right));
+ z-index:1001;line-height:1.3;color:var(--ink517);isolation:isolate
+}
+body:has(#miniplayer,.ostask,.w-control) #quick517{--base517:80px}
+body:has(.float40:not([hidden])) #quick517{--base517:148px}
+body:has(.messenger) #quick517{--base517:116px}
+body:has(dialog[open],#launch,.newsLayer,input:focus,textarea:focus,[contenteditable=true]:focus) #quick517,body.embedded #quick517{visibility:hidden;pointer-events:none}
+body:has(#quick517) .pet5:not(.left5){bottom:calc(146px + env(safe-area-inset-bottom))}
+body:has(.float40:not([hidden])):has(#quick517) .pet5:not(.left5){bottom:calc(201px + env(safe-area-inset-bottom))}
+body:has(#actions517:not([hidden])) .pet5{visibility:hidden}
+#quick517 button{appearance:none;cursor:pointer;border:0;margin:0;font:inherit;color:inherit;display:flex;align-items:center;background:none;box-shadow:none;letter-spacing:normal;min-height:0}
+#quick517 .orb517{
+ display:grid;place-items:center;width:48px;height:48px;border-radius:50%;padding:0;
+ color:#f2fff9;background:radial-gradient(ellipse at 24% 4%,#55d4ad55,transparent 62%),linear-gradient(145deg,#157965,#08483f);
+ box-shadow:inset 0 1px 1px #fff5,inset 0 0 0 1px #fff2,0 4px 15px #062e2436;touch-action:none;transition:transform .18s
+}
+#quick517 svg{width:24px;height:24px;display:block;pointer-events:none}
+#quick517 .orb517[aria-expanded=false] svg>path,#quick517 .orb517[aria-expanded=true] g,#actions517[hidden],#actions517 output:empty{display:none}
+#quick517 .orb517:active{transform:scale(.94)}
+#actions517{
+ position:absolute;right:0;bottom:58px;box-sizing:border-box;width:min(226px,calc(100vw - 44px));max-height:calc(100dvh - var(--base517) - 80px - env(safe-area-inset-bottom));overflow:auto;
+ background:var(--glass517);border-radius:22px;padding:8px;border:1px solid var(--line,#87b4aa45);box-shadow:0 12px 45px #061a2433;
+ font:600 14px/1.35 system-ui,sans-serif;overscroll-behavior:contain
+}
+#quick517 #actions517 button{height:auto;min-height:44px;padding:9px 12px;gap:10px;width:100%;text-align:start;border-radius:14px}
+#actions517 small{display:block;margin:6px 6px 2px;padding:11px 6px 4px;font-size:12px;opacity:.72;border-top:1px solid var(--line,#87b4aa45)}
+#quick517 #actions517 button:is(:hover,:focus-visible,[aria-pressed=true]){background:#3bbd931f}
+#quick517 #actions517 button[aria-pressed=true]::after{content:'';width:6px;height:11px;transform:rotate(45deg);border:solid #23ab85;border-width:0 2px 2px 0;margin-inline-start:auto}
+#quick517 #actions517 svg{width:18px;height:18px}
+@media(max-width:900px){#quick517{right:calc(14px + env(safe-area-inset-right))}body:has(nav.bottom):not(:has(.float40:not([hidden]),.messenger)) #quick517{--base517:88px}#quick517 .orb517{width:46px;height:46px}}
+@media(max-height:490px){#quick517 #actions517{bottom:0!important;right:56px;max-height:calc(100dvh - var(--base517) - 18px - env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:no-preference){#actions517:not([hidden]){animation:quick517 .16s ease-out;transform-origin:bottom right}@keyframes quick517{from{opacity:0;transform:translateY(5px) scale(.97)}}}

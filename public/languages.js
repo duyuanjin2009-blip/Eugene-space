@@ -169,6 +169,14 @@ AI 创作台|AI Studio
 正在读取管理数据…|Loading admin…
 服务运行状态 ↗|Service status ↗
 更新公告|Release news
+管理员|Administrator
+管理员已登录|Signed in as administrator
+管理员 · 已登录|Admin · Signed in
+网站动态|Site news
+收件地址|Delivery address
+报名资料|Registration details
+搜索管理中心|Search console
+返回首页|Back to home
 回到顶部|Back to top`.split('\n').map(l=>l.split('|')))
 export function lang(){
  const pref=localStorage.esLang||'zh-CN'
@@ -176,6 +184,19 @@ export function lang(){
  return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)?'zh-TW':/^en/i.test(navigator.language)?'en':'zh-CN'
 }
 let observer
+// Keep the source text without retaining removed pages or replacing form controls.
+const source=new WeakMap()
+function replace(node,key,value,write){
+ let fields=source.get(node)
+ const last=fields?.get(key)
+ const original=last?.shown===value?last.original:value
+ const shown=S.translate(original)
+ if(shown!==value)write(shown)
+ if(shown!==original){
+   if(!fields)source.set(node,fields=new Map())
+   fields.set(key,{original,shown})
+ }else fields?.delete(key)
+}
 export async function localize(){
  observer?.disconnect()
  const l=lang()
@@ -185,25 +206,24 @@ export async function localize(){
  S.translate=t=>{
    if(!t||typeof t!=='string')return t
    const k=t.trim()
-   const translation=S.c.words?.[l]?.[k]||(l==='en'?en[k]:convert?.(k))
+   const translation=S.c?.words?.[l]?.[k]||(l==='en'?en[k]:convert?.(k))
    return typeof translation==='string'&&translation?t.replace(k,()=>translation):t
  }
- if(l==='zh-CN')return
- const seen=new WeakMap()
+
  const visit=node=>{
    if(node.nodeType===3){
-     if(!node.parentElement||node.parentElement.closest('textarea,script,style,pre,code,.rich,[translate=no],svg,option:not([value])')||seen.get(node)===node.data)return
-     const text=S.translate(node.data)
-     if(text!==node.data)node.data=text
-     seen.set(node,text)
+     if(!node.parentElement||node.parentElement.closest('textarea,script,style,pre,code,.rich,[contenteditable=true],[translate=no],svg,option:not([value])'))return
+     replace(node,'text',node.data,t=>{node.data=t})
    }else if(node.nodeType===1){
-     for(const attr of ['placeholder','aria-label','title'])if(node.hasAttribute(attr))node.setAttribute(attr,S.translate(node.getAttribute(attr)))
+     if(node.closest('[translate=no],script,style,pre,code,.rich,svg,[contenteditable=true]'))return
+     for(const attr of ['placeholder','aria-label','title'])if(node.hasAttribute(attr))replace(node,attr,node.getAttribute(attr),v=>node.setAttribute(attr,v))
      for(const child of node.childNodes)visit(child)
    }
  }
+ visit(document.body)
+ if(l==='zh-CN')return
  observer=new MutationObserver(changes=>changes.forEach(x=>x.type==='characterData'?visit(x.target):x.addedNodes.forEach(visit)))
  observer.observe(document.body,{subtree:true,childList:true,characterData:true})
- visit(document.body)
 }
 export function translated(x){
  return {...x,...x.i18n?.[document.documentElement.lang]}

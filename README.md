@@ -1,8 +1,13 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.1.6_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.1.7_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v5.1.7_Ultra
+
+- 点击右下角的圆形地球按钮，选择回到顶部、简体中文、繁體中文、English 或跟随浏览器。在按钮上向上滑动也能直接回到顶部。
+- 切换界面语言无需刷新。已输入的报名信息和编辑草稿保留在页面，语言偏好保存在当前设备。英文界面按站点词典翻译，缺少翻译的内容保留原文。
 
 ### v5.1.6_Ultra
 

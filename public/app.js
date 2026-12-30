@@ -4,7 +4,8 @@ import {clearRail} from './floors.js'
 import {observe} from './observe.js'
 import {showWelcome,removeWelcome} from './welcome.js'
 import {kitName} from './tool-list.js'
-import { localize } from './languages.js'
+import { localize } from './languages.js?v=517'
+import { quickActions } from './quick517.js'
 import { fileInfo } from './drive.js'
 import {
   $,
@@ -251,6 +252,7 @@ async function boot() {
   apply()
   await localize()
   await render()
+  if(!S.gate||S.admin)quickActions()
   if(embedded && location.search==='?layout-preview' && S.page==='home'){
     const parent=window.parent
     const preview=(e)=>{
