@@ -243,7 +243,9 @@ export async function manage(root, page, id) {
               channel('backup', c.backup) +
               '</div>' +
               row(
-                num('验证码位数', 'digits', c.digits, 4, 8) +
+                select('邮箱验证码字符','codeStyle',c.codeStyle||'digits',{digits:'纯数字',mixed:'字母 + 数字 · 不区分大小写'})+
+                  field('验证码位数 · 手动填写','digits',c.digits,'number','required step=1 inputmode=numeric')+
+                  '<small>用户和管理员邮箱通用。建议至少 6 位，位数过少容易被猜中。混合模式至少需两位，超长内容受邮件和接口容量限制。</small>' +
                   num('有效分钟', 'minutes', c.minutes, 1, 30) +
                   num('重发间隔（秒）', 'delay', c.delay, 30, 600) +
                   field(

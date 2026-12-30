@@ -1,3 +1,4 @@
+import {queueReview} from './review5.js'
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import { fire, conf } from './events.js'
 import { mirror } from './watch.js'
@@ -6,7 +7,30 @@ import { memberTools } from './account-tools.js'
 import { channel, sendMail, mailValid, templates } from './mail.js'
 import { leaveRooms } from './extensions.js'
 const day = 86400000
+// Keep room in the existing JSON request budget for the other sign-in fields.
+const mailFits = length => Number.isSafeInteger(length) && length > 0 && length + 9000 <= 128000
+export function mailCode(c) {
+  const mixed=c.codeStyle==='mixed'
+  const alphabet=mixed?'23456789ABCDEFGHJKLMNPQRSTUVWXYZ':'0123456789'
+  const size=Number(c.digits)
+  if(!mailFits(size)||(mixed&&size<2))throw Error('请检查邮件验证码配置')
+  const range=256-256%alphabet.length
+  const bytes=new Uint8Array(Math.min(4096,size+8))
+  let code
+  do {
+    code=''
+    while(code.length<size){
+      crypto.getRandomValues(bytes)
+      for(const n of bytes){
+        if(n<range)code+=alphabet[n%alphabet.length]
+        if(code.length===size)break
+      }
+    }
+  }while(mixed&&(!/[A-Z]/.test(code)||!/[0-9]/.test(code)))
+  return code
+}
 const defaults = {
+  codeStyle:'digits',
   register: true,
   byName: true,
   byMail: true,
@@ -204,6 +228,7 @@ export function accountService(x) {
       delay: c.delay,
       minutes: c.minutes,
       digits: c.digits,
+      codeStyle:c.codeStyle,
       key: c.tsKey || env.TS_KEY || '',
       guard: challengeRules(c, env),
     }
@@ -306,13 +331,7 @@ export function accountService(x) {
     const flow=uuid()
     if (allowed) {
       const key = await otpKey(to, purpose, u?.uid)
-      const code = Array.from({ length: c.digits }, () => {
-        let v
-        do {
-          v = crypto.getRandomValues(new Uint8Array(1))[0]
-        } while (v >= 250)
-        return v % 10
-      }).join('')
+      const code = mailCode(c)
       const nonce = uuid()
       await put(key, {
         nonce,
@@ -351,7 +370,8 @@ export function accountService(x) {
   async function consume(to, purpose, code, uid = '', challengeNonce) {
     const key = await otpKey(to, purpose, uid)
     const invalid = '验证码无效、已用完或已过期，请重新申请'
-    check(mailValid(to) && /^\d{4,8}$/.test(code), invalid, 403)
+    code=typeof code==='string'?code.trim().toUpperCase():''
+    check(mailValid(to) && /^[0-9A-Z]+$/.test(code), invalid, 403)
     const r = await one(
       "UPDATE config SET data=json_set(data,'$.tries',json_extract(data,'$.tries')+1),rev=rev+1 WHERE id=? AND json_extract(data,'$.expires')>? AND json_extract(data,'$.tries')<5 RETURNING data,rev",
       key,
@@ -438,6 +458,7 @@ export function accountService(x) {
     } catch {
       check(false, '用户名或邮箱未能登记，请刷新后重试', 409)
     }
+    if(u.status==='pending')queueReview(ctx,env,accountKey(uid),u.nick)
     await track('注册', uid)
     if (to && c.welcome)
       ctx.waitUntil(sendMail(x, c, to, 'welcome').catch(() => {}))
@@ -520,7 +541,10 @@ export function accountService(x) {
       c.sender = clean(d.sender, 48) || 'Eugene Space'
       check(!/[\r\n<>]/.test(c.sender), '请检查发件名称')
       c.minutes = n(d.minutes, 1, 30, 5)
-      c.digits = n(d.digits, 4, 8, 6)
+      c.digits = Number(d.digits ?? c.digits)
+      c.codeStyle = (d.codeStyle ?? c.codeStyle)==='mixed'?'mixed':'digits'
+      check(mailFits(c.digits),'请填写正整数，验证码与登录信息须能通过接口传输')
+      check(c.codeStyle!=='mixed'||c.digits>=2,'字母和数字混合至少需要两个字符')
       c.delay = n(d.delay, 30, 600, 60)
       c.price = Math.min(100, Math.max(0, +d.price || 0))
       c.welcome = !!d.welcome
@@ -705,7 +729,7 @@ export function accountService(x) {
       return json(await get('cloud33:' + u.uid))
     }
     check(post, '请使用 POST', 405)
-    const d = provided || (await parse(req, action === 'sync' ? 1450000 : 9000))
+    const d = provided || (await parse(req, action === 'sync' ? 1450000 : 128000))
     if (action === 'subscription') {
       check(u, '请登录', 401)
       await change(
@@ -912,11 +936,7 @@ export function accountService(x) {
     )
     check(lock, '请在 60 秒后重新发送', 429)
     const nonce = uuid()
-    let code = ''
-    while (code.length < 6) {
-      const n = crypto.getRandomValues(new Uint8Array(1))[0]
-      if (n < 250) code += n % 10
-    }
+    const code = mailCode(c)
     await put(key, {
       nonce,
       proof: await digest(key, nonce, code),
@@ -971,6 +991,7 @@ export function accountService(x) {
       if(binding.sync)syncProfile(u)
       try{await env.DB.batch([insert(await username(name),{uid}),insert(key,{uid}),insert(accountKey(uid),u),stmt("INSERT INTO config(id,data) SELECT CASE WHEN EXISTS(SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>'gBind40:owner' AND json_extract(data,'$.sub')=?) THEN ? ELSE ? END,?",binding.sub,accountKey(uid),'gBind40:'+uid,JSON.stringify(binding))])}
       catch{check(false,'注册信息已变动，请重新登录',409)}
+      if(u.status==='pending')queueReview(ctx,env,accountKey(uid),u.nick)
       await track('注册',uid)
       if(c.welcome)ctx.waitUntil(sendMail(x,c,to,'welcome').catch(()=>{}))
       return createSession(c,u,false)

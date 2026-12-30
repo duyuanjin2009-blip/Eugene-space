@@ -1,3 +1,4 @@
+import {queueReview} from './review5.js'
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 // Per-member data is isolated from the owner's file library and public index.
 export async function memberTools(x, action, u, c, helpers) {
@@ -145,6 +146,7 @@ export async function memberTools(x, action, u, c, helpers) {
         at: now,
       })
     await put('submit33:' + v.id, v)
+    if(v.status==='待审核')queueReview(x.ctx,env,'submit33:'+v.id,v.title+'\n'+v.body)
     return json({ ok: true })
   }
   if (action === 'upload') {

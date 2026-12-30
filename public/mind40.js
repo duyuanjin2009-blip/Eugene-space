@@ -120,9 +120,9 @@ function changes(data, suggestions, target) {
     )
       add(
         '默认主题',
-        data.edition?.dark || data.theme,
+        data.theme || data.edition?.dark,
         val,
-        (c) => (c.edition = { ...c.edition, dark: val }),
+        (c) => {c.theme=val;c.edition={...c.edition,dark:val}},
       )
     else if (
       ['mobile', 'desktop'].includes(s.field) &&

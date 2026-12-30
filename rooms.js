@@ -1,4 +1,5 @@
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
+import {screen} from './review5.js'
 import { fire } from './events.js'
 // Only reachable over the main Worker's private Durable Object binding.
 export class OrbitRoom {
@@ -198,6 +199,11 @@ export class OrbitRoom {
           uid: msg.uid,
           nick: msg.nick,
         })
+      if(msg&&msg.text)this.ctx.waitUntil((async()=>{
+        const result=await screen(this.env,'room:'+msg.id,msg.text)
+        const current=await this.storage.get('report:'+msg.id)
+        if(current&&current.text===msg.text)await this.storage.put('report:'+msg.id,{...current,review:{verdict:result.verdict,reason:result.reason}})
+      })())
       if (msg) fire(this.ctx, this.env, 'report', '消息举报 · '+cleanLabel(msg.id)+' · '+cleanLabel(me.nick))
       return this.send(ws, { info: '已提交给管理员' })
     }

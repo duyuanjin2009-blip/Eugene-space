@@ -31,8 +31,15 @@ export function clocks(container,c){
       const now=Date.now()+(k?S.clockOffset||0:0)
       const txt=label.format(now)
       if(t.textContent!==txt){t.textContent=txt;el.title=title+' '+txt+' '+date.format(now);if(c.date)el.lastChild.textContent=date.format(now)}
+      const local=clock.format(now)
+      if(c.dialTone==='cycle'){
+        const t=local.slice(0,5),a=c.dialLight||'07:00',b=c.dialDark||'19:00'
+        const day=a<b?t>=a&&t<b:t>=a||t<b
+        const tone=day?'day':'dark'
+        if(el.dataset.tone!==tone)el.dataset.tone=tone
+      }else if(!el.dataset.tone)el.dataset.tone=c.dialTone||'inherit'
       if(dial){
-        const [h,m,s]=clock.format(now).split(':').map(Number)
+        const [h,m,s]=local.split(':').map(Number)
         const angles=[h*30+m/2+s/120,m*6+s/10,(s+(c.step5?0:now%1000/1000))*6]
         hands.forEach((v,i)=>v.setAttribute('transform','rotate('+angles[i]+' 50 50)'))
       }

@@ -850,6 +850,7 @@ export async function rooms(root, id) {
                 esc(r.nick) +
                   ' · ' +
                   esc(r.text) +
+                  (r.review?'<p>AI 初审 · '+esc(r.review.verdict)+' · '+esc(r.review.reason)+'</p>':'<small>等待复核</small>')+
                   b('resolve:' + i, '处理完成'),
               ),
             )

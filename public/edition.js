@@ -171,9 +171,12 @@ export function listen(el, fn) {
 export async function settings(update) {
   const { site } = await api('admin/dashboard?section=content'),
     c = merge(site.data)
+  const changed = update.dark && c.theme !== update.dark
+  if(update.dark)c.theme=update.dark
   c.edition = { ...c.edition, ...update }
   const { storeSite } = await import('./portal.js')
   await storeSite(site, c)
+  if(changed){localStorage.removeItem('esTheme');S.apply()}
   toast('设置已保存')
   skin()
 }
@@ -261,7 +264,7 @@ export function skin() {
   const c = cfg(),
     dark =
       localStorage.esTheme === 'black' ||
-      (!localStorage.esTheme && c.dark === 'black')
+      (!localStorage.esTheme && (S.c.theme||c.dark) === 'black')
   document.body.classList.toggle('black40', dark)
   document.body.dataset.chat40 = c.chat || 'original'
   document.body.classList.toggle('still40', localStorage.still40 === 'yes')

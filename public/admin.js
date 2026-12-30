@@ -76,7 +76,7 @@ const nav = {
   games: '游戏',
   cinema: '3D 放映厅',
   files: '文件',
-  messages: '留言',
+  messages: '留言与审核',
   event: '活动',
   vault: '私人工作台',
   assistant: 'AI 设置',
@@ -151,6 +151,7 @@ async function persist(c) {
     rev: dash.site.rev,
     data: c,
   })
+  if (dash.site.data?.theme !== c.theme && c.theme) localStorage.removeItem('esTheme')
   dash.site = { data: c, rev: r.rev }
   S.rev = r.rev
   S.c = merge(c)
@@ -255,6 +256,8 @@ function appearance(c) {
               select('默认主题', 'theme', c.theme, {
                 dark: '深色',
                 day: '浅色',
+                black: '纯黑',
+                cycle: '按时间 · 7–19 时日间',
                 auto: '跟随系统',
               }) +
               field('强调色', 'accent', c.accent, 'color') +
@@ -273,8 +276,15 @@ function appearance(c) {
                 spring: '落樱',
                 autumn: '秋叶',
                 stars: '星光',
-                newyear: '新年',
-              }),
+                newyear: '新年 · 红灯金雨',
+                fireworks:'跨年 · 绽放烟花',
+                moon:'中秋 · 月桂流光',
+                summer:'仲夏 · 萤火',
+                heart:'七夕 · 心愿',
+                lantern:'元宵 · 天灯',
+              })+
+              select('节日效果密度','seasonPower',c.seasonPower||'normal',{light:'轻柔',normal:'适中',rich:'丰富'})+
+              select('点击特效 · 独立开关','tapStyle',c.tapStyle||'off',{off:'关闭',spark:'开启 · 碎星',wave:'开启 · 涟漪',flower:'开启 · 花瓣',heart:'开启 · 爱心'}),
           ),
         ) +
           `<div class="grid">${stub(headline('快捷入口') + order('shortcuts', c.shortcuts)) + stub(headline('常用工具') + order('tools', c.tools)) + stub(headline('首页卡片顺序（B1、B2、杂志）') + order('cards', c.cards))}</div>` +
@@ -720,7 +730,7 @@ function baseName(f) {
   )
 }
 function messages() {
-  return rows(
+  return '<section class="box stack" id="review5">读取初审队列…</section>'+rows(
     dash.board
       .map((r) =>
         stub(
@@ -729,6 +739,7 @@ function messages() {
             `<small>${esc(prettyName(r.section))} · ${date(r.created)} · ${r.shown ? '已公开' : '待审核'}</small>`,
           ) +
             `<p class="copy">${esc(r.body)}</p>` +
+            '<div id="note5-'+esc(r.id)+'"></div>'+
             htmlForm(
               'moderate',
               idField(r.id) +
@@ -902,6 +913,7 @@ export async function admin(k = 'overview') {
       .map(([x, t]) => link('admin/' + x, t, x === page ? 'active' : ''))
       .join('')}</nav><div class="flow vlinks">${["control","friendAdmin","pulse","seo","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
   )
+  if(page==='messages')import('./review5.js').then(m=>m.start($('#review5'))).catch(()=>toast('初审面板暂时不可用，可继续人工审核'))
   $('.container').classList.add('console')
   const navLabels = {
     overview: '站点管理',
@@ -1290,6 +1302,8 @@ export async function adminClick(action, id, el) {
         'shortcuts',
       ])
         c[key] = defaultSettings[key]
+      c.edition = {...c.edition,dark:c.theme}
+      c.tapStyle='off';c.seasonPower='normal'
       break
     case 'import':
       importDialog()
@@ -1513,6 +1527,8 @@ export async function adminSubmit(form, key, d) {
         'accent',
         'glass',
         'holiday',
+        'tapStyle',
+        'seasonPower',
         'background',
       ])
         c[k] = d[k]
@@ -1540,7 +1556,7 @@ export async function adminSubmit(form, key, d) {
         .map((el) => el.name.slice(5))
       delete localStorage.esHomeVersion
       delete localStorage.esHome
-      delete localStorage.esTheme
+      c.edition = {...c.edition,dark:c.theme}
       delete localStorage.esSkin
       break
     case 'profile':

@@ -98,7 +98,7 @@ export function loginOptions(auth) {
           'mailOTP',
           '',
           'text',
-          'required pattern="[0-9]{6}" maxlength=6 inputmode=numeric autocomplete=one-time-code',
+          'required autocomplete=one-time-code autocapitalize=characters spellcheck=false',
         ) +
         '<button type="button" class="soft" id="sendOwner">发送验证码</button><small role="status">验证码仅发送到已验证的管理员邮箱，5 分钟内有效。</small></div>',
     )
@@ -230,7 +230,7 @@ export async function securityCenter() {
             'securityMail',
             '',
             'text',
-            'inputmode=numeric autocomplete=one-time-code maxlength=6',
+            'autocomplete=one-time-code autocapitalize=characters spellcheck=false',
           ) + button('securityCode', '向当前管理员邮箱发送安全操作码')
         : '') +
       field('备用恢复码', 'recovery', '', 'password', 'autocomplete="off"') +
@@ -431,7 +431,7 @@ export async function securityCenter() {
             'bindOTP',
             '',
             'text',
-            'inputmode=numeric maxlength=6 autocomplete=one-time-code',
+            'autocomplete=one-time-code autocapitalize=characters spellcheck=false',
           ) +
           button('finishOwner', '确认绑定并启用')
         for (const k of ['ownerEmail', 'ownerAccount'])

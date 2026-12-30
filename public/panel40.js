@@ -108,7 +108,7 @@ export async function open(container, k, id) {
           '<h2>网站与首屏</h2>' +
             form(
               pair(
-                sel('默认外观', 'dark', c.dark || S.c.theme, themes) +
+                sel('默认外观', 'dark', S.c.theme || c.dark, themes) +
                   sel('聊天室界面', 'chat', c.chat, {
                     original: '经典',
                     wechat: '微信风格',
@@ -127,6 +127,9 @@ export async function open(container, k, id) {
                   f('世界时钟 · 时区','zoneCustom',c.zoneCustom||'Europe/London','text','list="timezones40"')+
                   '<datalist id="timezones40">'+(Intl.supportedValuesOf?.('timeZone')||['Asia/Tokyo','Europe/London','America/New_York']).map(x=>'<option>'+esc(x)+'</option>').join('')+'</datalist>'+
                   f('世界时钟名称','zoneName',c.zoneName)+f('秒针颜色','hand',c.hand||'#fb6347','color')+
+                  sel('时钟明暗','dialTone',c.dialTone||'inherit',{inherit:'跟随原表盘',day:'固定浅色',dark:'固定深色',cycle:'按各时区时间切换'})+
+                  f('转为浅色 · 当地时间','dialLight',c.dialLight||'07:00','time','required')+
+                  f('转为深色 · 当地时间','dialDark',c.dialDark||'19:00','time','required')+
                   sel('表盘设计','dialStyle',c.dialStyle||'regular',{regular:'经典数字',night:'夜光刻度',roman:'机械罗马字',simple:'极简四刻'})+
                   f('表盘直径','diameter',c.diameter||94,'number','min=60 max=144')+
                   check('digital','表盘下显示数字',c.digital!==false)+
@@ -209,6 +212,7 @@ export async function open(container, k, id) {
       fm.addEventListener('input',()=>{clearTimeout(delay);delay=setTimeout(preview,180)})
       window.addEventListener('hashchange',()=>{stop?.();clearTimeout(delay)},{once:true})
       submit(root, async (d) => {
+        if(d.dialTone==='cycle'&&d.dialLight===d.dialDark)throw Error('时钟的明暗切换时间需要不同')
         const {
           chat,
           dark,
@@ -251,6 +255,7 @@ export async function open(container, k, id) {
           clockPhone:d.clockPhone,clockTablet:d.clockTablet,clockPC:d.clockPC,step5:!!d.step5,serverZone:new Intl.DateTimeFormat('zh-CN',{timeZone:d.serverZone||'Asia/Shanghai'}).resolvedOptions().timeZone,
           pet:!!d.pet,until5:Date.parse(d.until5)||0,untilTitle:d.untilTitle,
           roomsPhone:d.roomsPhone,roomsPC:d.roomsPC,messagesPhone:d.messagesPhone,messagesPC:d.messagesPC,allowLook:!!d.allowLook,
+          dialTone:d.dialTone,dialLight:d.dialLight,dialDark:d.dialDark,
           dialStyle:d.dialStyle,zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
           chat,
           dark,
@@ -618,7 +623,7 @@ export async function open(container, k, id) {
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
-        ? '<div class="hero40"><b>RELEASE</b><h2>v5.0.0_Ultra</h2>知识库权限、虚拟桌面、视频库、阅读批注和 Google 授权复核</div>'
+        ? '<div class="hero40"><b>RELEASE</b><h2>v5.1.0_Ultra</h2>知识库权限、虚拟桌面、视频库、阅读批注和 Google 授权复核</div>'
         : '') +
       f('查找记录','historyQuery','','search','placeholder="标题、版本、平台或分类"')+
       sel('筛选', 'filter', '', {

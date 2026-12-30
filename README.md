@@ -1,9 +1,15 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.0.0_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.1.0_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
 
+### v5.1.0_Ultra
+
+- [外观设计](https://duyuanjin2009.site/#admin/appearance)可以分别设置网站明暗、节日效果密度和点击反馈。系统减少动态效果的偏好优先。右下角的河马轻触换表情，拖动换边，双击在本次访问中收起。
+- [时钟设置](https://duyuanjin2009.site/#lab40)支持每个时区独立判断明暗，共用可自定的日间和夜间切换时间。跨午夜也适用。
+- [邮件服务](https://duyuanjin2009.site/#mailadmin)支持手填邮箱验证码位数和字母数字混合。建议至少六位。管理员验证码和用户邮箱验证码共用字符规则。验证器动态码保持原配置。
+- [留言与审核](https://duyuanjin2009.site/#admin/messages)可关闭自动初审或调整每日额度，默认每天最多请求 30 次。启用站主模型后，新提交的留言、评论、投稿、注册昵称、友链理由和被举报的聊天文字会先经过常见联系方式和长标识符遮盖，再交给已配置的模型。遮盖无法识别所有个人信息。模型不会操作账号、发布或删除内容。未配置、失败或超额时仍可人工处理。聊天举报在对应房间处理。
 ### 登录、阅读和桌面
 
 - 从[管理员授权页](https://duyuanjin2009.site/#auth40)配置 Google 登录。保存、授权、换绑、暂停或解绑前，需要复核当前管理员身份。原管理员邮箱继续负责收取安全操作码，Google 邮箱可单独选择。

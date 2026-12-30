@@ -281,6 +281,7 @@ export const defaultSettings = {
 }
 export const merge = (s) => {
   const c = { ...structuredClone(defaultSettings), ...s }
+  if(!s?.theme&&s?.edition?.dark)c.theme=s.edition.dark
   // Retain the effective homepage on sites saved before independent layouts.
   if (s?.skin === 'magazine' && !s.layoutVersion) c.desktop = c.mobile = 'M'
   c.layoutVersion = 2

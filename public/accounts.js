@@ -112,14 +112,11 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false, flow='') {
     if (mail)
       html +=
         field(
-          '邮箱验证码 · ' + o.minutes + ' 分钟有效',
+          '邮箱验证码 · '+o.digits+' 位'+(o.codeStyle==='mixed'?'字母和数字，不分大小写':'数字')+' · ' + o.minutes + ' 分钟有效',
           'otp',
           '',
           'text',
-          'required autocomplete=one-time-code inputmode=numeric minlength=' +
-            o.digits +
-            ' maxlength=' +
-            o.digits,
+          'required autocomplete=one-time-code autocapitalize=characters spellcheck=false inputmode='+(o.codeStyle==='mixed'?'text':'numeric'),
         ) + b('resend', '更换邮箱或重新获取')
     if (signup || ['login', 'recovery'].includes(mode))
       html += field(
@@ -420,7 +417,7 @@ export async function accountPage(root, k, id) {
   const validPrefs = {
     esHomeVersion: ['', 'new', 'original'],
     esHome: ['', 'B1', 'B2', 'B3', 'M'],
-    esTheme: ['day', 'dark', 'auto'],
+    esTheme: ['day', 'dark', 'auto', 'black', 'cycle'],
     esLang: ['auto', 'zh-CN', 'zh-TW', 'en'],
     esPrivate: ['0', '1'],
   }

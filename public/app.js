@@ -1,3 +1,4 @@
+import {effects} from './effects5.js'
 import {brandedTitle} from './paths.js'
 import {clearRail} from './floors.js'
 import {observe} from './observe.js'
@@ -104,7 +105,7 @@ S.setSkin = setSkin
 function apply() {
   const c = S.c
   skin()
-  const theme = localStorage.esTheme || c.edition?.dark || c.theme
+  const theme = localStorage.esTheme || c.theme || c.edition?.dark
   const h=new Date().getHours()
   const isDay = (theme==='cycle'&&h>=7&&h<19)||theme === 'day' || (theme === 'auto' && !night.matches)
   document.body.classList.toggle('day', isDay)
@@ -118,42 +119,7 @@ function apply() {
     '--mountain',
     `url("${safe(c.background) || '/media/alpine.webp'}")`,
   )
-  $('#holiday')?.remove()
-  const today = new Date(),
-    m = today.getMonth() + 1,
-    d = today.getDate()
-  const kind =
-    c.holiday === 'auto'
-      ? m === 12 && [24, 25].includes(d)
-        ? 'winter'
-        : m===4&&d<=7?'spring':m===10&&d<=7?'autumn':m === 1 && d === 1
-          ? 'newyear'
-          : 'off'
-      : c.holiday
-  if (
-    c.motion && localStorage.still40!=='yes' &&
-    kind !== 'off' &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    const symbols = {
-      winter: '❄',
-      stars: '✦',
-      spring: '🌸',
-      autumn: '🍂',
-      newyear:'✧',
-    }
-    const snow = document.createElement('div')
-    snow.id = 'holiday'
-    snow.dataset.season=kind
-    snow.className = 'snowfall'
-    snow.ariaHidden = 'true'
-    snow.innerHTML = Array.from(
-      { length: innerWidth<680?22:44 },
-      () =>
-        `<i style="left:${Math.random() * 100}%;font-size:${Math.random() * 11 + 5}px;opacity:${Math.random() * 0.45 + 0.18};animation-delay:-${Math.random() * 18}s;animation-duration:${Math.random() * 16 + 10}s;${kind === 'newyear' ? 'color:#ffb249' : ''}">${symbols[kind] || ''}</i>`,
-    ).join('')
-    document.body.append(snow)
-  }
+  effects(c)
 }
 S.apply = apply
 function error(e) {
@@ -635,7 +601,7 @@ night.addEventListener('change', () => {
   if (S.page === 'home') home(chosen())
 })
 function reminder() {
-  if(S.c&&(localStorage.esTheme||S.c.edition?.dark||S.c.theme)==='cycle'){
+  if(S.c&&(localStorage.esTheme||S.c.theme||S.c.edition?.dark)==='cycle'){
     const h=new Date().getHours()
     if(document.body.classList.contains('day')!==(h>=7&&h<19)){
       apply()

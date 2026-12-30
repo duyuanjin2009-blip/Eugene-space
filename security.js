@@ -164,7 +164,7 @@ export async function identity({
       ),
     })
   }
-  const d = await parse(req, 64000),
+  const d = await parse(req, 128000),
     op = d.op || 'login',
     kind = d.kind || 'password'
   const adminOp = path === 'admin/security'

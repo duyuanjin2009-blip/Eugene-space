@@ -1,3 +1,4 @@
+import {queueReview} from './review5.js'
 import { inspect, imageData, web } from './web-read.js'
 import { fire, signal, read, q, conf } from './events.js'
 const img = '/api/friend/image/'
@@ -116,6 +117,7 @@ export async function friends({
       JSON.stringify({ ...info, url, contact, reason, at: now }),
     )
     check(r.meta.changes, '该网址已提交，请等待审核')
+    queueReview(ctx,env,id,reason)
     fire(ctx, env, 'friendApply', new URL(url).hostname)
     return json({ ok: true, name: info.name })
   }

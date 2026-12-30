@@ -122,7 +122,7 @@ export function pacePanel(frame, item) {
     if (!standalone) return
     dock.classList.toggle(
       'day',
-      theme === 'day' || (theme === 'auto' && systemLight.matches),
+      theme === 'day' || (theme==='cycle'&&document.body.classList.contains('day')) || (theme === 'auto' && systemLight.matches),
     )
   }
   sync()

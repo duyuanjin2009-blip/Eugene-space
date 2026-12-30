@@ -7,7 +7,7 @@ const fields=[
  ['lab40','serverZone','时钟 · 服务器时间'],['lab40','zoneCustom','时钟 · 自定义时区'],
  ['lab40','hand','时钟 · 秒针颜色'],['lab40','clockPhone','时钟 · 手机独立设置'],
  ['lab40','mobileOS','桌面小组件 · 时钟与布局'],['lab40','chat','聊天中心 · QQ / 微信外观'],
- ['lab40','pet','浮屏小宠物'],['lab40','title','活动入口'],['lab40','menu','三条杠菜单'],
+ ['admin/appearance','tapStyle','点击特效 · 涟漪 碎星 爱心'],['lab40','dialTone','时钟 · 按时间切换深色浅色'],['mailadmin','codeStyle','验证码 · 字符 位数'],['admin/messages','reviewMode','AI 审核'],['lab40','pet','浮屏小宠物'],['lab40','title','活动入口'],['lab40','menu','三条杠菜单'],
  ['auth40','client','第三方授权 · Google 谷歌登录'],['auth40','enabled','Google 授权开关'],
  ['draw40','preset5','预设字体 · 运行时间同款'],['draw40','font','上传字体'],
  ['admin/appearance','startAt37','时钟 · 建站日期与运行时间格式'],['admin/appearance','holiday','节日效果'],
@@ -142,21 +142,47 @@ async function poster(x){
  saveButton.onclick=()=>canvas.toBlob(b=>blobDownload(b,x.title+'.png'))
 }
 function pet(){
- const el=document.createElement('button')
- el.className='pet5';el.setAttribute('aria-label','小河马，点按互动，双击收起，拖动换边')
- el.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#434663" stroke-width="3.5" fill="#b8b6e9"><circle cx="23" cy="23" r="10"/><circle cx="77" cy="23" r="10"/><rect x="15" y="19" rx="30" width="70" height="66"/><rect x="10" y="47" width="80" height="42" rx="22" fill="#dedaf9"/><path d="M32 83v9h9v-7m18 0v7h9v-9" fill="white"/></g><g fill="#343652"><circle cx="34" cy="40" r="4"/><circle cx="66" cy="40" r="4"/><ellipse cx="31" cy="63" rx="4" ry="6"/><ellipse cx="69" cy="63" rx="4" ry="6"/></g><path d="M43 71q7 8 14 0" fill="none" stroke="#554973" stroke-width="3"/><g fill="#ff9bab"><ellipse cx="19" cy="47" rx="7" ry="4"/><ellipse cx="81" cy="47" rx="7" ry="4"/></g><text y="26" x="40" font-size="24">'+({winter:'❄',spring:'🌸',newyear:'🎀',autumn:'🍂'}[$('#holiday')?.dataset.season]||'')+'</text></svg>'
- document.body.append(el)
- const dock=(left,top)=>{el.classList.toggle('left5',left);el.style.top=Math.max(72,Math.min(innerHeight-146,top))+'px'}
- const pos=local('petPos5',{})
- dock(!!pos.left,pos.top||innerHeight*.6)
- let timer,drag
- const wake=()=>{clearTimeout(timer);el.classList.remove('sleep5');timer=setTimeout(()=>el.classList.add('sleep5'),3800)}
- wake();el.onpointerenter=el.onfocus=wake
- el.onpointerdown=e=>{wake();el.setPointerCapture(e.pointerId);drag=e.clientY}
- el.onpointermove=e=>{if(drag!=null&&Math.abs(e.clientY-drag)>4)dock(e.clientX<innerWidth/2,e.clientY-33)}
- el.onpointerup=e=>{if(Math.abs(e.clientY-drag)>4)save('petPos5',{left:e.clientX<innerWidth/2,top:e.clientY-33});drag=null;wake()}
- el.onpointercancel=()=>drag=null
- el.onclick=()=>{wake();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.still40!=='yes')el.querySelector('svg').animate([{transform:'rotate(-10deg)'},{transform:'translateY(-24px) rotate(14deg)'},{transform:'none'}],{duration:520})}
+ const el=document.createElement('button'),img=new Image()
+ el.type='button';el.className='pet5'
+ el.setAttribute('aria-label','小河马，轻触互动，双击收起，拖动换边')
+ const path='/pet/'+({winter:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
+ img.alt='';img.src=path+'0.webp';img.draggable=false
+ el.append(img);document.body.append(el)
+ const dock=(left,y)=>{
+   el.classList.toggle('left5',!!left)
+   if(Number.isFinite(y))el.style.insetBlockStart='clamp(56px,'+Math.round(y)+'px,calc(100dvh - 112px - var(--hippo)))'
+   if(Number.isFinite(y))el.style.bottom='auto'
+ }
+ const pos=local('hippoDock5',{})
+ dock(pos.left,pos.y)
+ let timer,drag,moved,reset
+ const wake=()=>{
+   clearTimeout(timer);el.classList.remove('sleep5')
+   timer=setTimeout(()=>{if(!drag&&!el.matches(':focus-visible'))el.classList.add('sleep5')},5200)
+ }
+ wake();el.onpointerenter=el.onfocus=el.onblur=wake
+ el.onpointerdown=e=>{
+   if(!e.isPrimary)return
+   wake();el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];moved=false
+ }
+ el.onpointermove=e=>{
+   if(!drag||!e.isPrimary)return
+   if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>6)moved=true
+   if(moved)dock(e.clientX<innerWidth/2,e.clientY-el.offsetHeight/2)
+ }
+ el.onpointerup=e=>{
+   if(moved&&drag)save('hippoDock5',{left:e.clientX<innerWidth/2,y:e.clientY-el.offsetHeight/2})
+   drag=null;wake()
+ }
+ el.onpointercancel=()=>{drag=null;wake()}
+ el.onclick=e=>{
+   if(moved&&e.detail)return
+   wake();clearTimeout(reset);img.src=path+'1.webp'
+   reset=setTimeout(()=>img.src=path+'0.webp',1350)
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.still40!=='yes'){
+     img.animate([{transform:'scale(1.06,.94)'},{transform:'translateY(-18%) rotate(-9deg)'},{transform:'rotate(6deg)'},{transform:'none'}],{duration:540})
+   }
+ }
  el.ondblclick=()=>{el.remove();sessionStorage.hidePet5='1'}
 }
 export function refresh(k,id){

@@ -1,3 +1,5 @@
+import {queueReview,reviewAdmin} from './review5.js'
+import {ask} from './provider5.js'
 import {albumAuth} from './next40.js'
 // Retain the existing Durable Object class for Cloudflare deployment compatibility.
 export { OrbitRoom } from "./rooms.js"
@@ -191,29 +193,6 @@ async function provider(env, p, prev) {
     price: clamp(p.price, 0, 1e6, 0),
     output: clamp(p.output, 0, 1e6, 0),
   }
-}
-async function ask(env, p, body) {
-  const key = await protect(env, p.key, true)
-  const r = await fetch(p.base + (body ? '/chat/completions' : '/models'), {
-    method: body ? 'POST' : 'GET',
-    redirect: 'error',
-    headers: {
-      Authorization: 'Bearer ' + key,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify({ ...body, model: p.model }) : undefined,
-    signal: AbortSignal.timeout(90000),
-  })
-  if (r.ok && r.headers.get('content-type')?.includes('text/html')) {
-    await r.body?.cancel().catch(()=>{})
-    throw Error('upstream-html')
-  }
-  if (!r.ok) {
-    const retry = Number(r.headers.get('retry-after'))
-    await r.body?.cancel().catch(()=>{})
-    throw Object.assign(Error(String(r.status)), { retry: retry > 0 && retry < 86400 ? Math.ceil(retry) : 0 })
-  }
-  return r
 }
 function modelProblem(e) {
   if(e?.message==='upstream-html')return ['html','模型接口返回了网页，请站主检查 API 地址或网关']
@@ -917,6 +896,7 @@ async function route(req, env, ctx) {
       clean(d.body, 500),
       now,
     )
+    queueReview(ctx,env,'board:'+commentId,clean(d.body,500))
     fire(ctx,env,d.section==='guest'?'guest':'comment','栏目　'+cleanLabel(d.section)+' · 待审核 · 记录 '+commentId.slice(0,8))
     if(user)await run('INSERT INTO config(id,data) VALUES(?,?)','comment33:'+commentId,JSON.stringify({uid:user.uid}))
     return json({ ok: true })
@@ -1448,6 +1428,7 @@ async function route(req, env, ctx) {
   }
   check(path.startsWith('admin/') && (await isAdmin()), '请登录管理员账号', 401)
   const action = path.slice(6)
+  if(action==='review5')return reviewAdmin({env,all,check,json,parse,req,post})
 
   if (action === 'system' && !post)
     return json(
@@ -2470,6 +2451,7 @@ export default {
     ctx.waitUntil(pump40(env))
     ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
     if(event.cron==="*/5 * * * *") return pump(env,protect)
+    ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE id GLOB 'screen5:*' AND json_extract(data,'$.at')<?").bind(Date.now()-30*86400000).run())
     ctx.waitUntil(checkFriends(env))
     ctx.waitUntil(maintenance(env,protect))
     ctx.waitUntil(notifySearch(env,protect))
