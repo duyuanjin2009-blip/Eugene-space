@@ -163,7 +163,7 @@ export function personal(root) {
         .join('') || '<p>暂无记录</p>') +
       '</section>'
     root.innerHTML =
-      '<div class="spread box"><strong>'+esc(S.member?.nick||'游客')+'</strong>'+link('account',S.member?'账号与安全':'登录 / 注册','primary')+'</div><div class="flow">' +
+      '<div class="spread box"><strong>'+esc(S.admin?'管理员':S.member?.nick||'游客')+'</strong>'+(S.admin?link('admin','进入管理后台','primary'):link('account',S.member?'账号与安全':'登录 / 注册','primary'))+'</div><div class="flow">' +
       ['gallery','preferences', 'messages', 'rooms', 'notice', 'updates', 'kits']
         .filter(on)
         .map((k) => link(k, names[k], 'soft'))

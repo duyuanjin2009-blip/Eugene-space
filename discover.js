@@ -12,6 +12,11 @@ const plain = (t) =>
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+function modified(time){
+  const t = typeof time==='string' && /^\d+$/.test(time) ? Number(time) : time
+  const ms = new Date(t).getTime()
+  return ms > 946684800000 && ms<=Date.now()?new Date(ms).toISOString():undefined
+}
 export function pages(site, c) {
   const out = [],
     shown = (k) => !site.hidden?.includes(k)
@@ -19,14 +24,16 @@ export function pages(site, c) {
     const path = cleanPath(k, item)
     if (!path) return
     const a = c.pages?.[path] || {}
+    const kind = item.type==='games'?'在线游戏':item.type==='blog'?'博客文章':''
     const name = brandedTitle(plain(a.title || title).slice(0, 104)),
-      summary = plain(a.desc || desc || body || title).slice(0, 240)
+      summary = plain(a.desc || (kind ? [title,kind,desc||plain(body).slice(0,150),item.version].filter(Boolean).join(' · ') : desc || body || title)).slice(0, 240)
     out.push({
       path,
       k,
       title: name,
       desc: summary.includes('杜源锦')?summary:'杜源锦 · '+summary,
-      body: plain(body).slice(0, 16000),
+      body: plain(body).slice(0, 64000),
+      kind, modified:modified(item.updated),
       alt: a.alt || name,
       cover: item.cover || '',
       updated: item.updated || 0,
@@ -126,13 +133,13 @@ export async function discover(req, env, ctx) {
     return txt(
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
         map
-          .map((p) => '<url><loc>' + esc(origin + p.path) + '</loc></url>')
+          .map((p) => '<url><loc>' + esc(origin + p.path) + '</loc>'+(p.modified?'<lastmod>'+p.modified+'</lastmod>':'')+'</url>')
           .join('') +
         '</urlset>',
       'application/xml',
     )
   if (path === '/robots.txt') {
-    const base = 'Disallow: /api/\nDisallow: /admin\nDisallow: /vault\n'
+    const base = 'Disallow: /api/\nAllow: /api/site?lite$\nAllow: /api/site?visit=1&lite$\nDisallow: /admin\nDisallow: /vault\n'
     return txt(
       'User-agent: *\n' +
         base +
@@ -232,7 +239,7 @@ export async function discover(req, env, ctx) {
     'baidu-site-verification': c.baidu,
     author: '杜源锦',
     'og:site_name': '杜源锦 · Eugene Space',
-    'og:type': p.k.startsWith('item/') ? 'article' : 'website',
+    'og:type': dest.startsWith('/blog/') ? 'article' : 'website',
     'og:title': title,
     'og:description': desc,
     'og:url': link,
@@ -273,6 +280,9 @@ export async function discover(req, env, ctx) {
         name: dest==='/'?'杜源锦 · Eugene Space':p.title,
         alternateName: dest==='/'?['Eugene Space','Eugene Du','杜源锦']:undefined,
         headline: p.title,
+        dateModified:p.modified,
+        articleBody:dest.startsWith('/blog/')?p.body:undefined,
+        gamePlatform:dest.startsWith('/games/')?'Web browser':undefined,
         description: p.desc,
         url: link,
         image: cover,
@@ -318,11 +328,12 @@ export async function discover(req, env, ctx) {
       v !== p &&
       (dest === '/' ||
         v.path.startsWith(dest + '/') ||
+        (p.kind && p.kind===v.kind) ||
         v.path.split('/').length === 2 ||
         a.related?.includes(v.path)),
   )
   const html =
-    '<main><h1>' +
+    '<main class="static516"><h1>' +
     esc(p.title) +
     '</h1><p>' +
     esc(p.desc) +
@@ -332,7 +343,7 @@ export async function discover(req, env, ctx) {
       : '') +
     '<article>' +
     credit(p,esc)+esc(p.body) +
-    '</article><nav>' +
+    '</article>'+(p.kind?'<p><a href="/'+dest.split('/')[1]+'">'+(p.kind==='在线游戏'?'返回游戏厅':'更多博客文章')+'</a></p>':'')+'<nav>' +
     links
       .map(
         (v) => '<p><a href="' + esc(v.path) + '">' + esc(v.title) + '</a></p>',
@@ -352,7 +363,7 @@ export async function discover(req, env, ctx) {
       .replace('<title>杜源锦 · Eugene Space</title>', () => head)
       .replace(
         '<div id="app"></div>',
-        () => '<div id="app">' + html + '</div>',
+        () => '<noscript><style>#launch{display:none!important}html,body{overflow:auto!important}</style></noscript><div id="app">' + html + '</div>',
       ),
     'text/html',
     200,

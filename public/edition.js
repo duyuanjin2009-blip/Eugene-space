@@ -450,7 +450,7 @@ export function shell(k) {
     modal(
       'Eugene Du.',
       '<div class="stack">' +
-        go('account', S.member?.nick || '账号与登录') +
+        (S.admin?'<button class="soft" type="button" data-act="adminMenu">管理员 · 已登录</button>':go('account', S.member?.nick || '账号与登录')) +
         '<div class="flow">' +
         go('home') +
         go('about') +

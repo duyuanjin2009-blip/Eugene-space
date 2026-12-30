@@ -23,10 +23,17 @@ async function request(url, opts = {}) {
     redirect: 'manual',
     signal: AbortSignal.timeout(12000),
   })
-  if (!r.ok) throw Error('HTTP ' + r.status)
-  return r.status === 204
-    ? {}
-    : await r.json().catch(() => ({ status: r.status }))
+  const raw=await r.text()
+  let data
+  try{if(raw.trim())data=JSON.parse(raw)}catch{}
+  if(!r.ok || data?.error || data?.ErrorCode || data?.Message || (raw.trim() && data===undefined)){
+    const why={400:'请求参数或站点标识不匹配',401:'授权已过期，请重新连接',403:'请检查站点权限或平台配额',404:'平台未找到该资源',429:'平台限流，请稍后重试'}
+    const error=new Error('HTTP '+r.status+' · '+(why[r.status]||(r.ok?'平台未确认请求，请检查接口响应':'平台请求失败')))
+    error.retry=Number(r.headers.get('retry-after'))||0
+    throw error
+  }
+  if(!data && (!opts.method||opts.method==='GET'))throw Error('empty')
+  return data || {status:r.status}
 }
 async function access(env, c, protect) {
   const secret = (k) => protect(env, c[k], true)
@@ -49,6 +56,8 @@ async function access(env, c, protect) {
 async function googleAPI(env, c, protect) {
   const auth = await bearer(env, c, 'google', protect)
   if (auth) c.property = (await read(env, 'webmaster:google')).site
+  if(c.property===origin)c.property=origin+'/'
+  if(![origin+'/', 'sc-domain:'+new URL(origin).hostname].includes(c.property||origin+'/'))throw Error('property')
   const token = auth || (await access(env, c, protect))
   return (url, data, method = 'POST') =>
     request(url, {
@@ -65,38 +74,48 @@ const status = async (fn) => {
     return await fn()
   } catch (e) {
     return {
-      error: /^HTTP \d+$/.test(e.message) ? e.message : '连接失败或授权无效',
+      error: /^HTTP \d+ · /.test(e.message) ? e.message :
+        ({expired:'授权失效，请重新连接',empty:'平台未返回数据',property:'请核对 Google 资源标识',TimeoutError:'连接超时'})[e.name==='TimeoutError'?e.name:e.message] || '连接失败或授权无效',
+      retry:e.retry||0,
     }
   }
 }
-export async function notifySearch(env, protect, force = false, only = '') {
+function providersFor(c,oauth){
+  return {indexNow:!!c.key,bing:!!(c.bingKey||oauth.bing.connected),google:!!(c.token||(c.refresh&&c.clientId&&c.clientSecret)||oauth.google.connected),baidu:!!c.baiduToken}
+}
+async function bingCredentials(env,c,oauth,protect){
+  const token=oauth.bing.connected?await bearer(env,c,'bing',protect):null
+  if(!token&&!c.bingKey)throw Error('expired')
+  return {siteUrl:token?oauth.bing.site:origin+'/',headers:token?{Authorization:'Bearer '+token}:{},
+    query:token?'':'apikey='+encodeURIComponent(await protect(env,c.bingKey,true))}
+}
+const sitemap=origin+'/sitemap.xml'
+const sitemapAPI=c=>google+prop(c)+'/sitemaps/'+encodeURIComponent(sitemap)
+export async function notifySearch(env, protect, force = false, only = '', channel = '') {
   const c = await read(env, 'seo35'),
     site = await read(env, 'site'),
     old = await read(env, 'seo35:last')
-  const current = Object.fromEntries(
-    pages(site, c)
-      .filter((p) => p.index)
-      .map((p) => [
-        p.path,
-        JSON.stringify([p.updated, p.title, p.desc, p.settings, p.body])
-          .split('')
-          .reduce((n, v) => (Math.imul(31, n) + v.charCodeAt(0)) | 0, 0),
-      ]),
-  )
-  const oauth = await connections(env,c)
-  const enabled={indexNow:!!c.key,bing:oauth.bing.connected,google:!!(c.token||c.refresh||oauth.google.connected),baidu:!!c.baiduToken}
-  const prior=old.accepted||{}, accepted={}, delta={}
+  const list=pages(site,c).filter(p=>p.index)
+  const current=Object.fromEntries(list.map(p=>[p.path,JSON.stringify([p.updated,p.title,p.desc,p.settings,p.body])
+    .split('').reduce((n,v)=>(Math.imul(31,n)+v.charCodeAt(0))|0,0)]))
+  const mapped=Object.fromEntries(list.filter(p=>p.map).map(p=>[p.path,current[p.path]]))
+  const oauth=await connections(env,c),enabled=providersFor(c,oauth)
+  const accepted={...old.accepted},delta={},retryAt={...old.retryAt},skipped={},at=Date.now()
   const providers=Object.keys(enabled)
   for(const k of providers){
-    if(!enabled[k])continue
-    const previous=prior[k]||(!old.accepted&&old[k]&&!old[k]?.error?old.hashes:null)||{}
+    if(!enabled[k]||(channel&&channel!==k))continue
+    const feed=k==='google'||k==='bing',target=feed?mapped:current
+    const previous=accepted[k]||(!old.accepted&&old[k]&&!old[k]?.error?old.hashes:null)||{}
     accepted[k]={...previous}
-    delta[k]=[...new Set([...Object.keys(current),...Object.keys(previous)])].filter(path=>
-      (!only||path===only)&&(force||current[path]!==previous[path])&&(k!=='baidu'||Object.hasOwn(current,path)))
+    if(feed&&only&&!Object.hasOwn(mapped,only)){skipped[k]='该页未加入地图';continue}
+    if(retryAt[k]>at){skipped[k]='冷却中';continue}
+    delta[k]=[...new Set([...Object.keys(target),...Object.keys(previous)])].filter(path=>
+      (!only||path===only)&&(force||target[path]!==previous[path])&&(k!=='baidu'||Object.hasOwn(target,path)))
   }
   const changed=[...new Set(Object.values(delta).flat())]
-  if(!changed.length)return old
-  const report={at:Date.now(),n:changed.length,accepted,log:old.log||[]}
+  if(!changed.length)return {...old,n:0,skipped,attempted:[]}
+  const report={at,n:changed.length,accepted,log:old.log||[],retryAt}
+  for(const k of providers)if(old[k])report[k]=old[k]
   if(delta.indexNow?.length)
     report.indexNow = await status(async () => {
       const r = await request('https://api.indexnow.org/indexnow', {
@@ -109,35 +128,21 @@ export async function notifySearch(env, protect, force = false, only = '') {
           urlList: delta.indexNow.map(path=>origin+path),
         }),
       })
-      return r.status || '已受理'
+      return r.status===202?'HTTP 202 · 等待验证':'HTTP '+(r.status||200)+' · 已受理'
     })
   if (delta.bing?.length)
     report.bing = await status(async () => {
-      const token = await bearer(env, c, 'bing', protect)
-      await request(bingAPI + 'SubmitFeed', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + token,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          siteUrl: oauth.bing.site,
-          feedUrl: origin + '/sitemap.xml',
-        }),
+      const auth=await bingCredentials(env,c,oauth,protect)
+      await request(bingAPI+'SubmitFeed'+(auth.query?'?'+auth.query:''),{
+        method:'POST',headers:{...auth.headers,'Content-Type':'application/json'},
+        body:JSON.stringify({siteUrl:auth.siteUrl,feedUrl:sitemap}),
       })
       return '已提交站点地图'
     })
-  if (delta.google?.length)
-    report.google = await status(async () => {
-      const g = await googleAPI(env, c, protect)
-      await g(
-        google +
-          prop(c) +
-          '/sitemaps/' +
-          encodeURIComponent(origin + '/sitemap.xml'),
-        null,
-        'PUT',
-      )
+  if(delta.google?.length)
+    report.google=await status(async()=>{
+      const g=await googleAPI(env,c,protect)
+      await g(sitemapAPI(c),null,'PUT')
       return '已提交站点地图'
     })
   const active = delta.baidu || []
@@ -157,19 +162,30 @@ export async function notifySearch(env, protect, force = false, only = '') {
       return v.success === active.length ? '受理 ' + v.success : {error:'受理 '+(v.success||0)+' / '+active.length+'，请检查网址与配额'}
     })
   for(const k of providers){
-    if(!report[k])continue
+    if(!delta[k]?.length)continue
+    const feed=k==='google'||k==='bing'
     if(!report[k].error){
-      for(const path of delta[k]){
+      delete retryAt[k]
+      if(feed)accepted[k]={...mapped}
+      else for(const path of delta[k]){
         if(Object.hasOwn(current,path))accepted[k][path]=current[path]
         else delete accepted[k][path]
       }
     }
-    report.log.unshift({at:report.at,k,n:delta[k].length,path:only,result:report[k].error||String(report[k]),failed:!!report[k].error})
+    if(report[k].error?.includes('429')||report[k].retry>0)
+      retryAt[k]=at+1000*Math.max(3600,report[k].retry||0)
+    report.log.unshift({at:report.at,k,n:feed?Object.keys(mapped).length:delta[k].length,path:feed?'/sitemap.xml':only,result:report[k].error||String(report[k]),failed:!!report[k].error})
+  }
+  report.receipts={...old.receipts}
+  for(const k of providers){
+    const rec=report.log.find(r=>r.k===k)
+    if(rec)report.receipts[k]=rec
   }
   report.log=report.log.slice(0,64)
   await put(env, 'seo35:last', report)
-  await signal(env,'seo','站点提交 · '+['indexNow','google','bing','baidu'].filter(k=>report[k]).map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
-  return report
+  const attempted=providers.filter(k=>delta[k]?.length)
+  await signal(env,'seo','站点提交 · '+attempted.map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
+  return {...report,attempted,skipped}
 }
 function audit(list) {
   const seen = new Set(),
@@ -254,7 +270,7 @@ export async function maintenance(env, protect) {
     list = pages(site, c)
   await dbClean(env)
   const oauth = await connections(env, c)
-  if (oauth.google.connected || oauth.bing.connected) {
+  if (oauth.google.connected || oauth.bing.connected || c.bingKey || c.token || c.refresh) {
     const results = await traffic(env, c, protect, 30)
     await put(env, 'seo35:sync', { at: Date.now(), results })
   }
@@ -350,21 +366,33 @@ export async function searchAdmin({
     })
   }
   const d = await parse(req, 32000)
+  if(d.op==='mapStatus'){
+    const result=await status(async()=>{
+      const g=await googleAPI(env,c,protect)
+      const v=await g(sitemapAPI(c),null,'GET')
+      if(!v.path)throw Error('empty')
+      return {pending:!!v.isPending,downloaded:v.lastDownloaded,submitted:v.lastSubmitted,
+        errors:Number(v.errors||0),warnings:Number(v.warnings||0),urls:(v.contents||[]).reduce((n,i)=>n+Number(i.submitted||0),0)}
+    })
+    return json(result)
+  }
   if(d.op==='submit'){
     if(d.path)check(list.some(p=>p.index&&p.path===d.path),'请先允许此页面被收录')
     const oauth = await connections(env,c)
-    check(c.key||c.token||c.refresh||c.baiduToken||oauth.bing.connected||oauth.google.connected,'请先配置至少一个提交平台')
-    const report=await notifySearch(env,protect,true,d.path||'')
-    return json({at:report.at,n:report.n})
+    const enabled=providersFor(c,oauth)
+    check(d.channel?Object.hasOwn(enabled,d.channel)&&enabled[d.channel]:Object.values(enabled).some(Boolean),'请先配置对应提交平台')
+    const report=await notifySearch(env,protect,true,d.path||'',d.channel||'')
+    return json({at:report.at,n:report.n,skipped:report.skipped,failed:report.attempted.filter(k=>report[k]?.error)})
   }
   if (d.op === 'links') return json(await links(env, site, list))
   if (d.op === 'inspect') {
     const g = await googleAPI(env, c, protect).catch(() => null)
     check(g, '请先授权 Google Search Console')
     const result = await read(env, 'seo35:index')
+    if(d.path)check(list.some(p=>p.index&&p.path===d.path),'请选择允许收录的页面')
     const subset = list
-      .filter((p) => p.index)
-      .sort((a, b) => (result[a.path]?.at || 0) - (result[b.path]?.at || 0))
+      .filter((p) => p.index && (!d.path||p.path===d.path))
+      .sort((a, b) => (result[a.path]?.at || 0) - (result[b.path]?.at || 0) || Number(!!b.kind)-Number(!!a.kind))
       .slice(0, 10)
     for (const p of subset) {
       const v = await status(() =>
@@ -376,12 +404,16 @@ export async function searchAdmin({
       )
       const info = v.inspectionResult?.indexStatusResult
       if(!info&&v.error)fire(ctx,env,'authFail','请检查站长授权与资源标识')
-      if (!info) return json({ error: v.error || '检查失败' }, 400)
+      if (!info) {
+        await put(env,'seo35:index',result)
+        return json({ error: v.error || '检查失败' }, 400)
+      }
       if(result[p.path]?.verdict!==info.verdict)fire(ctx,env,'index',p.path+' · '+info.verdict)
       result[p.path] = {
         at: Date.now(),
         verdict: info.verdict,
-        reason: info.coverageState,
+        reason: info.coverageState, crawl:info.lastCrawlTime, fetch:info.pageFetchState,
+        canonical:info.googleCanonical,robots:info.robotsTxtState, maps:(info.sitemap||[]).includes(sitemap),
       }
     }
     await put(env, 'seo35:index', result)
@@ -447,7 +479,7 @@ export async function searchAdmin({
         JSON.stringify(c),
       )
   check(write.meta.changes, '配置冲突，请刷新', 409)
-  ctx.waitUntil(notifySearch(env, protect, d.op === 'settings'))
+  ctx.waitUntil(notifySearch(env, protect))
   return json({ ok: true })
 }
 
@@ -470,21 +502,12 @@ async function traffic(env, c, protect, n) {
     })
   if (c.bingKey || oauth.bing.connected)
     result.bing = await status(async () => {
-      const token = oauth.bing.connected
-        ? await bearer(env, c, 'bing', protect)
-        : null
-      const key = token ? '' : await protect(env, c.bingKey, true)
-      const query = async (op) =>
-        (
-          await request(
-            bingAPI +
-              op +
-              '?siteUrl=' +
-              encodeURIComponent(token ? oauth.bing.site : origin + '/') +
-              (token ? '' : '&apikey=' + encodeURIComponent(key)),
-            token ? { headers: { Authorization: 'Bearer ' + token } } : {},
-          )
-        ).d || []
+      const auth=await bingCredentials(env,c,oauth,protect)
+      const query=async op=>{
+        const response=await request(bingAPI+op+'?siteUrl='+encodeURIComponent(auth.siteUrl)+(auth.query?'&'+auth.query:''),{headers:auth.headers})
+        if(!Array.isArray(response.d))throw Error('empty')
+        return response.d
+      }
       return {
         days: await query('GetRankAndTrafficStats'),
         terms: (await query('GetQueryStats')).slice(0, 50),

@@ -257,6 +257,10 @@ export async function accountPage(root, k, id) {
     return
   }
   const { user: u, options: o, sessions } = await call('me')
+  if(!u&&S.admin&&!id){
+    root.innerHTML=box('<h2>管理员已登录</h2><p>当前使用管理员身份，可直接进入管理后台。</p>'+row(link('admin','进入管理后台','primary')+link('account/login','另行登录普通用户','soft')+'<button type="button" class="danger" data-act="adminSignOut">退出管理员登录</button>'))
+    return
+  }
   if (!u)
     return auth(
       root,

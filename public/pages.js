@@ -1,4 +1,5 @@
-import {launchGame} from './game-save.js?v=515'
+import {eventForm,eventFields} from './event-fields.js'
+import {launchGame} from './game-save.js?v=516'
 import {stations as allStations, staff as staffRoutes,hints40} from './edition.js'
 import {kitTools} from './tool-list.js'
 import { drive, receive } from './drive.js'
@@ -758,7 +759,7 @@ export async function showPage(k, id) {
                           '',
                           'text',
                           'maxlength=20 required',
-                        ) + challenge,
+                        ) + eventForm(e,field) + challenge,
                         '报名参加',
                       )
                     : '报名已截止，等待开奖',
@@ -834,7 +835,7 @@ export function packageUrl(item, token = '') {
       .join('/')
   )
 }
-import {pacePanel} from './pace.js'
+import {pacePanel} from './pace.js?v=516'
 export function monitorGame(
   frame,
   item,
@@ -919,6 +920,7 @@ export async function userSubmit(form, name, d) {
         body: d.body,
         section: d.section,
         id: S.c.event.id,
+        details:name==='event'?Object.fromEntries(eventFields.map(([k])=>[k,d['enroll_'+k]])):undefined,
         token,
         value: S.score,
       })

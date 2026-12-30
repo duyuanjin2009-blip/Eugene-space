@@ -27,6 +27,7 @@ export function pacePanel(frame, item) {
  <div class="paceModes" role="group" aria-label="帧率上限">${Array.from(modes, ([rate, name]) => `<button type="button" data-pace="${rate}"><b>${name}</b><span>${rate ? rate + ' FPS' : '原帧率'}</span></button>`).join('')}</div>
  <p class="paceHint" role="status"></p>
  <p class="paceNote">仅限制动画帧回调。若游戏变慢，请切回标准。</p>
+ <div class="save516" hidden><strong>游戏存档</strong><small role="status"></small><button type="button" hidden>同步存档</button><button type="button" data-restore hidden>恢复上一份</button></div>
  <div class="paceFoot"><a href="/#games">${icon('games')} 游戏厅</a><button type="button" class="paceMin">缩成图标</button></div>
  </section>
  <button type="button" class="paceToggle" aria-expanded="false" aria-controls="paceOptions">${bolt}<b></b>${icon('down')}</button>`

@@ -58,6 +58,30 @@ export async function panel(root, selected = '/') {
     (p) => p.index && inspection[p.path]?.verdict === 'PASS',
   ).length
   const scanned = list.filter((p) => p.index && inspection[p.path]).length
+  const connected={google:!!(d.oauth.google.connected||c.token||(c.refresh&&c.clientId&&c.clientSecret)),bing:!!(d.oauth.bing.connected||c.bingKey),baidu:!!c.baiduToken,indexNow:!!c.key}
+  const platforms={google:'Google',bing:'Bing',indexNow:'IndexNow',baidu:'百度'}
+  const channels=Object.entries(platforms).map(([k,label])=>{
+    const rec=last.receipts?.[k]||(last.log||[]).find(r=>r.k===k)
+    const issue=d.oauth[k]?.issue
+    const retry=last.retryAt?.[k]
+    const feed=k==='google'||k==='bing'
+    const msg=issue||(!connected[k]?'未接入':rec?(rec.failed?'上次失败 · ':'')+rec.result:'尚无回执')
+    return '<section class="seo516" data-fail="'+!!(issue||connected[k]&&rec?.failed)+'"><b>'+label+' · '+(feed?'站点地图':'网址')+'</b><strong>'+esc(msg)+'</strong>'+
+      (connected[k]?'<small>'+(rec?'上次请求 '+date(rec.at):'')+(retry>Date.now()?' · 下次可重试 '+date(retry):'')+'</small>'+
+        (issue||retry>Date.now()?'':button('send-'+k,feed?'提交地图':'提交网址')):'')+'</section>'
+  }).join('')
+  const entry=p=>{
+    const r=inspection[p.path]
+    const reason=!p.index?'已禁止收录':!r?'尚未检查':r.verdict==='PASS'?'已收录':
+      /无法识别此网址|unknown to google/i.test(r.reason)?'待发现':r.reason||r.verdict
+    return '<section class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.title)+' ↗</a><strong>'+esc(reason)+'</strong>'+
+      '<small>'+esc(p.path)+' · '+(p.index&&p.map?'已列入地图':'不在地图')+' · 检查 '+date(r?.at)+
+      (r?.crawl?' · 上次抓取 '+date(r.crawl):'')+(r?.maps?' · Google 已关联地图':'')+
+      (r?.canonical?' · Google 规范页 '+esc(r.canonical):'')+
+      (r?.fetch?' · '+esc(r.fetch):'')+(r?.robots?' · '+esc(r.robots):'')+'</small>'+
+      (p.index&&connected.google?button('probe'+p.path,'查此网址'):'')+'</section>'
+  }
+  const content=list.filter(p=>p.kind)
   root.style.overflowWrap = 'anywhere'
   root.innerHTML =
     row(
@@ -77,17 +101,10 @@ export async function panel(root, selected = '/') {
           button('inspect', '检查下一批 10 页') +
             button('notify', '提交公开页面'),
         ) +
-        '<small>最近同步 ' +
-        date(last.at) +
-        ' · ' +
-        esc(
-          ['indexNow', 'google', 'bing', 'baidu']
-            .filter((k) => last[k])
-            .map((k) => k + ' ' + (last[k]?.error || last[k]))
-            .join(' / ') || '未接入提交服务',
-        ) +
-        '</small>',
+        '<h3>提交渠道</h3>'+channels+'<small>Google 和 Bing 更新整份站点地图。网址是否已收录请查看单页检查结果。</small>'+
+        (connected.google?button('mapStatus','查看 Google 地图读取情况')+'<div role="status" id="map516"></div>':''),
     ) +
+    details('游戏与博客 · '+content.filter(p=>p.index&&p.map).length+' / '+content.length+' 页在地图中',content.map(entry).join('')||'暂无公开游戏或文章')+
     details('接入指南与提交记录',
       '<p>Google 和 Bing 请先在对应站长平台验证主域名，复制本页回调地址到应用，保存应用 ID 和密钥，再连接账号。百度请在站长平台取得普通收录 Token 并保存。保存后使用“提交公开页面”检查回执。</p><small>IndexNow 与百度按网址提交，Google 与已授权的 Bing 更新站点地图。提交或受理并不保证收录，实际索引请查看平台检查结果。</small>'+
       ((last.log||[]).map(r=>'<div class="spread"><small>'+date(r.at)+' · '+esc(r.k)+' · '+esc(r.path||r.n+' 页')+'</small><strong>'+esc((r.failed?'失败 · ':'')+r.result)+'</strong></div>').join('')||'尚无历史记录'))+
@@ -195,16 +212,7 @@ export async function panel(root, selected = '/') {
     ) +
     details(
       'Google 收录明细',
-      '<small>“待发现”表示上次检查时 Google 还没有这个网址的记录。核对站点地图后，可在 Search Console 检查重要网址并请求编入索引。查询本身不会提交收录。</small>'+ (list
-        .filter((p) => inspection[p.path])
-        .map(
-          (p) =>
-            '<div class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.path)+' ↗</a><strong>'+
-            (/无法识别此网址|unknown to google/i.test(inspection[p.path].reason)?'待发现':esc(inspection[p.path].reason||inspection[p.path].verdict)) +
-            '</strong><small>' + (p.index?(p.map?'允许收录 · 站点地图已包含':'未加入地图'):'已禁止收录')+' · 上次检查 '+
-            date(inspection[p.path].at) + '</small></div>',
-        )
-        .join('') || '连接后点击检查，优先检查未查询过的页面。'),
+      '<small>“待发现”表示上次检查时 Google 还没有这个网址的记录。核对站点地图后，可在 Search Console 检查重要网址并请求编入索引。查询本身不会提交收录。</small>'+ list.map(entry).join(''),
     ) +
     details(
       '友情链接与正文链接 · ' + date(links.at),
@@ -296,7 +304,7 @@ export async function panel(root, selected = '/') {
       date(d.sync.at) +
       '</small>' +
       Object.entries(d.sync.results)
-        .filter(([k]) => d.oauth[k]?.connected)
+        .filter(([k]) => connected[k])
         .map(([k, v]) => '<h3>' + esc(k) + '</h3>' + remote(v, 30))
         .join('')
   const editor = $('#edit35')
@@ -311,7 +319,7 @@ export async function panel(root, selected = '/') {
         field('关键词', 'words', s.words) +
         field('图片替代文字', 'alt', p.alt) +
         row(
-          button('single','重新提交此页') + button('ai', 'AI 生成建议') +
+          button('single','提交此页及所属地图') + button('ai', 'AI 生成建议') +
             button('apply', '应用建议') +
             button('undo', '撤销应用'),
         ) +
@@ -452,19 +460,31 @@ export async function panel(root, selected = '/') {
             .join('') || '请先配置站长平台授权。'
         return
       }
-      if (
-        ['single','notify'].includes(k) &&
-        !c.key &&
-        !c.token &&
-        !c.refresh &&
-        !c.baiduToken &&
-        !d.oauth.google.connected &&
-        !d.oauth.bing.connected
-      )
-        throw Error('请先启用 IndexNow 或填写平台授权')
-      await call({ op: ['single','notify'].includes(k) ? 'submit' : k, path:k==='single'?p.path:undefined })
+      if(k==='mapStatus'){
+        const panel=$('#map516')
+        panel.textContent='正在读取 Google 站长平台…'
+        try{
+          const v=await call({op:k})
+          panel.textContent=v.error||[(v.pending?'等待处理':v.errors?'地图存在错误':v.downloaded?'已读取':'暂无读取记录'),
+            '上次提交 '+date(v.submitted),'上次读取 '+date(v.downloaded),'平台报告 '+v.urls+' 个网址',v.errors+' 个错误',v.warnings+' 个警告'].join(' · ')
+        }catch(e){panel.textContent=e.message}
+        return
+      }
+      if(k.startsWith('probe/')){
+        const path=k.slice(5)
+        await call({op:'inspect',path})
+        await panel(root,path)
+        const target=[...root.querySelectorAll('[data-seo]')].find(b=>b.dataset.seo===k)
+        if(target){target.closest('details').open=true;target.scrollIntoView({block:'center'})}
+        toast('已读取单页收录结果')
+        return
+      }
+      const send=['single','notify'].includes(k)||k.startsWith('send-')
+      const r=await call({op:send?'submit':k,path:k==='single'?p.path:undefined,channel:k.startsWith('send-')?k.slice(5):undefined})
       await panel(root, selected)
-      toast('已更新')
+      const alerts=Object.entries(r.skipped||{}).map(([k,v])=>platforms[k]+' '+v)
+      if(r.failed?.length)alerts.unshift(r.failed.map(k=>platforms[k]).join('、')+' 提交失败，详见渠道回执')
+      toast(alerts.join(' · ')||(send?'已收到提交回执，请查看渠道状态':'已更新'))
     } catch (err) {
       toast(err.message)
     } finally {
@@ -474,20 +494,21 @@ export async function panel(root, selected = '/') {
 }
 function remote(v, n) {
   if (v.error) return esc(v.error)
-  const rows = v.days
+  const rows = (v.days||[])
     .map((r) => [
       r.keys?.[0] ||
         new Date(Number(String(r.Date).match(/\d{10,}/)?.[0]) || 0)
           .toISOString()
           .slice(0, 10),
-      r.clicks ?? r.Clicks,
-      r.impressions ?? r.Impressions,
+      Number(r.clicks ?? r.Clicks ?? 0),
+      Number(r.impressions ?? r.Impressions ?? 0),
     ])
     .sort((a, b) => a[0].localeCompare(b[0]))
     .filter(
       (r) =>
         r[0] >= new Date(Date.now() - n * 86400000).toISOString().slice(0, 10),
     )
+  if(!rows.length)return '<p>所选时段暂无平台数据</p>'
   const clicks = rows.reduce((a, b) => a + b[1], 0),
     impressions = rows.reduce((a, b) => a + b[2], 0)
   return (

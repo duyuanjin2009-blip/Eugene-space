@@ -1,8 +1,14 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.1.5_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.1.6_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v5.1.6_Ultra
+
+- [搜索管理中心](https://duyuanjin2009.site/#seo)区分提交回执、Google 地图读取和网址收录。可单独查询游戏或文章。限流后暂停重试，其他渠道独立同步。简版正文在启动接口不可用时保留。
+- 管理员登录后首页、桌面和账号页显示管理身份。活动报名可逐项选择关闭、选填或必填收件资料，默认关闭，详情仅管理员可见。
+- 登录玩家可在多台设备间读取支持的存档，冲突时选择保留哪一份，并可恢复上一版。无法从未输出进度的游戏内存中自动提取关卡。
 
 ### v5.1.5_Ultra
 

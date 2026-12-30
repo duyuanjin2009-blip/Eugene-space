@@ -1,4 +1,5 @@
-import {historyOf} from './game-save.js?v=515'
+import {cleanPath} from './paths.js'
+import {historyOf,currentPlayer} from './game-save.js?v=516'
 import {S,esc,api,modal,sheet,list,link,toast,safe,blobDownload} from './ui.js'
 import {go,staff,menuName,hints40,cfg} from './edition.js'
 const $=(q,r=document)=>r.querySelector(q)
@@ -89,12 +90,24 @@ async function leaderboard(bar){
  panel.className='box stack leader5'
  panel.innerHTML='<div class="spread"><h2>游玩次数榜</h2>'+go('rank','完整榜单')+'</div><div class="flow">'+['今日','近七日','累计'].map((t,i)=>'<button class="soft" data-span="'+i+'">'+t+'</button>').join('')+'</div><ol></ol>'
  bar.before(panel)
- const recent=list('games').map(g=>[g,historyOf(g)]).filter(([,h])=>h.at).sort((a,b)=>b[1].at-a[1].at).slice(0,4)
- if(recent.length){
-   const section=document.createElement('section')
-   section.className='box stack resume514'
-   section.innerHTML='<h2>最近游玩</h2>'+recent.map(([g,h])=>'<a class="soft" href="/play.html?id='+encodeURIComponent(g.id)+'"><b>'+esc(g.title)+'</b><small>'+esc(h.label)+' · '+new Date(h.at).toLocaleDateString()+' · 本机 '+Number(h.plays)+' 次</small></a>').join('')
+ const section=document.createElement('section')
+ section.className='box stack resume514'
+ const showRecent=(remote=[])=>{
+   const byId=new Map(remote.map(v=>[v.id,v]))
+   const recent=list('games').map(g=>{
+     const h=historyOf(g),cloud=byId.get(g.id)
+     const text=h.dirty?'本机待同步':cloud&&(!h.at||cloud.rev>h.rev)?'云端存档':cloud?'已同步':h.label
+     return {g,at:Math.max(h.at||0,cloud?.at||0),text,plays:h.plays}
+   }).filter(h=>h.at).sort((a,b)=>b.at-a.at).slice(0,6)
+   if(!recent.length){section.remove();return}
+   section.innerHTML='<h2>最近游玩</h2>'+recent.map(({g,at,text,plays})=>'<a class="soft" href="/play.html?id='+encodeURIComponent(g.id)+'"><b>'+esc(g.title)+'</b><small>'+esc(text||'最近打开')+' · '+new Date(at).toLocaleDateString()+(plays?' · 本机 '+Number(plays)+' 次':'')+'</small></a>').join('')
    panel.before(section)
+ }
+ if(localStorage.esPrivate!=='1'){
+   showRecent()
+   if(currentPlayer())api('game-state?list=1').then(d=>{
+     if(d.player===currentPlayer()&&localStorage.esPrivate!=='1'&&panel.isConnected)showRecent(d.saves)
+   }).catch(()=>{})
  }
  let latest=0
  const paint=async n=>{
@@ -106,7 +119,7 @@ async function leaderboard(bar){
      if(run!==latest)return
      const counts=new Map(stats.map(x=>[x.id,x[['today','week','total'][n]]]))
      const top=list('games').map(x=>({...x,n:counts.get(x.id)||0})).sort((a,b)=>b.n-a.n).slice(0,5)
-     dest.innerHTML=top.map((x,i)=>'<li><a href="#item/'+encodeURIComponent(x.id)+'"><b>0'+(i+1)+'</b><span>'+esc(x.title)+'</span><strong>'+x.n+' 次</strong></a></li>').join('')||'暂时没有公开游戏'
+     dest.innerHTML=top.map((x,i)=>'<li><a href="'+esc(cleanPath('item/'+x.id,x))+'"><b>0'+(i+1)+'</b><span>'+esc(x.title)+'</span><strong>'+x.n+' 次</strong></a></li>').join('')||'暂时没有公开游戏'
      panel.querySelectorAll('button').forEach((b,j)=>b.className=j===n?'primary':'soft')
    }catch{if(run===latest)dest.textContent='暂时无法获取数据，点击时间范围重试'}
  }
@@ -142,7 +155,7 @@ async function poster(x){
  rows.push(text)
  rows.slice(0,3).forEach((line,i)=>g.fillText(line+(i===2&&rows.length>3?'…':''),68,762+i*78,820))
  const q=document.createElement('canvas')
- ;(await import('./qr.js')).default(q,location.origin+'/#item/'+x.id)
+ ;(await import('./qr.js')).default(q,location.origin+(cleanPath('item/'+x.id,x)||'/#item/'+x.id))
  g.imageSmoothingEnabled=false;g.drawImage(q,624,980,274,274)
  g.font='bold 44px NunitoClock,system-ui';g.fillText(S.c.brand||'Eugene Du.',68,1095,510)
  g.fillStyle='#ceddeb';g.font='28px system-ui';g.fillText('扫码查看完整内容',68,1175)

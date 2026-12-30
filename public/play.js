@@ -1,8 +1,8 @@
-import {launchGame} from './game-save.js?v=515'
+import {launchGame} from './game-save.js?v=516'
 import {brandedTitle} from './paths.js'
 import {observe} from './observe.js'
 import { $, S, api, merge, on, safe } from './ui.js'
-import { packageUrl, challenges, monitorGame } from './pages.js'
+import { packageUrl, challenges, monitorGame } from './pages.js?v=516'
 
 const id = new URLSearchParams(location.search).get('id')
 const frame = $('#game-frame'),

@@ -25,6 +25,34 @@ export function sandboxGame() {
       try{Object.defineProperty(navigator,k,{value:undefined,configurable:true})}catch{}
     }
   }
+  // A classic worker in a sandbox has an opaque origin. Load package files
+  // through a local bootstrap, preserving CSP, worker options and message order.
+  if(typeof Worker==='function'&&location.pathname.startsWith('/api/play/')){
+    const NativeWorker=Worker
+    const root=location.pathname.split('/').slice(0,4).join('/')+'/'
+    window.Worker=class extends NativeWorker{
+      constructor(script,options){
+        const file=new URL(script,location.href)
+        if(file.origin!==location.origin||!file.pathname.startsWith(root)||options?.type==='module'){
+          super(script,options)
+          return
+        }
+        const source='importScripts('+JSON.stringify(file.href)+')'
+        const objectURL=URL.createObjectURL(new Blob([source],{type:'application/javascript'}))
+        try{super(objectURL,options)}
+        finally{setTimeout(()=>URL.revokeObjectURL(objectURL),45000)}
+      }
+    }
+  }
+  // Procedural terrain and train textures use many synchronous pixel reads.
+  // Only opt the rollercoaster's off-screen 2D drawing surfaces into CPU reads.
+  if(location.pathname.endsWith('/rollercoaster-main/index.html')){
+    const getContext=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(kind,opts){
+      if(kind==='2d'&&!this.isConnected)opts={willReadFrequently:true,...opts}
+      return getContext.call(this,kind,opts)
+    }
+  }
   let seed
   try {
     if(parent!==window&&location.hash.startsWith('#esSave5=')){

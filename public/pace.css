@@ -223,3 +223,15 @@ body.day .paceDock,
     font-size: 14px;
   }
 }
+
+.save516{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--edge);padding:12px 0}
+.save516[hidden],.save516 button[hidden]{display:none}
+.save516 strong{font-size:14px}
+.save516 small{flex:1 1 145px;line-height:1.5;color:var(--sub);overflow-wrap:anywhere}
+.paceDock .save516 button,.saveChoice516 button{padding:9px 12px;min-height:40px;border-radius:13px;color:inherit;cursor:pointer;line-height:1.4;border:1px solid var(--edge,#ffffff30);background:var(--panel,#27343b);font:inherit}
+.saveChoice516{color:#edf4f8;background:#10191f;border:1px solid #ffffff2b;border-radius:23px;max-width:min(380px,92vw);max-height:90dvh;overflow:auto;padding:22px}
+.saveChoice516::backdrop{background:#080d17ab;backdrop-filter:blur(6px)}
+.saveChoice516 form{display:grid;gap:10px}
+.saveChoice516 h2,.saveChoice516 p{margin:0 0 8px}
+.saveChoice516 p{color:#b7c6ce;font-size:14px;line-height:1.65}
+.saveChoice516 button[value=cloud]{background:#236653;color:#effff6}

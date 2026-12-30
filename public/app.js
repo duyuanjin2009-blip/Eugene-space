@@ -40,7 +40,7 @@ import {
   merge,
 } from './ui.js'
 import {titles,skin,shell,page as page40} from './edition.js'
-import { home, chosen, play, slideshow } from './home.js'
+import { accountEntry, home, chosen, play, slideshow } from './home.js'
 import {
   wrap,showPage,
   userSubmit,
@@ -180,7 +180,7 @@ async function render() {
   else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     wrap('搜索管理中心','<div id="seo35" class="stack"></div>','admin')
     $('.container').classList.add('ready')
-    await (await import('./seo.js')).panel(document.getElementById('seo35'))
+    await (await import('./seo.js?v=516')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
@@ -239,6 +239,11 @@ async function boot() {
     S.rev = data.rev
     S.c = merge(data.data)
   } catch {
+    if (!location.hash && app.querySelector('.static516')) {
+      document.getElementById('launch')?.remove()
+      app.querySelector('main').insertAdjacentHTML('afterbegin','<p>当前为简版阅读。<a href="">重试完整页面</a></p>')
+      return
+    }
     S.c = merge()
     toast('暂时无法同步站点数据，显示内置首页')
   }
@@ -306,6 +311,19 @@ function shareCard(preview=false) {
 async function click(el) {
   const [action, id] = el.dataset.act.split(':')
   switch (action) {
+    case 'adminMenu':
+      if(!S.admin)return
+      return modal('管理员',rows('<strong>管理员已登录</strong>'+link('admin','进入管理后台','primary')+link('preferences','偏好设置','soft')+(S.member?btn('memberMenu','用户账号 · '+esc(S.member.nick),'soft'):link('account/login','另行登录普通用户','soft'))+btn('adminSignOut','退出管理员登录','danger')))
+    case 'adminSignOut':
+      if(!S.admin)return
+      await api('logout',{})
+      S.admin=false
+      try{
+        for(const k of Object.keys(sessionStorage))if(/^(draft:|webDraft:|esChat)/.test(k))sessionStorage.removeItem(k)
+        localStorage.esAdminChanged=Date.now()
+      }catch{}
+      location.reload()
+      return
     case 'memberMenu':
       return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('account','个人中心 · 账号与安全','primary')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
     case 'memberLogout':
@@ -584,7 +602,24 @@ phone.addEventListener('change', () => {
       )
   }
 })
+let authRequest
+async function reconcileAdmin(){
+ if(!S.c||document.hidden||authRequest)return
+ try{
+   authRequest=api('auth',undefined,{signal:AbortSignal.timeout(6500)})
+   const {admin}=await authRequest
+   if(typeof admin!=='boolean'||admin===!!S.admin)return
+   S.admin=admin
+   if(!admin&&sheet.open)sheet.close()
+   if(['home','desk','account','mine','games','admin','vault'].includes(S.page))location.reload()
+   else document.querySelectorAll('.accountEntry').forEach(el=>{el.outerHTML=accountEntry()})
+ }catch{}finally{authRequest=null}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)reconcileAdmin()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconcileAdmin()})
+window.addEventListener('focus',reconcileAdmin)
 window.addEventListener('storage', e=>{
+  if(e.key==='esAdminChanged')reconcileAdmin()
   if(e.key==='esMemberChanged'&&S.c){
     if(['home','desk','mine','account','gallery','rooms','messages'].includes(S.page))location.reload()
     else api('site?lite').then(v=>{S.member=v.member||null}).catch(()=>{})

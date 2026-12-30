@@ -89,6 +89,7 @@ export const brand = () =>
   link('home', `<img src="${esc(safe(S.c.symbol)||"/symbol.svg")}" alt="">${esc(S.c.brand)}`, 'brand')
 export function accountEntry(){
   const m=S.member
+  if(S.admin)return btn('adminMenu','<span class="accountAvatar" aria-hidden="true">管</span><span class="accountName">管理员</span>','accountEntry signed admin516','管理员 · 账号菜单')
   if(!m)return '<a href="#account" class="accountEntry" aria-label="登录 / 注册">'+icon('account')+'<span>登录<span class="joinLabel"> / 注册</span></span></a>'
   return btn('memberMenu','<span class="accountAvatar">'+esc(m.avatar||[...m.nick][0])+'</span><span class="accountName">'+esc(m.nick)+'</span>','accountEntry signed','账号菜单 · '+m.nick)
 }
@@ -508,7 +509,7 @@ function magazine() {
           return `<article class="mag-card">
               ${wrapHref(`<div class="mag-thumb">${art(a)}</div>`)}
               <div class="mag-card-body">
-                ${wrapHref(`<div class="mag-card-title">${esc(a.title)}</div>`)}
+                ${link('item/'+a.id,`<div class="mag-card-title">${esc(a.title)}</div>`)}
                 <div class="mag-card-desc">${esc((a.subtitle || '').split('海拥游戏大全')[0].slice(0,88))}${a.version ? ' · ' + esc(a.version) : ''}</div>
                 <div class="mag-card-foot">
                   <span class="mag-tag">${esc(catLabel[a.type] || '作品')}</span>

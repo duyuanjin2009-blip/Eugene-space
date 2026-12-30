@@ -1,3 +1,4 @@
+import {eventFields,mode,fieldModes} from './event-fields.js'
 import {brandedTitle} from './paths.js'
 import {welcomeFields,previewWelcome,welcomeSettings} from './welcome.js'
 import { publishPackage } from './importer.js'
@@ -771,6 +772,8 @@ function events(e) {
             'datetime-local',
             req,
           ) +
+          '<fieldset class="enroll516 config516"><legend>报名表单</legend><small>按当前活动选择收集项。关闭后新报名不再收集，已有资料保留。仅管理员可查看详情。</small>'+
+          eventFields.map(([k,t])=>select(t,'enroll_'+k,mode(e.fields,k),fieldModes)).join('')+'</fieldset>'+
           tick('newEvent', false, '新一期活动，另建报名名单'),
         '保存活动',
       ) +
@@ -784,7 +787,7 @@ function events(e) {
     stub(
       headline('报名名单 · ' + dash.entrants.length) +
         dash.entrants
-          .map((x) => `<p>${esc(x.name)}　${date(x.created)}</p>`)
+          .map(x=>'<div class="spread"><p>'+esc(x.name)+'　'+date(x.created)+'</p>'+(x.hasData?btn('entryDetails:'+x.num,'查看报名资料','soft','查看报名资料'):'')+'</div>')
           .join('') +
         link('event', '查看活动与结果', 'soft'),
     ),
@@ -1367,7 +1370,7 @@ export async function adminClick(action, id, el) {
         () => {const note=$('#trialNote');if(note&&!note.dataset.issue)note.textContent='已加载游戏页面 · 试玩不会公开作品'},
         true,
       )
-      await (await import('./game-save.js?v=515')).launchGame($('#sheet iframe'),item,src,true)
+      await (await import('./game-save.js?v=516')).launchGame($('#sheet iframe'),item,src,true)
       return
     }
     case 'editfile': {
@@ -1445,6 +1448,11 @@ export async function adminClick(action, id, el) {
         await refresh()
       }
       return
+    case 'entryDetails': {
+      const data=await api('admin/event-detail?id='+encodeURIComponent(c.event.id)+'&n='+encodeURIComponent(id))
+      modal('报名资料 · '+data.name,rows(eventFields.map(([k,t])=>data.details[k]?'<div><small>'+esc(t)+'</small><p class="copy" style="overflow-wrap:anywhere">'+esc(data.details[k])+'</p></div>':'').join('')))
+      return
+    }
     case 'endEvent':
       if (!confirm('关闭当前活动？')) return
       c.event = {}
@@ -1471,6 +1479,7 @@ export async function adminClick(action, id, el) {
       return copy($('textarea[name=text]').value)
     case 'logout':
       await api('logout', {})
+      try{localStorage.esAdminChanged=Date.now()}catch{}
       for (const key of Object.keys(sessionStorage))
         if (/^(draft:|webDraft:|esChat)/.test(key)) delete sessionStorage[key]
       location.reload()
@@ -1494,6 +1503,7 @@ export async function adminSubmit(form, key, d) {
   if (key === 'login') {
     if (d.code && d.password !== d.repeat) throw Error('两次输入的密码不一致')
     await signIn(d)
+    try{localStorage.esAdminChanged=Date.now()}catch{}
     await admin(S.page === 'vault' ? 'vault' : location.hash.split('/')[1])
     ;(await import('./edition.js')).shell('admin')
     await (await import('./bridges40.js')).enhance40('admin',location.hash.split('/')[1])
@@ -1710,6 +1720,8 @@ export async function adminSubmit(form, key, d) {
       return refresh()
     case 'eventEdit':
       c.event = {
+        ...(!d.newEvent?c.event:{}),
+        fields:Object.fromEntries(eventFields.map(([k])=>[k,mode(d,'enroll_'+k)])),
         id: d.newEvent || !c.event.id ? crypto.randomUUID() : c.event.id,
         title: d.title,
         body: d.body,

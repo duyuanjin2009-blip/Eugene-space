@@ -132,7 +132,7 @@ const section = (cls, html) => {
 const entry = (k, compact = false) =>
   link(
     k,
-    icon(k) + '<span>' + esc(k==='account'&&!S.member?'登录 / 注册':(compact && short[k]) || names[k]) + '</span>',
+    icon(k) + '<span>' + esc(k==='account'&&S.admin?'管理员':k==='account'&&!S.member?'登录 / 注册':(compact && short[k]) || names[k]) + '</span>',
   )
 const enabled = (k) => !(k==='desk'&&S.c.edition?.beta==='hide')&&on(k) && (!privateKeys.includes(k) || S.admin)
 function quick(d) {

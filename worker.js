@@ -1,3 +1,4 @@
+import {eventFields,mode as eventMode} from './public/event-fields.js'
 import {gameState} from './game-state.js'
 import {queueReview,reviewAdmin} from './review5.js'
 import {ask} from './provider5.js'
@@ -689,7 +690,7 @@ async function route(req, env, ctx) {
     if(!['auth','login','next/googleStatus','next/googleStart','next/googleCallback'].includes(path))return json({error:'网站维护中'},503)
   }
   if(!url.pathname.startsWith('/api/'))return discover(req,env,ctx)
-  if(path==='game-state')return gameState({accounts,get,req,q,post,run,throttle,parse,check,json,visible,now})
+  if(path==='game-state')return gameState({accounts,isAdmin,get,req,q,post,run,all,throttle,parse,check,json,visible,now})
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
   if(path==='friend'||path.startsWith('friend/'))return friends({req,env,path,post,now,all,run,get,isAdmin,throttle,check,json,parse,clean,verify,inc,hash,ctx})
@@ -948,7 +949,7 @@ async function route(req, env, ctx) {
     const winner = await one('SELECT name FROM winners WHERE event=?', event.id)
     if (post) {
       await throttle('event', 5)
-      const d = await parse(req, 4000)
+      const d = await parse(req, 12000)
       check(
         !winner &&
           d.id === event.id &&
@@ -956,9 +957,21 @@ async function route(req, env, ctx) {
           Date.parse(event.end) > now,
         '活动未开放',
       )
+      const details={}
+      for(const [key,label,,limit] of eventFields){
+        const use=eventMode(event.fields,key)
+        if(use==='off')continue
+        const text=typeof d.details?.[key]==='string'?d.details[key].trim():''
+        check(use!=='required'||text,'请填写'+label)
+        if(!text)continue
+        check(text.length<=limit,label+'过长')
+        if(key==='email')check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text),'请填写有效的电子邮箱')
+        if(key==='phone')check(/^[+\d()\s-]{5,32}$/.test(text)&&text.replace(/\D/g,'').length>=5,'请填写有效的联系电话')
+        details[key]=text
+      }
       await verify(d)
       describe(req,'活动　'+cleanLabel(event.title||event.id)+'\n报名昵称　'+cleanLabel(d.name))
-      const r = await run(
+      const registration = stmt(
         'INSERT OR IGNORE INTO entrants SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM winners WHERE event=?)',
         event.id,
         visitor,
@@ -966,6 +979,12 @@ async function route(req, env, ctx) {
         now,
         event.id,
       )
+      const batch=[registration]
+      if(Object.keys(details).length)batch.push(stmt(
+        'INSERT OR IGNORE INTO config(id,data) SELECT ?,? WHERE EXISTS (SELECT 1 FROM entrants WHERE event=? AND visitor=? AND name=? AND created=?)',
+        'entry516:'+event.id+':'+visitor,JSON.stringify(await protect(env,JSON.stringify(details))),event.id,visitor,clean(d.name,20),now
+      ))
+      const [r]=await env.DB.batch(batch)
       check(r.meta.changes, '已报名、昵称重复或活动已结束')
     }
     return json({
@@ -1440,6 +1459,11 @@ async function route(req, env, ctx) {
   }
   check(path.startsWith('admin/') && (await isAdmin()), '请登录管理员账号', 401)
   const action = path.slice(6)
+  if(!post&&action==='event-detail'){
+    const row=await one("SELECT e.name,c.data FROM entrants e JOIN config c ON c.id='entry516:'||e.event||':'||e.visitor WHERE e.event=? AND e.rowid=?",q.get('id'),Number(q.get('n')))
+    check(row,'未找到报名资料',404)
+    return json({name:row.name,details:JSON.parse(await protect(env,JSON.parse(row.data),true))})
+  }
   if(action==='review5')return reviewAdmin({env,all,check,json,parse,req,post})
 
   if (action === 'system' && !post)
@@ -1965,7 +1989,7 @@ async function route(req, env, ctx) {
     const entrants = !needs('event')
       ? []
       : await all(
-          'SELECT name,created FROM entrants WHERE event=? ORDER BY created',
+          "SELECT e.rowid num,e.name,e.created, c.id IS NOT NULL AS hasData FROM entrants e LEFT JOIN config c ON c.id='entry516:'||e.event||':'||e.visitor WHERE e.event=? ORDER BY e.created",
           site.data?.event?.id || '',
         )
     const scores = !needs('games')
