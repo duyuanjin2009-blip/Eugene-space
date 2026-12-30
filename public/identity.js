@@ -16,7 +16,7 @@ const encode = (b) =>
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '')
-async function credential({ options: o, ticket }, register = false) {
+export async function credential({ options: o, ticket }, register = false) {
   if (!window.PublicKeyCredential)
     throw Error('请在支持安全密钥的系统浏览器中使用正式域名')
   o.challenge = decode(o.challenge)
@@ -105,9 +105,16 @@ export function loginOptions(auth) {
     const btn = $('#sendOwner', f),
       status = $('#ownerLogin small', f)
     btn.onclick = async () => {
-      if (!f.elements.account.reportValidity() || !p.reportValidity()) return
-      btn.disabled = true
+      if (!f.elements.account.reportValidity() || (!p.disabled&&!p.reportValidity())) return
       const turn = $('.turn', f)
+      if(turn?.hidden){
+        turn.hidden=false
+        window.turnstile?.reset(turn)
+        status.textContent='请重新完成人机验证后发送新验证码'
+        turn.scrollIntoView({block:'center'})
+        return
+      }
+      btn.disabled = true
       try {
         const data = Object.fromEntries(new FormData(f))
         await api('login', {
@@ -126,7 +133,7 @@ export function loginOptions(auth) {
             clearInterval(timer)
             btn.disabled = false
             btn.textContent = '重新发送'
-            if(turn?.hidden){turn.hidden=false;window.turnstile?.reset(turn)}
+
           } else btn.textContent = left + ' 秒后可重发'
         }, 1000)
       } catch (e) {

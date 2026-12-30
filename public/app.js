@@ -551,7 +551,7 @@ sheet.addEventListener('click', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
-  if (!S.admin && !e.isComposing && !e.target.closest('input,textarea,[contenteditable=true]') && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  if ((!S.admin||S.page==='home') && !e.isComposing && !e.target.closest('input,textarea,[contenteditable=true]') && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     search()
   }

@@ -23,6 +23,12 @@ export async function connect(a, admin, d, put, log) {
   const { data: c, rev } = await get('google40'),
     origin = new URL(req.url).origin,
     redirect_uri = origin + '/api/next/googleCallback'
+  const stepUp=async intent=>{
+    check(admin && session,'请先登录管理后台',401)
+    const result=await one('DELETE FROM config WHERE id=? AND json_extract(data,\'$.session\')=? AND json_extract(data,\'$.intent\')=? RETURNING data',
+      'challenge:googleProof:'+String(d.ticket||''),session,intent)
+    check(result && JSON.parse(result.data).expiry>now,'请重新进行管理员身份复核',403)
+  }
   if (path === 'next/googleConfig') {
     check(admin, '请登录管理账号', 401)
     if (!post)
@@ -34,6 +40,7 @@ export async function connect(a, admin, d, put, log) {
         redirect_uri,
         rev,
       })
+    await stepUp('configure')
     const secret = d.secret ? await protect(env, d.secret) : c?.secret
     check(
       !d.enabled ||
@@ -90,6 +97,8 @@ export async function connect(a, admin, d, put, log) {
   }
   check(post || path === 'next/googleCallback')
   await throttle('gLogin40', 15)
+  if(post && owner && uid && path==='next/googleStart')
+    await stepUp(typeof d.pause==='boolean'?'pause':d.unlink?'unlink':'link')
   if (post && path === 'next/googleStart' && d.first && !owner)
     return accounts.firstPassword(d)
   if(post && path==='next/googleStart' && typeof d.pause==='boolean'){
@@ -164,7 +173,7 @@ export async function connect(a, admin, d, put, log) {
   try {
     const id = 'challenge:g40:' + q.get('state'),
       { data: t } = await get(id)
-    if (t?.owner) target = 'admin'
+    if (t?.owner) target = t.uid?'auth40':'admin'
     check(
       t &&
         t.client === c.client &&
@@ -225,6 +234,8 @@ export async function connect(a, admin, d, put, log) {
     const available =
       "NOT EXISTS (SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>? AND json_extract(data,'$.sub')=?)"
     if (t.uid) {
+      if(t.owner)check(!session||t.session===session,'请在发起授权的浏览器中重新尝试',403)
+      else check(!memberToken||memberToken===t.session,'原登录会话已变更',403)
       if (t.owner)
         check(
           await one(
@@ -283,6 +294,7 @@ export async function connect(a, admin, d, put, log) {
     const ids = rows
       .map((x) => x.id.slice(8))
       .filter((x) => (t.owner ? x === 'owner' : x !== 'owner'))
+    check(!rows.length||ids.length,'此 Google 账号已绑定其他身份，请切换账号或先解除原绑定',409)
     if (!ids.length && !t.owner && c.signup && t.signup) {
       binding.last = now
       const res = await accounts.google('', info, binding, true)

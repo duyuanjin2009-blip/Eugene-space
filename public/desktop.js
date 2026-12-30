@@ -139,6 +139,49 @@ export function desktop() {
       keys.includes(k),
     )
   const windows = new Map()
+  let workspace=1
+  const desktops=new Map(),minimized=new Set()
+  function switchWorkspace(n){
+    if(mobile||n<1||n>4)return
+    sheet.close()
+    workspace=n
+    for(const [key,w] of windows){
+      const away=desktops.get(key)!==workspace||minimized.has(key)
+      if(away&&!w.hidden)suspend(w)
+      w.hidden=away
+    }
+    topKey=mru.find(k=>!windows.get(k)?.hidden)||''
+    if(topKey)focus(topKey);else controls()
+    toast('桌面 '+n)
+  }
+  function board(){
+    const privateMode=localStorage.esPrivate==='1'
+    const key='desk-notes5:'+(S.member?.uid||'guest')
+    let data={}
+    if(!privateMode)try{data=JSON.parse(localStorage[key]||'{}')||{}}catch{}
+    data.todos||=[]
+    const latest=S.c.items.filter(x=>x.type==='blog'&&!x.draft&&!x.trash&&!x.private&&!x.password&&on(x.type)).sort((a,b)=>b.updated-a.updated).slice(0,3)
+    modal('我的小组件','<section class="stack board5"><div class="box"><strong>'+new Date().toLocaleDateString('zh-CN',{dateStyle:'full'})+'</strong><p id="until5"></p>'+field('倒计时目标','until5',data.until,'datetime-local')+'</div><div class="box stack"><label>便签<textarea class="entry" maxlength="5000" rows="3">'+esc(data.note||'')+'</textarea></label><small>'+(privateMode?'隐私模式下关闭即清除':'仅保存在本机')+'</small><form class="flow"><input class="entry" required maxlength="140" aria-label="新待办" placeholder="添加待办"><button class="primary">添加</button></form><div class="stack" id="todos5"></div></div><section class="box stack"><strong>最近文章</strong>'+latest.map(v=>link('item/'+v.id,esc(v.title),'soft')).join('')+'<div class="flow">'+link('photos','相册','soft')+link('status','站点状态','soft')+link('work40','AI 工作台','soft')+'</div></section></section>')
+    const el=$('.board5',sheet),tasks=$('#todos5',el)
+    const save=()=>{if(!privateMode)try{localStorage[key]=JSON.stringify(data)}catch{toast('浏览器存储空间不足')}}
+    const poll=()=>{
+      const diff=Date.parse(data.until)-Date.now()
+      $('#until5',el).textContent=!data.until?'可添加重要日程':diff<=0?'目标时间已到':'还有 '+Math.floor(diff/86400000)+' 天 '+Math.floor(diff/3600000%24)+' 小时 '+Math.floor(diff/60000%60)+' 分钟'
+    }
+    const draw=()=>{tasks.innerHTML=data.todos.map((v,i)=>'<div class="spread"><label><input type="checkbox" data-idx="'+i+'" '+(v.done?'checked':'')+'> '+esc(v.text)+'</label><button class="soft" data-del="'+i+'">移除</button></div>').join('')}
+    poll();draw()
+    const interval=setInterval(()=>el.isConnected&&sheet.open?poll():clearInterval(interval),15000)
+    $('textarea',el).oninput=e=>{data.note=e.target.value;save()}
+    $('[name=until5]',el).onchange=e=>{data.until=e.target.value;save();poll()}
+    $('form',el).onsubmit=e=>{
+      e.preventDefault();e.stopPropagation()
+      const field=$('input',e.target)
+      if(field.value.trim())data.todos.unshift({text:field.value.trim(),done:false})
+      field.value='';draw();save()
+    }
+    tasks.onchange=e=>{data.todos[e.target.dataset.idx].done=e.target.checked;save()}
+    tasks.onclick=e=>{const i=e.target.dataset.del;if(i!=null){data.todos.splice(+i,1);draw();save()}}
+  }
   let z = 10,
     topKey = '',
     selected = '',
@@ -320,10 +363,12 @@ export function desktop() {
     }
     if (![...keys, 'clock'].includes(k)) return
     if (windows.has(k)) {
+      if(!mobile&&desktops.get(k)!==workspace)switchWorkspace(desktops.get(k))
       focus(k)
       return
     }
     const el = document.createElement('section')
+    desktops.set(k,workspace)
     el.className = 'oswindow'
     el.innerHTML = `<div class="wbar">${button('hide:' + k, icon('left'), 'mobileback')}<b>${esc(names[k])}</b>${mobile ? '' : button('left:' + k, '◧') + button('right:' + k, '◨') + button('hide:' + k, '−') + button('max:' + k, '□')}${button('close:' + k, '×')}</div><iframe title="${esc(names[k])}" allow="fullscreen; autoplay" src="/#${k}"></iframe>`
     if(mac){
@@ -399,6 +444,8 @@ export function desktop() {
     } catch {}
   }
   function focus(k) {
+    if(!mobile&&desktops.has(k)&&desktops.get(k)!==workspace)switchWorkspace(desktops.get(k))
+    minimized.delete(k)
     const el = windows.get(k)
     if (!el) return
     if (mobile)
@@ -422,6 +469,8 @@ export function desktop() {
   function hide(k, close = false) {
     const el = windows.get(k)
     if (!el) return
+    if(close){desktops.delete(k);minimized.delete(k)}
+    else minimized.add(k)
     if (!close) suspend(el)
     el.hidden = true
     if (close) {
@@ -479,8 +528,15 @@ export function desktop() {
       win.dataset.snap = win.dataset.snap === a ? '' : a
     }
     if (a === 'settings') settings()
+    if(a==='switch5')switchWorkspace(Number(k))
+    if(a==='board5')board()
+    if(a==='lock5'){
+      hideAll()
+      modal('已遮挡桌面','<div class="stack"><strong>'+new Date().toLocaleTimeString()+'</strong><small>临时遮挡窗口，账号仍保持登录。离开公共设备前请退出账号。</small>'+button('unlock5','返回桌面','primary')+'</div>')
+    }
+    if(a==='unlock5')sheet.close()
     if (a==='control') {
-      modal('控制中心','<div class="quick ctrlOS">'+btn('theme','切换日夜','soft')+button('settings','壁纸与布局','soft')+button('open:clock','时间与天气','soft')+button('open:inbox40','通知中心','soft')+button('open:music','音乐','soft')+button('tasks','最近任务','soft')+'</div>')
+      modal('控制中心','<div class="quick ctrlOS">'+btn('theme','切换日夜','soft')+button('settings','壁纸与布局','soft')+button('open:clock','时间与天气','soft')+button('open:inbox40','通知中心','soft')+button('open:music','音乐','soft')+button('tasks','最近任务','soft')+button('board5','日历与待办','soft')+button('lock5','遮挡桌面','soft')+'</div>'+(mobile?'':'<h3>虚拟桌面</h3><div class="flow">'+[1,2,3,4].map(n=>button('switch5:'+n,'桌面 '+n+(n===workspace?' · 当前':''),n===workspace?'primary':'soft')).join('')+'</div>'))
     }
     if (a === 'tasks' || a === 'start') {
       const tasks = a === 'tasks'
@@ -595,6 +651,7 @@ export function desktop() {
   const abort=new AbortController()
   addEventListener('keydown',e=>{
     if(!os.isConnected||sheet.open)return
+    if(!mobile&&e.altKey&&/^[1234]$/.test(e.key)){e.preventDefault();switchWorkspace(+e.key)}
     if(e.altKey&&e.key===' '){e.preventDefault();q('.finder').click()}
     if(e.key==='Escape'&&topKey)hide(topKey)
     if(e.altKey&&!mobile&&windows.size&&!e.target.closest('input,textarea,select')){

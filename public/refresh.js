@@ -34,11 +34,26 @@ function searchPanel(el){
    if(!el.isConnected)return
    let word=input.value.trim().toLowerCase()
    let pins=local('pins5'),recent=local('history5')
+   if(localStorage.esPrivate==='1'){pins=[];recent=[]}
    groups.hidden=!!word
-   results.innerHTML=records.map(([k,name,label],i)=>({k,name,label,i,key:k+'#'+name})).filter(o=>word?word.split(/\s+/).every(v=>terms[o.i].includes(v)):pins.includes(o.key)||recent.includes(o.key)).sort((a,b)=>Number(pins.includes(b.key))-Number(pins.includes(a.key))||recent.indexOf(a.key)-recent.indexOf(b.key)).map(({k,label,i,key})=>'<div class="hit5"><a href="#'+k+'" data-ref="'+i+'">'+esc(label)+'</a><button type="button" data-pin="'+key+'" aria-label="收藏此项">'+(pins.includes(key)?'★':'☆')+'</button></div>').join('')||(word?'<p>没有匹配结果</p>':'')
+   results.innerHTML=records.map(([k,name,label],i)=>({k,name,label,i,key:k+'#'+name})).filter(o=>word?word.split(/\s+/).every(v=>terms[o.i].includes(v)):pins.includes(o.key)||recent.includes(o.key)).sort((a,b)=>Number(pins.includes(b.key))-Number(pins.includes(a.key))||pins.indexOf(a.key)-pins.indexOf(b.key)||recent.indexOf(a.key)-recent.indexOf(b.key)).map(({k,label,i,key})=>'<div class="hit5" data-key="'+key+'" draggable="'+pins.includes(key)+'"><a href="#'+k+'" data-ref="'+i+'">'+esc(label)+'</a><button type="button" data-pin="'+key+'" aria-label="收藏此项">'+(pins.includes(key)?'★':'☆')+'</button></div>').join('')||(word?'<p>没有匹配结果</p>':'')
+   if(!word&&recent.length)results.insertAdjacentHTML('beforeend','<button class="soft" type="button" data-clear5>清空最近访问</button>')
  }
+ let moving
+ results.ondragstart=e=>{moving=e.target.closest('[draggable=true]')?.dataset.key;if(moving)e.dataTransfer.setData('text/plain',moving)}
+ results.ondragover=e=>{if(moving)e.preventDefault()}
+ results.ondrop=e=>{
+   if(!moving)return
+   e.preventDefault()
+   const dest=e.target.closest('[data-key]')?.dataset.key
+   const pins=local('pins5'),i=pins.indexOf(moving),j=pins.indexOf(dest)
+   if(i!==-1&&j!==-1){pins.splice(i,1);pins.splice(j,0,moving);save('pins5',pins);paint()}
+   moving=null
+ }
+ results.ondragend=()=>moving=null
  input.oninput=paint
  results.onclick=e=>{
+   if(e.target.hasAttribute('data-clear5')){localStorage.removeItem('history5');paint();return}
    const p=e.target.dataset.pin
    if(p){const pins=local('pins5');save('pins5',pins.includes(p)?pins.filter(v=>v!==p):[p,...pins]);paint();return}
    const rec=records[e.target.dataset.ref]
@@ -58,11 +73,14 @@ function searchPanel(el){
    paint()
  }
 }
-document.addEventListener('keydown',e=>{
- if(S.admin&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.isComposing&&!sheet.open&&!e.target.closest('input,textarea,[contenteditable=true]')){
-   e.preventDefault()
-   modal('查找设置','<div class="seek40"><input class="entry" type="search" placeholder="搜索功能、拼音或具体开关"></div><div class="pair40"></div>')
+function openSettings(){
+   modal('查找设置','<div class="seek40"><input class="entry" type="search" placeholder="搜索功能、拼音或具体开关" aria-label="查找设置"></div><div class="pair40"></div>')
    searchPanel(sheet);$('input',sheet).focus()
+}
+document.addEventListener('keydown',e=>{
+ if(S.admin&&S.page!=='home'&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.isComposing&&!sheet.open&&!e.target.closest('input,textarea,[contenteditable=true]')){
+   e.preventDefault()
+   openSettings()
  }
 })
 async function leaderboard(bar){
@@ -70,16 +88,19 @@ async function leaderboard(bar){
  panel.className='box stack leader5'
  panel.innerHTML='<div class="spread"><h2>游玩次数榜</h2>'+go('rank','完整榜单')+'</div><div class="flow">'+['今日','近七日','累计'].map((t,i)=>'<button class="soft" data-span="'+i+'">'+t+'</button>').join('')+'</div><ol></ol>'
  bar.before(panel)
+ let latest=0
  const paint=async n=>{
+   const run=++latest
    const dest=$('ol',panel)
    dest.textContent='正在读取游玩记录…'
    try{
      const stats=await api('next/rank')
+     if(run!==latest)return
      const counts=new Map(stats.map(x=>[x.id,x[['today','week','total'][n]]]))
      const top=list('games').map(x=>({...x,n:counts.get(x.id)||0})).sort((a,b)=>b.n-a.n).slice(0,5)
      dest.innerHTML=top.map((x,i)=>'<li><a href="#item/'+encodeURIComponent(x.id)+'"><b>0'+(i+1)+'</b><span>'+esc(x.title)+'</span><strong>'+x.n+' 次</strong></a></li>').join('')||'暂时没有公开游戏'
      panel.querySelectorAll('button').forEach((b,j)=>b.className=j===n?'primary':'soft')
-   }catch{dest.textContent='暂时无法获取数据，点击时间范围重试'}
+   }catch{if(run===latest)dest.textContent='暂时无法获取数据，点击时间范围重试'}
  }
  panel.onclick=e=>{if(e.target.dataset.span)paint(+e.target.dataset.span)}
  paint(1)
@@ -127,7 +148,7 @@ function pet(){
  document.body.append(el)
  const dock=(left,top)=>{el.classList.toggle('left5',left);el.style.top=Math.max(72,Math.min(innerHeight-146,top))+'px'}
  const pos=local('petPos5',{})
- dock(pos.left,pos.top||innerHeight*.6)
+ dock(!!pos.left,pos.top||innerHeight*.6)
  let timer,drag
  const wake=()=>{clearTimeout(timer);el.classList.remove('sleep5');timer=setTimeout(()=>el.classList.add('sleep5'),3800)}
  wake();el.onpointerenter=el.onfocus=wake
@@ -147,6 +168,16 @@ export function refresh(k,id){
    if(fw&&fw.model5){const section=document.createElement('section');section.className='box stack';section.innerHTML='<h2>固件与兼容性</h2><p>'+esc([fw.model5,fw.hw5,fw.channel5].join(' · '))+'</p><h3>升级步骤</h3><p class="copy">'+esc(fw.steps5)+'</p><h3>回退说明</h3><p class="copy">'+esc(fw.rollback5)+'</p>'+list('firmware').filter(x=>x.id!==id&&x.model5===fw.model5).map(x=>go('item/'+x.id,x.title+' '+x.version)).join('');($('#app main')||$('#app')).append(section)}
  }
  if(bar&&k==='admin'&&S.admin&&$('.pair40',bar))searchPanel(bar)
+ if(S.admin&&Object.values(staff).flat().includes(k)){
+   const dest=bar||$('#app .section-title')
+   if(dest&&!$('.findSetting5',dest)){
+     const b=document.createElement('button')
+     b.className='soft findSetting5';b.type='button'
+     b.textContent='查找设置'+(innerWidth>800?'　Ctrl / ⌘ K':'')
+     b.onclick=openSettings
+     dest.prepend(b)
+   }
+ }
  if(S.focus5&&S.focus5[0].split('/')[0]===k){focusField(S.focus5[1]);S.focus5=null}
  if(k==='games')leaderboard(bar||$('#app main')?.firstElementChild||$('#app'))
  if(k==='item'){

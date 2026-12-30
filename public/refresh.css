@@ -65,3 +65,11 @@ body.onCover #holiday,body[data-skin] #holiday{display:block;pointer-events:none
  .googleBox40 button{max-width:100%;white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.pet5,.memo40.depth5 figure{transition:none}.memo40.depth5 figure{transform:none}}
+.board5 textarea,.board5 input.entry{width:100%;min-width:0;box-sizing:border-box}
+.board5 label,.board5 form{min-width:0;overflow-wrap:anywhere}
+.board5 .spread>label:has(:checked){text-decoration:line-through;opacity:.65}
+.board5 [data-del]{flex-shrink:0}
+#prose4 mark[data-note5]{color:#432e0b;background:#ffdf8b;border-radius:.18em}
+.hit5[draggable=true]{cursor:grab}
+.hit5 a,.hit5 button{overflow-wrap:anywhere}
+.findSetting5{justify-self:start;font-size:14px}

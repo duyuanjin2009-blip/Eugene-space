@@ -14,7 +14,7 @@ export async function collection(root,kind,id){
  const list=items.sort((a,b)=>(+!!b.pinned-+!!a.pinned)||stamp(b)-stamp(a))
  const categories=[...new Set(list.map(x=>x.category).filter(Boolean))]
  const key='video5',progress=localStorage.esPrivate==='1'?{}:read(key)
- root.innerHTML=nav('home',...(journal?['recent','updates']:['journal5']))+
+ root.innerHTML=nav(...(journal?['recent','updates']:['journal5']))+
  (journal?'<details class="box"><summary>网站更新 · 视频库与主题外观</summary><p>新增视频上传及链接播放、游戏次数榜、字体预设和分享海报。管理员可从设置搜索定位到具体选项。</p></details>':'')+
  (me?button('add',video?'添加视频':'新建记录')+'<section class="stack" id="compose5"></section>':'')+
  '<div class="row5"><input class="entry" type="search" placeholder="搜索标题、分类与说明" aria-label="搜索"><select class="entry" aria-label="分类">'+option('','全部分类')+categories.map(x=>option(x,x)).join('')+'</select><select class="entry" aria-label="排序">'+option('','最新优先')+option('old','最早优先')+(video?option('fav','我的收藏')+option('played','继续观看'):option('then','那年今日')+option('year','本年记录'))+'</select></div><small role="status"></small><section id="grid5" class="'+(journal?'stack':'grid5')+'"></section>'

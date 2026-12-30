@@ -480,6 +480,14 @@ export async function identity({
   }
   if (required && !(adminOp && ['finishKey', 'finishOTP'].includes(op)))
     await second()
+  if(adminOp && op==='googleProof'){
+    check(['configure','link','pause','unlink'].includes(d.intent),'操作无效')
+    if(required)await persist()
+    const ticket=uuid()
+    await run('INSERT INTO config(id,data) VALUES(?,?)','challenge:googleProof:'+ticket,
+      JSON.stringify({session,expiry:now+120000,intent:d.intent}))
+    return json({ticket})
+  }
   if (path === 'admin/password') {
     check(
       typeof d.next === 'string' && d.next.length >= 12 && d.next.length <= 128,

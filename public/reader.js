@@ -94,6 +94,8 @@ export async function read(a, node) {
         b('picture', '分享长图') +
         b('summary', 'AI 摘要') +
         b('ask', '问文章') +
+        b('translate','翻译')+b('speech','朗读 / 停止')+b('mark','选文批注')+
+        b('marks','我的批注')+(a.type==='blog'?b('rss','复制 RSS 订阅地址'):'')+
         (a.type === 'blog' && S.admin
           ? link('publish/' + a.id, '编辑文章', 'soft')
           : ''),
@@ -177,7 +179,75 @@ export async function read(a, node) {
         '图片预览',
         '<img src="' + esc(img.src) + '" style="max-width:100%">',
       )
+  const noteKey='readingNotes5:'+a.id
+  let marks=[],selection='',speaking=false
+  if(localStorage.esPrivate!=='1')try{marks=JSON.parse(localStorage[noteKey]||'[]')}catch{}
+  const readSelection=()=>{
+    const sel=getSelection()
+    if(sel?.rangeCount && content.contains(sel.anchorNode)&&content.contains(sel.focusNode))
+      selection=sel.toString().trim().slice(0,1500)
+  }
+  document.addEventListener('selectionchange',readSelection)
+  const persist=()=>{
+    if(localStorage.esPrivate!=='1')localStorage[noteKey]=JSON.stringify(marks)
+    else toast('隐私模式下批注仅在本页有效')
+  }
+  const highlight=()=>{
+    for(const el of content.querySelectorAll('mark[data-note5]'))el.replaceWith(el.textContent)
+    content.normalize()
+    for(const item of marks){
+      const walker=document.createTreeWalker(content,NodeFilter.SHOW_TEXT)
+      while(walker.nextNode()){
+        const node=walker.currentNode,idx=node.data.indexOf(item.text)
+        if(idx<0||node.parentElement.closest('mark,code,pre'))continue
+        const mark=document.createElement('mark')
+        mark.dataset.note5=item.id;mark.title=item.note
+        const middle=node.splitText(idx)
+        middle.splitText(item.text.length)
+        middle.replaceWith(mark);mark.append(middle);break
+      }
+    }
+  }
+  highlight()
+  addEventListener('hashchange',()=>{
+    document.removeEventListener('selectionchange',readSelection)
+    if(speaking)window.speechSynthesis?.cancel()
+  },{once:true})
   bind(root, async (act, i) => {
+    if(act==='rss')return copy(location.origin+'/feed.xml')
+    if(act==='speech'){
+      if(!window.speechSynthesis)return toast('此浏览器不支持语音朗读')
+      if(speaking){speechSynthesis.cancel();speaking=false;return}
+      const parts=(selection||content.innerText).match(/[\s\S]{1,180}/g)||[]
+      const next=()=>{
+        if(!root.isConnected||!speaking||!parts.length){speaking=false;return}
+        const msg=new SpeechSynthesisUtterance(parts.shift())
+        msg.onend=next
+        msg.onerror=()=>{if(speaking)toast('朗读中断，请检查设备语音服务');speaking=false}
+        speechSynthesis.speak(msg)
+      }
+      speaking=true;next();return
+    }
+    if(act==='mark'){
+      if(!selection)return toast('先选中正文，再点选文批注')
+      const note=prompt('添加批注 · '+selection.slice(0,40))
+      if(note===null)return
+      marks.push({text:selection,note:note.slice(0,2000),id:crypto.randomUUID()})
+      selection='';persist();highlight();return
+    }
+    if(act==='marks'){
+      modal('本机批注',marks.map((m,i)=>'<article class="box stack"><blockquote>'+esc(m.text)+'</blockquote><p>'+esc(m.note)+'</p><div class="flow"><button class="soft" data-jump="'+i+'">定位</button><button class="soft" data-remove="'+i+'">删除</button></div></article>').join('')||'暂无批注')
+      $('.sheetbody',sheet).onclick=e=>{
+        const {jump,remove}=e.target.dataset
+        if(jump!=null){
+          const mark=Array.from(content.querySelectorAll('mark')).find(el=>el.dataset.note5===marks[jump].id)
+          if(!mark)return toast('原文已修改或跨段，请按摘录查找')
+          sheet.close();mark.scrollIntoView({block:'center'})
+        }
+        if(remove!=null){marks.splice(+remove,1);persist();highlight();sheet.close()}
+      }
+      return
+    }
     if (act === 'to'){toc.querySelector('details').open=false;headings[i].scrollIntoView()}
     if (act === 'resume')
       scrollBy(
@@ -202,8 +272,10 @@ export async function read(a, node) {
       )
       content.style.fontSize = localStorage.esFont + 'px'
     }
-    if (act === 'ask' || act === 'summary') {
-      const q = act === 'ask' ? prompt('针对本文提问') : '概括文章重点'
+    if (['ask','summary','translate'].includes(act)) {
+      const language=act==='translate'&&prompt('将文章交给已配置的 AI 翻译，目标语言','英语')
+      if(act==='translate'&&!language)return
+      const q = act === 'ask' ? prompt('针对本文提问') : act==='translate'?'保留段落和格式，译为'+language:'概括文章重点'
       if (!q) return
       const size=(S.admin?44000:3600)-q.length-a.title.length
       if(size<200)return toast('问题过长，请精简后再问')

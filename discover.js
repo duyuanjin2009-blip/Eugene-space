@@ -56,7 +56,7 @@ export function pages(site, c) {
     if (
       visible(a, Date.now()) &&
       shown(a.type) &&
-      !a.private &&
+      !a.private && !a.trash && !a.password &&
       a.id &&
       a.title &&
       /^[\w-]+$/.test(a.id)
@@ -111,6 +111,17 @@ export async function discover(req, env, ctx) {
   const list = pages(site, c),
     allowed = list.filter((p) => p.index),
     map = allowed.filter((p) => p.map)
+  if(path==='/feed.xml'){
+    const xml=v=>esc(String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''))
+    const feed=allowed.filter(v=>v.path.startsWith('/blog/')).sort((a,b)=>b.updated-a.updated).slice(0,40)
+    return txt('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>'+
+      xml(site.brand||'Eugene Space')+' · 博客</title><link>'+origin+'/blog</link><description>最近发布的公开文章</description>'+
+      feed.map(v=>{
+        const url=xml(origin+v.path),date=new Date(v.updated)
+        return '<item><title>'+xml(v.title)+'</title><link>'+url+'</link><guid>'+url+'</guid><description>'+xml(v.desc)+'</description>'+
+        (v.updated && Number.isFinite(date.getTime())?'<pubDate>'+date.toUTCString()+'</pubDate>':'')+'</item>'
+      }).join('')+'</channel></rss>','application/rss+xml')
+  }
   if (path === '/sitemap.xml')
     return txt(
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +

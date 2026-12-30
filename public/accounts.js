@@ -79,7 +79,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false, flow='') {
   const before=root.querySelector('form')
   const old=before?.elements.email?.value || before?.elements.name?.value || ''
   const last=root.querySelector('.turn')
-  if(last) window.turnstile?.remove(last)
+  if(last){last.onready?.();try{window.turnstile?.remove?.(last)}catch{last.replaceChildren()}}
   const run=Symbol()
   root.run=run
   const signup = ['signup', 'register'].includes(mode),
@@ -228,6 +228,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false, flow='') {
       signup ? 'register' : reset ? 'reset' : mode,
       {...formToken(d),flow},
     )
+    if(!root.isConnected||root.run!==run)return
     if (r.recovery) return showKey(root, r, reset)
     if (r.pending) {
       toast('账号正在等待管理员审核')

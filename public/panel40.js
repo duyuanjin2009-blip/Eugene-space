@@ -86,7 +86,9 @@ export async function google(root, owner, mode='login',current=()=>root.isConnec
       return
     }
     try{
-      const res=await api('next/googleStart',{owner,pause:a==='pause'?!c.paused:undefined,bind:c.uid,signup:a==='signup',unlink:a==='unlink',first:a==='first',pass:a==='first'?parent.querySelector('input').value:undefined,sync:!!parent.querySelector('[name=sync]')?.checked,token:token()})
+      const ticket=owner&&c.uid?await googleProof(a==='pause'?'pause':a==='unlink'?'unlink':'link'):undefined
+      if(!current())return
+      const res=await api('next/googleStart',{owner,ticket,pause:a==='pause'?!c.paused:undefined,bind:c.uid,signup:a==='signup',unlink:a==='unlink',first:a==='first',pass:a==='first'?parent.querySelector('input').value:undefined,sync:!!parent.querySelector('[name=sync]')?.checked,token:token()})
       if(res.url)location.assign(res.url)
       else location.reload()
     }catch(e){if(turn)window.turnstile?.reset(turn);throw e}
@@ -554,8 +556,10 @@ export async function open(container, k, id) {
             )+'</details>',
         )
       submit(root, async (d) => {
+        const ticket=await googleProof('configure')
+        if(!root.isConnected)return
         await api('next/googleConfig', {
-          ...d,
+          ...d,ticket,
           enabled: !!d.enabled,signup:!!d.signup,
           rev: x.rev,
         })
@@ -658,5 +662,60 @@ export async function open(container, k, id) {
     $('select', root).onchange = draw
     $('[name=historyQuery]',root).oninput=draw
     draw()
+  })
+}
+
+async function googleProof(intent){
+  const call=d=>api('admin/security',d),s=await call()
+  const strict=s.owner||!s.methods.includes('password')
+  const action={link:'授权或换绑 Google 账号',configure:'修改 Google 登录配置',pause:'切换 Google 快捷登录状态',unlink:'解除 Google 账号绑定'}[intent]
+  const options=strict?[
+    ...(s.owner?['securityMail']:[]),...(s.methods.includes('totp')?['otp']:[]),
+    ...s.methods.filter(k=>['passkey','key'].includes(k)),...(s.left?['recovery']:[])
+  ]:[]
+  const labels={securityMail:'当前管理员邮箱验证码',otp:'验证器动态码',passkey:'通行密钥',key:'安全密钥',recovery:'恢复码'}
+  modal('管理员身份复核',form('<p>即将'+action+'。此次验证仅对本次操作有效。</p>'+
+    f('管理员密码','password','','password','required autocomplete=current-password')+
+    (options.length?sel('辅助验证方式','method5',options[0],Object.fromEntries(options.map(k=>[k,labels[k]])))+
+    '<div class="stack" id="extraProof5"></div>':''),'确认并继续'))
+  const fm=$('form',sheet),method=fm.elements.method5
+  if(method){
+    const extra=$('#extraProof5',fm)
+    method.onchange=()=>{
+      const k=method.value
+      extra.innerHTML=['passkey','key'].includes(k)?'<small>继续时请按系统提示验证设备。</small>':
+      (k==='securityMail'?'<button class="soft" type="button">发送安全操作码</button>':'')+
+         f(labels[k],k,'','text','required autocomplete=one-time-code')
+      const send=$('button',extra)
+      if(send)send.onclick=async()=>{
+        if(!fm.elements.password.reportValidity())return
+        send.disabled=true
+        const status=$('[role=status]',fm)
+        try{
+          await call({op:'securityCode',password:fm.elements.password.value})
+          status.textContent='安全操作码已发送到原管理员邮箱'
+          setTimeout(()=>send.disabled=false,60000)
+        }catch(e){send.disabled=false;status.textContent=e.message}
+      }
+    }
+    method.onchange()
+  }
+  return new Promise((resolve,reject)=>{
+    let complete=false
+    sheet.addEventListener('close',()=>{if(!complete)reject(Error('已取消，原设置不变'));fm.reset()},{once:true})
+    submit(fm,async d=>{
+      const kind=d.method5
+      if(['passkey','key'].includes(kind)){
+        const {credential}=await import('./identity.js')
+        const args=await credential(await call({op:'options',kind}))
+        d.confirm=(await call({op:'prove',kind,...args,password:d.password})).confirm
+      }
+      if(!fm.isConnected||!sheet.open)return
+      const {ticket}=await call({...d,op:'googleProof',intent})
+      if(!fm.isConnected||!sheet.open)return
+      complete=true
+      sheet.close()
+      resolve(ticket)
+    })
   })
 }

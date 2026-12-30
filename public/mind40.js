@@ -353,7 +353,7 @@ export async function open(parent, k) {
         toast('已保存，可在配置历史中恢复')
       }
     })
-    const lookup=admin?await (await import('./knowledge5.js')).library(el):null
+    const lookup=await (await import('./knowledge5.js')).library(el,admin)
     submit(el, async (d) => {
       ctrl = new AbortController()
       const stop = ctrl.signal,

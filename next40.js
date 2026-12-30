@@ -75,15 +75,33 @@ export async function next(a) {
     const value=post?(await get(key)).data:v
     return json({checked:value?.day===day,total:value?.total||0,streak:value?.day>=day-1?value.streak:0,xp:value?.xp||0})
   }
+  if(op==='sharedNotes'&&!post){
+    const {user}=await accounts.current()
+    const clause=" FROM config WHERE id GLOB 'kb5:*' AND (json_extract(data,'$.access')='public' OR (json_extract(data,'$.access')='selected' AND EXISTS (SELECT 1 FROM json_each(config.data,'$.members') AS member WHERE member.value=?)))"
+    const uid=user?.uid||null
+    if(!id)return json(await all("SELECT substr(id,5) id,json_extract(data,'$.title') title,json_extract(data,'$.category') category"+clause,uid))
+    const v=await one("SELECT json_extract(data,'$.body') body"+clause+" AND id=?",uid,'kb5:'+id)
+    check(v,'资料不存在或未授权',404)
+    return json(v)
+  }
   if(op==='notes'){
     requireOwner()
     const key='kb5:'+(id||uuid())
-    if(!post&&!id)return json((await all("SELECT substr(id,5) id,rev,json_extract(data,'$.title') title,json_extract(data,'$.category') category FROM config WHERE id GLOB 'kb5:*' ORDER BY json_extract(data,'$.updated') DESC")))
+    if(!post&&!id)return json((await all("SELECT substr(id,5) id,rev,json_extract(data,'$.title') title,json_extract(data,'$.category') category,json_extract(data,'$.access') access FROM config WHERE id GLOB 'kb5:*' ORDER BY json_extract(data,'$.updated') DESC")))
     if(!post)return json((await get(key)).data)
     if(d.remove){
       const r=await run('DELETE FROM config WHERE id=? AND rev=?',key,d.rev)
       check(r.meta.changes,'资料已被修改，重新打开后再试',409)
       return json({ok:true})
+    }
+    if(d.changeAccess){
+      const v=(await get(key)).data
+      check(v&&['public','private','selected'].includes(d.access),'无效的资料或权限')
+      const members=d.access==='selected'?[...new Set(String(d.members||'').trim().split(/[,，\s]+/).filter(Boolean))]:[]
+      check(d.access!=='selected'||members.length>0&&members.length<=50&&members.every(x=>/^[\w-]{1,90}$/.test(x)),'请填写 1 至 50 个用户 ID')
+      const res=await put(key,{...v,access:d.access,members,updated:now},d.rev)
+      log('知识库权限变更 · '+v.title+' · '+d.access,'security')
+      return res
     }
     check(d.category&&d.title&&typeof d.body==='string'&&d.body.length<=250000,'每份资料最多 25 万字')
     return put(key,{category:String(d.category).slice(0,50),title:String(d.title).slice(0,200),body:d.body,updated:now},d.rev)
