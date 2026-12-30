@@ -1,3 +1,4 @@
+import {launchGame} from './game-save.js'
 import {stations as allStations, staff as staffRoutes,hints40} from './edition.js'
 import {kitTools} from './tool-list.js'
 import { drive, receive } from './drive.js'
@@ -637,10 +638,11 @@ export async function showPage(k, id) {
     const standalone = '/play.html?id=' + encodeURIComponent(a.id)
     wrap(
       a.title,
-      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" src="${esc(path)}" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
+      `<div class="gamebox"><div class="spread game-tools">${link('games', '返回游戏厅', 'soft')}${external(standalone, '新窗口') + btn('fullscreen', '全屏切换', 'soft')}</div><iframe class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" title="游戏"></iframe></div><p class="muted copy">${esc(a.body)}</p>`,
       'games',
     )
     monitorGame($('.gameframe'), a, (msg) => toast(msg))
+    await launchGame($('.gameframe'),a,path)
   } else if (k === 'music') {
     wrap(
       names.music,
@@ -817,8 +819,8 @@ export async function showPage(k, id) {
 }
 export function packageUrl(item, token = '') {
   const pkg = item.package + (token ? '~' + token : '')
-  if (['localhost', '127.0.0.1'].includes(location.hostname))
-    return gamePath(pkg, item.entry)
+  if (item.type==='games'||['localhost', '127.0.0.1'].includes(location.hostname))
+    return gamePath(pkg, item.entry||'index.html')
   const host = item.type === 'cinema' ? '3d' : 'games'
   return (
     'https://' +
@@ -875,8 +877,8 @@ export function monitorGame(
     }
     if(preview&&['restricted-dependency','script-missing','runtime-error'].includes(event.data?.spaceGame)){
       const note=document.querySelector('#trialNote')
-      if(note&&!note.dataset.issue){
-        note.dataset.issue='1'
+      if(!note||!note.dataset.issue){
+        if(note)note.dataset.issue='1'
         onTimeout({'restricted-dependency':'游戏引用了受限的外部脚本或服务。若画面空白，请检查离线依赖。','script-missing':'脚本未载入。请检查压缩包中的文件是否完整及路径大小写。','runtime-error':'游戏脚本出现运行异常。请检查浏览器兼容性及 WebGL 支持。'}[event.data.spaceGame])
       }
     }

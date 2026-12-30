@@ -855,6 +855,7 @@ export function accountService(x) {
           "DELETE FROM config WHERE (id GLOB 'gallery34:*' OR id GLOB 'file33:*' OR id GLOB 'submit33:*' OR id GLOB 'comment33:*') AND json_extract(data,'$.uid')=?",
           uid,
         )
+        await run("DELETE FROM config WHERE id GLOB ?",'gameSave5:'+uid+':*')
         const remove = [
           accountKey(uid),
           await username(u.name),

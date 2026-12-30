@@ -13,34 +13,67 @@ export function excludedPath(name) {
 
 // A sandboxed third-party game can fail on a simple cookie feature probe.
 // Provide only ephemeral values inside this document. Never read or send real cookies.
-function sandboxGame() {
+export function sandboxGame() {
   const notify = (state) => {
     if (window.parent !== window)
       window.parent.postMessage({ spaceGame: state }, '*')
   }
-  // Sandboxed games may use Web Storage before painting their first frame.
-  // These maps are isolated to one frame and disappear on reload.
+  let seed
+  try {
+    if(parent!==window&&window.name.startsWith('esSave5:')){
+      seed=JSON.parse(window.name.slice(8))
+      window.name=''
+    }
+  } catch {}
   for (const key of ['localStorage','sessionStorage']) {
     try { if (window[key]) continue } catch {}
-    const entries=new Map()
+    const disk=key==='localStorage'&&seed?.channel
+    const entries=new Map(disk?seed.rows:[])
+    let dirty=false,timer
+    function flush(){
+      if(!dirty)return
+      dirty=false
+      const raw=JSON.stringify([...entries])
+      if(raw.length<=524288&&entries.size<=1024)
+        parent.postMessage({channel:disk,spaceSave5:raw},'*')
+    }
+    const changed=()=>{
+      if(!disk)return
+      dirty=true
+      if(timer)return
+      flush()
+      timer=setTimeout(()=>{timer=null;flush()},220)
+    }
+    if(disk){
+      window.addEventListener('pagehide',flush)
+      document.addEventListener('visibilitychange',flush)
+    }
     const methods={
       get length(){return entries.size},
       key(i){return Array.from(entries.keys())[Number(i)]??null},
       getItem(k){return entries.get(String(k))??null},
-      setItem(k,v){entries.set(String(k),String(v))},
-      removeItem(k){entries.delete(String(k))},
-      clear(){entries.clear()}
+      setItem(k,v){k=String(k);v=String(v);if(entries.get(k)!==v){entries.set(k,v);changed()}},
+      removeItem(k){if(entries.delete(String(k)))changed()},
+      clear(){if(entries.size){entries.clear();changed()}}
     }
-    const temporary=new Proxy(methods,{
+    const local=new Proxy(methods,{
       get(t,k){return k in t?t[k]:entries.get(k)},
       set(t,k,v){methods.setItem(k,v);return true},
       deleteProperty(t,k){methods.removeItem(k);return true},
       ownKeys(){return [...entries.keys()]},
       getOwnPropertyDescriptor(t,k){if(entries.has(k))return {configurable:true,enumerable:true,value:entries.get(k),writable:true}}
     })
-    try{Object.defineProperty(window,key,{configurable:true,value:temporary})}catch{}
+    try{Object.defineProperty(window,key,{configurable:true,value:local})}catch{}
+    if(key==='localStorage'){
+      const slot='Eugene.checkpoint.v1'
+      window.EugeneGame={
+        save:value=>methods.setItem(slot,JSON.stringify(value)),
+        load(){try{return JSON.parse(methods.getItem(slot))}catch{return null}},
+        clear:()=>methods.removeItem(slot)
+      }
+    }
   }
-  if(location.pathname.split('/')[1]?.includes('~')){
+  if(location.pathname.includes('~')){
     window.addEventListener('securitypolicyviolation',e=>{
       if(/^(script|connect|worker)-src/.test(e.effectiveDirective))notify('restricted-dependency')
     })
@@ -49,6 +82,27 @@ function sandboxGame() {
       else if(e.target===window)notify('runtime-error')
     },true)
     window.addEventListener('unhandledrejection',()=>notify('runtime-error'))
+  }
+  // This legacy board saves only the high score. Restore tiles after its own init.
+  if(/\/2048\/index\.html$/i.test(location.pathname)){
+    addEventListener('DOMContentLoaded',()=>{
+      const w=window,slot=w.EugeneGame
+      if(!slot||!Array.isArray(w.game)||w.game.length!==16||typeof w.updateDOM!=='function'||!w.scoreDiv)return
+      const old=slot.load()
+      if(old?.kind==='tiles1'&&Array.isArray(old.tiles)&&old.tiles.length===16&&old.tiles.every(n=>Number.isSafeInteger(n)&&n>=0)&&Number.isSafeInteger(old.score)){
+        document.getElementById('tile-container').replaceChildren()
+        w.game=old.tiles.map((value,index)=>value?{id:w.nextId++,index,value}:null)
+        w.score=old.score;w.scoreDiv.textContent=String(w.score)
+        w.updateDOM(Array(16).fill(null),w.game)
+      }
+      const store=()=>{
+        if(w.gameOver())slot.clear()
+        else slot.save({kind:'tiles1',score:w.score,tiles:w.game.map(t=>t?.value||0)})
+      }
+      const paint=w.updateDOM
+      w.updateDOM=function(...args){paint.apply(this,args);store()}
+      store()
+    },{once:true})
   }
   // An engine can hide its progress bar even when there is no GPU context.
   // Ignore detached feature probes and WebGL 2 failures with a WebGL 1 fallback.
@@ -120,13 +174,21 @@ function sandboxGame() {
   }
 }
 export const bootstrap = '<script>(' + installFrameClock.toString() + ')();(' + sandboxGame.toString() + ')()</script>'
-export async function gameDocument(response) {
+export async function gameDocument(response, base='') {
+  let prefix=bootstrap
+  if(base&&response.headers.get('Content-Type')?.startsWith('text/html')){
+    const imports={three:base+'_runtime/r170.js'}
+    for(const name of ['utils/BufferGeometryUtils','geometries/RoundedBoxGeometry','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/OutputPass','postprocessing/UnrealBloomPass'])
+      imports['three/addons/'+name+'.js']=imports.three
+    const map='<script type="importmap">'+JSON.stringify({imports})+'</script>'
+    if(base.startsWith('/api/play/'))prefix+=map
+  }
   // Cloudflare can stream even a large single-file HTML package.
   if (typeof HTMLRewriter !== 'undefined') {
     let inserted = false
     const insert = (el) => {
       if (!inserted) {
-        el.before(bootstrap, { html: true })
+        el.before(prefix, { html: true })
         inserted = true
       }
     }
@@ -135,7 +197,7 @@ export async function gameDocument(response) {
       .on('body', {
         element(el) {
           if (!inserted) {
-            el.prepend(bootstrap, { html: true })
+            el.prepend(prefix, { html: true })
             inserted = true
           }
         },
@@ -147,5 +209,5 @@ export async function gameDocument(response) {
   headers.delete('Content-Length')
   headers.delete('Accept-Ranges')
   const start = html.match(/^(?:\uFEFF?\s*<!doctype[^>]*>)?/i)[0]
-  return new Response(start + bootstrap + html.slice(start.length), { headers })
+  return new Response(start + prefix + html.slice(start.length), { headers })
 }

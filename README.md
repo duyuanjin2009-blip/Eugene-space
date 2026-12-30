@@ -1,8 +1,14 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.1.3_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.1.4_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v5.1.4_Ultra
+
+- 后台游戏库的“试玩”和“独立窗口试玩”共用主站隔离环境。草稿仍需授权，试玩不计入公开排行榜，预览进度只在本机保存。
+- 游戏厅“最近游玩”按本机打开时间排序。游客在本机保存，登录用户可同步已发布游戏的存档。隐私模式不写入游玩记录。
+- 可自动保留游戏自身写入 localStorage 的数据。只有最高分或设置的游戏不能据此复原关卡。内置 SLICK STEPS 和旧版 2048 另有局面恢复。其他游戏可在关卡变化时调用 `window.EugeneGame?.save({level, score})`，初始化时读取 `window.EugeneGame?.load()`，通关后调用 `window.EugeneGame?.clear()`。存档应是小型 JSON，云端每个版本最多 128 KiB。外部跳转、IndexedDB 和只保存在内存中的状态需另行适配。
 
 ### v5.1.3_Ultra
 

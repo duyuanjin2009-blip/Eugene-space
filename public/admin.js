@@ -1353,12 +1353,11 @@ export async function adminClick(action, id, el) {
         }
         return
       }
-      const src = a.package
-        ? packageUrl(a, (await api('admin/preview?id=' + a.package)).token)
-        : '/slick/index.html'
+      const {item,token}=await api('admin/game-trial?id='+encodeURIComponent(a.id))
+      const src=item.package?packageUrl(item,token):'/slick/index.html'
       modal(
         (a.type === 'cinema' ? '预览 · ' : '试玩 · ') + a.title,
-        `<div class="flow"><a class="soft" href="/play.html?preview=1&amp;id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">独立窗口试玩 ↗</a><small id="trialNote" role="status">正在装入游戏，试玩存档仅在本次页面内保留。</small></div><iframe title="游戏试玩" class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad" src="${esc(src)}"></iframe>`,
+        `<div class="flow"><a class="soft" href="/play.html?preview=1&amp;id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">独立窗口试玩 ↗</a><small id="trialNote" role="status">正在装入游戏，试玩数据保存在本机，与正式游玩分开。</small></div><iframe title="游戏试玩" class="gameframe" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad; autoplay"></iframe>`,
         'wide',
       )
       monitorGame(
@@ -1368,6 +1367,7 @@ export async function adminClick(action, id, el) {
         () => {const note=$('#trialNote');if(note&&!note.dataset.issue)note.textContent='已加载游戏页面 · 试玩不会公开作品'},
         true,
       )
+      await (await import('./game-save.js')).launchGame($('#sheet iframe'),item,src,true)
       return
     }
     case 'editfile': {

@@ -151,3 +151,7 @@ body:has(input:focus,textarea:focus,[contenteditable]:focus,dialog[open],.newsLa
  #welcome .dialset{margin-bottom:9px}
  #welcome .dialface{width:min(11svh,var(--diam))}
 }
+.resume514{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.resume514 h2{grid-column:1/-1}
+.resume514 a.soft{display:grid;min-width:0;gap:5px;text-align:left;justify-content:stretch;white-space:normal;overflow-wrap:anywhere;height:auto;padding:14px}
+.resume514 small{opacity:.82}

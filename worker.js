@@ -1,3 +1,4 @@
+import {gameState} from './game-state.js'
 import {queueReview,reviewAdmin} from './review5.js'
 import {ask} from './provider5.js'
 import {albumAuth} from './next40.js'
@@ -688,6 +689,7 @@ async function route(req, env, ctx) {
     if(!['auth','login','next/googleStatus','next/googleStart','next/googleCallback'].includes(path))return json({error:'网站维护中'},503)
   }
   if(!url.pathname.startsWith('/api/'))return discover(req,env,ctx)
+  if(path==='game-state')return gameState({accounts,get,req,q,post,run,throttle,parse,check,json,visible,now})
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
   if(path==='friend'||path.startsWith('friend/'))return friends({req,env,path,post,now,all,run,get,isAdmin,throttle,check,json,parse,clean,verify,inc,hash,ctx})
@@ -1222,6 +1224,12 @@ async function route(req, env, ctx) {
       key = decodeURIComponent(parts.slice(2).join('/'))
     check(/^[0-9a-f-]{36}(?:~[0-9a-f-]{36})?$/.test(parts[1]))
     const pkg = (await get('game:' + id)).data
+    if(pkg?.kind==='games'&&key==='_runtime/r170.js'){
+      if(!pkg.published)check(same(pkg.preview,preview),'内容尚未发布',403)
+      const lib=await env.ASSETS.fetch(new Request(url.origin+'/vendor/r170.js'))
+      check(lib.ok,'游戏依赖尚未就绪',503)
+      return new Response(lib.body,{headers:{'Content-Type':'text/javascript','Access-Control-Allow-Origin':'*','Cache-Control':'private,max-age=3600','Referrer-Policy':'no-referrer'}})
+    }
     const entry = pkg?.index?.find((x) => x[0] === key)
     check(
       entry && !excludedPath(key) && pkg.kind !== 'web',
@@ -1289,7 +1297,7 @@ async function route(req, env, ctx) {
         url.origin,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private,no-store',
-      'Referrer-Policy': 'same-origin',
+      'Referrer-Policy': 'no-referrer',
     }
     if (!length) return new Response('', { headers })
     ctx.waitUntil(inc('r2:get'))
@@ -1301,7 +1309,7 @@ async function route(req, env, ctx) {
     return req.method === 'GET' &&
       (pkg.kind || 'games') === 'games' &&
       /^html?$/.test(ext)
-      ? gameDocument(result)
+      ? gameDocument(result, key.endsWith('turbo-kart-rally-main/index.html')?'/api/play/'+parts[1]+'/':'')
       : result
   }
   if (path.startsWith('file/')) {

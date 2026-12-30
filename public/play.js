@@ -1,3 +1,4 @@
+import {launchGame} from './game-save.js'
 import {brandedTitle} from './paths.js'
 import {observe} from './observe.js'
 import { $, S, api, merge, on, safe } from './ui.js'
@@ -81,20 +82,22 @@ async function start() {
   })
   S.c = merge(site.data)
   S.admin = !!site.admin
+  S.member=site.member
   S.key = site.key
   $('#site-brand').textContent = S.c.brand
   let item = S.c.items.find(
     (x) => x.id === id && !x.draft && ['games', 'cinema'].includes(x.type),
   )
-  let preview=''
+  let preview='',trialMode=false
   if(S.admin&&(!item||new URLSearchParams(location.search).has('preview'))){
     const trial=await api('admin/game-trial?id='+encodeURIComponent(id))
+    trialMode=true
     item=trial.item
     preview=trial.token
     document.querySelector('#site-brand').textContent='管理员试玩 · '+item.title
   }
   if (!item || (!on(item.type)&&!S.admin)) return problem('未找到该作品或尚未发布')
-  if(!preview)observe(site.analytics,'play',id)
+  if(!trialMode)observe(site.analytics,'play',id)
   if (item.type === 'cinema') {
     if (item.package) return location.replace(packageUrl(item))
     if (item.id === 'orbit') return location.replace('/orbit.html')
@@ -105,7 +108,7 @@ async function start() {
     if (safe(item.url)) return location.replace(safe(item.url))
     return problem('缺少游戏入口')
   }
-  if (id === 'slick' && !item.package) scores()
+  if (!trialMode&&id === 'slick' && !item.package) scores()
   const path = item.package ? packageUrl(item,preview) : '/slick/index.html'
   frame.title = item.title
   frame.addEventListener(
@@ -119,6 +122,7 @@ async function start() {
     frame,
     item,
     (msg, reason) => {
+      if (trialMode&&reason!=='slow'&&!msg.includes('未能启用 WebGL')){const hint=$('#slow-hint');hint.textContent=msg;hint.hidden=false;setTimeout(()=>hint.hidden=true,5200);return}
       if (reason !== 'slow' || !box.hidden) return problem(msg, true)
       const hint = $('#slow-hint')
       hint.textContent = msg
@@ -131,8 +135,9 @@ async function start() {
       $('#slow-hint').hidden = true
       box.hidden = true
     },
+    trialMode,
   )
-  frame.src = path
+  await launchGame(frame,item,path,trialMode)
   full.hidden = !document.fullscreenEnabled
 }
 start().catch(() => problem('暂时无法读取游戏信息，请重试'))

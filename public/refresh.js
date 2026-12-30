@@ -1,3 +1,4 @@
+import {historyOf} from './game-save.js'
 import {S,esc,api,modal,sheet,list,link,toast,safe,blobDownload} from './ui.js'
 import {go,staff,menuName,hints40,cfg} from './edition.js'
 const $=(q,r=document)=>r.querySelector(q)
@@ -88,6 +89,13 @@ async function leaderboard(bar){
  panel.className='box stack leader5'
  panel.innerHTML='<div class="spread"><h2>游玩次数榜</h2>'+go('rank','完整榜单')+'</div><div class="flow">'+['今日','近七日','累计'].map((t,i)=>'<button class="soft" data-span="'+i+'">'+t+'</button>').join('')+'</div><ol></ol>'
  bar.before(panel)
+ const recent=list('games').map(g=>[g,historyOf(g)]).filter(([,h])=>h.at).sort((a,b)=>b[1].at-a[1].at).slice(0,4)
+ if(recent.length){
+   const section=document.createElement('section')
+   section.className='box stack resume514'
+   section.innerHTML='<h2>最近游玩</h2>'+recent.map(([g,h])=>'<a class="soft" href="/play.html?id='+encodeURIComponent(g.id)+'"><b>'+esc(g.title)+'</b><small>'+esc(h.label)+' · '+new Date(h.at).toLocaleDateString()+' · 本机 '+Number(h.plays)+' 次</small></a>').join('')
+   panel.before(section)
+ }
  let latest=0
  const paint=async n=>{
    const run=++latest

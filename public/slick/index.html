@@ -202,6 +202,7 @@ h2 { font-size: 24px; line-height: 1.05; letter-spacing: -.7px; margin: 9px 0; }
     <div id="rotate">Turn your phone upright<br><small>The kitchen plays best in portrait.</small></div>
   </main>
   <script src="/vendor/frame-clock.js"></script>
+  <script src="/vendor/sandbox-game.js"></script>
   <script>
 /* Generated from game_config.json and asset_map.json. No fetch: file:// works offline. */
 window.SLICK_ASSETS = {
@@ -610,6 +611,26 @@ if (typeof window.lib.getAsset !== 'function') {
     pointer.active = false; pointer.id = null; lastSwish = -100;
     clearHint();
   }
+  function checkpoint() {
+    var mode = state === "paused" ? previousState : state;
+    if (mode !== "playing" && mode !== "tutorial") return;
+    window.EugeneGame?.save({kind:"kitchen1",mode,time,clock,saved,escaped,entities,
+      nextSpawn,spawnIndex,seed,nextId,combo,lastCatch,introTypes,wax:Array.from(wax)});
+  }
+  function restoreRound() {
+    var r=window.EugeneGame?.load();
+    if (r?.kind!=="kitchen1" || !Array.isArray(r.entities) || r.wax?.length!==wax.length ||
+        !r.entities.every(function(e){return Object.hasOwn(C.thieves,e.kind)}) ||
+        !["tutorial","playing"].includes(r.mode) || !(r.clock>0)) return false;
+    reset(); time=r.time; clock=r.clock; saved=r.saved; escaped=r.escaped;
+    entities=r.entities; nextSpawn=r.nextSpawn; spawnIndex=r.spawnIndex; seed=r.seed;
+    nextId=r.nextId; combo=r.combo; lastCatch=r.lastCatch; introTypes=r.introTypes;
+    wax.set(r.wax); state=r.mode; pauseButton.style.visibility="visible"; pause();
+    return true;
+  }
+  setInterval(checkpoint,1500);
+  window.addEventListener("pagehide",checkpoint);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)checkpoint()});
   function start(withTutorial) {
     reset();
     overlay.hidden = true;
@@ -724,6 +745,7 @@ if (typeof window.lib.getAsset !== 'function') {
   }
   function finish(win, reason) {
     if (state === "result") return;
+    window.EugeneGame?.clear();
     if (parent !== window && win) parent.postMessage({ game:"slick", score: saved*1000 + Math.floor(clock*10) - escaped*100 }, "*");
     state = "result"; pointer.active = false; pointer.id = null;
     pauseButton.style.visibility = "hidden"; clearHint();
@@ -742,6 +764,7 @@ if (typeof window.lib.getAsset !== 'function') {
     } else tone(280, .25, .035, "triangle", 130);
   }
   function pause() {
+    checkpoint();
     if (state !== "playing" && state !== "tutorial") return;
     previousState = state; state = "paused"; pointer.active = false; pointer.id = null;
     showCard("modal", "THE KITCHEN CAN WAIT", "Take a little breather.",
@@ -1126,7 +1149,7 @@ if (typeof window.lib.getAsset !== 'function') {
         cache.getContext("2d").drawImage(original, 0, 0, cache.width, cache.height);
         spriteCache[key] = cache;
       });
-      ready = true; resize(); home();
+      ready = true; resize(); if(!restoreRound())home();
     } catch (error) {
       state = "error";
       showCard("modal", "ARTWORK COULD NOT LOAD", "Let's try that again.",

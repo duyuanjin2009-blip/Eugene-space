@@ -1,3 +1,4 @@
+import {sandboxGame} from './public/package-rules.js'
 import {installFrameClock} from './public/frame-clock.js'
 import {build} from 'esbuild'
 import {mkdirSync,rmSync,writeFileSync,copyFileSync} from 'node:fs'
@@ -28,7 +29,12 @@ copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',outdir+'/pdf.wor
 for(const [name,contents] of Object.entries(extras))await build({stdin:{contents,resolveDir:process.cwd()},outfile:outdir+'/'+name+'.js',format:'esm',bundle:true,platform:'browser',minify:true,legalComments:'eof'})
 await build({entryPoints:['cover-frame.js'],outfile:outdir+'/cover-frame.js',format:'iife',bundle:true,platform:'browser',minify:true,legalComments:'inline'})
 
+writeFileSync(outdir+'/sandbox-game.js','('+sandboxGame.toString()+')()')
 writeFileSync(outdir+'/frame-clock.js','('+installFrameClock.toString()+')()')
 
 import {readFileSync} from 'node:fs'
 writeFileSync('shell35.js','export const shell='+JSON.stringify(readFileSync('public/index.html','utf8'))+',headers='+JSON.stringify(readFileSync('public/_headers','utf8'))+'\n')
+
+// Match packages authored for r170 without allowing general third-party scripts.
+const addons=['utils/BufferGeometryUtils','geometries/RoundedBoxGeometry','postprocessing/EffectComposer','postprocessing/RenderPass','postprocessing/OutputPass','postprocessing/UnrealBloomPass']
+await build({stdin:{contents:["export * from 'three170'",...addons.map(name=>"export * from 'three170/addons/"+name+".js'")].join('\n'),resolveDir:process.cwd()},alias:{three:'three170'},outfile:outdir+'/r170.js',format:'esm',bundle:true,minify:true,legalComments:'inline',banner:{js:'/* '+readFileSync('node_modules/three170/LICENSE','utf8')+' */'}})
