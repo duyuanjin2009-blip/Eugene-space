@@ -125,7 +125,7 @@ const adminTitle = {
   assistant: '模型 API',
   files: '文件',
   security: '安全中心',
-  messages: '留言管理',
+  messages: '留言与 AI 审核',
   popups: '弹窗公告',
   overview: '概览',
   system: '系统',

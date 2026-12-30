@@ -32,7 +32,7 @@ export function letter(title, body, code = '', notice = false,system=false) {
 <p class="muted" style="letter-spacing:3px;font-size:11px;color:#63756e">EUGENE SPACE　/　${system?'OPERATIONS':notice ? 'BULLETIN' : 'ACCOUNT'}</p>
 <h1 style="font-size:23px;line-height:1.4">${safe(title)}</h1>
 ${code ? '<div style="padding:18px 3px;text-align:center;background:#e1efe8;color:#174e40;border-radius:14px;font:bold ' + (code.length > 6 ? 24 : 30) + 'px monospace;overflow-wrap:anywhere;word-break:break-all;letter-spacing:2px">' + safe(code) + '</div>' : ''}
-<div style="margin:20px 0">${body.replaceAll('\n', '<br>')}</div>
+<div style="margin:20px 0;overflow-wrap:anywhere;word-break:break-word">${body.replaceAll('\n', '<br>')}</div>
 <a href="${link}#${system?"pulse":"account"}" style="display:inline-block;padding:9px 20px;border-radius:24px;background:#18624f;color:white;text-decoration:none">${system?'通知中心':notice ? '管理订阅或退订' : '进入个人中心'} →</a>
 <p class="muted" style="margin-top:28px;border-top:1px solid #80938955;padding-top:16px;color:#63756e;font-size:12px">${system?'此邮件由站点事件规则发送，可在通知中心修改频率。':notice ? '你收到此邮件是因为已订阅站点公告。' : '请勿向他人透露验证码或密码。如有异常，请前往官网检查账号。'}<br>© Eugene Du. · <a style="color:inherit" href="${link}">duyuanjin2009.site</a></p></td></tr></table></body></html>`
 }

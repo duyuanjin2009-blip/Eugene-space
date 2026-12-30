@@ -344,8 +344,7 @@ body.day #launch.short.frontWait {
 html:has(body.onCover) {
   scroll-padding-bottom: 0;
 }
-.welcome.w-wait .w-center,
-body.onCover #holiday {
+.welcome.w-wait .w-center {
   visibility: hidden;
 }
 @media (max-width: 370px) {
@@ -399,7 +398,7 @@ body[data-skin=magazine] #app .mag-top .mag-ai span{display:none}
 body[data-skin=magazine] #app .mag-top .accountEntry{margin-left:2px;border-radius:22px;min-height:38px}
 body[data-skin=magazine] #app .mag-pills{display:flex;flex-wrap:wrap;gap:7px}
 body[data-skin=magazine] #app .mag-pill{font-size:13px;min-height:40px;padding:8px 12px}
-#app nav.bottom:not(.adminBottom){border-radius:25px;gap:4px;box-shadow:0 6px 24px #0002;padding:6px;max-width:calc(100vw - 24px);box-sizing:border-box}
+#app nav.bottom:not(.adminBottom){border-radius:25px;gap:4px;box-shadow:0 6px 24px #0002;padding:6px 6px calc(6px + env(safe-area-inset-bottom));margin-inline:auto;max-width:calc(100vw - 24px);box-sizing:border-box}
 #app nav.bottom:not(.adminBottom)>*{border-radius:19px;min-height:44px}
 }
 @media(max-width:380px){

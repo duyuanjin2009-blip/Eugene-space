@@ -352,15 +352,17 @@ export async function manage(root, page, id) {
     )
     const f = $('form', main)
     const preview = () => {
+      const count=Number(c.digits)||6
+      const sample=(c.codeStyle==='mixed'?'K4W8N3':'123456').repeat(Math.ceil(Math.min(128,count)/6)).slice(0,count)+(count>128?'…':'')
       const fill = (t) =>
         t
-          .replaceAll('{{code}}', '123456')
+          .replaceAll('{{code}}', sample)
           .replaceAll('{{minutes}}', String(c.minutes))
           .replaceAll('{{site}}', 'Eugene Space')
       $('iframe', main).srcdoc = letter(
         fill(f.elements.title.value),
         fill(f.elements.body.value),
-        f.elements.body.value.includes('{{code}}') ? '123456' : '',
+        f.elements.body.value.includes('{{code}}') ? sample : '',
         f.elements.kind.value === 'notice',
       ).replace(
         '<head>',

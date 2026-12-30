@@ -146,7 +146,7 @@ export async function open(container, k, id) {
                   check('step5','秒针按秒跳动',c.step5)+f('倒计时名称','untilTitle',c.untilTitle)+
                   f('倒计时目标 · 设备时间','until5',c.until5?new Date(c.until5-new Date(c.until5).getTimezoneOffset()*60000).toISOString().slice(0,16):'','datetime-local')+
                   '</div><aside class="box stack">'+sel('预览设备','preview5','390',{'390':'手机','820':'平板','1280':'电脑'})+'<div class="dialset" id="demo5"></div>'+go('admin/appearance','建站日期与运行时间')+'</aside></div></details><div class="pair40">'+
-                  check('pet','全站小河马 · 可拖动，双击暂时隐藏',c.pet!==false)+
+                  check('pet','立体小河马 · 默认右下角，可拖动，双击暂时隐藏',c.hippo5!==false)+
                   sel('桌面模式 Beta', 'beta', c.beta, {
                     on: '开放',
                     off: '保留经典版',
@@ -253,7 +253,7 @@ export async function open(container, k, id) {
         try{new Intl.DateTimeFormat('zh-CN',{timeZone:zoneCustom})}catch{throw Error('请从列表选择有效时区')}
         await settings({
           clockPhone:d.clockPhone,clockTablet:d.clockTablet,clockPC:d.clockPC,step5:!!d.step5,serverZone:new Intl.DateTimeFormat('zh-CN',{timeZone:d.serverZone||'Asia/Shanghai'}).resolvedOptions().timeZone,
-          pet:!!d.pet,until5:Date.parse(d.until5)||0,untilTitle:d.untilTitle,
+          hippo5:!!d.pet,until5:Date.parse(d.until5)||0,untilTitle:d.untilTitle,
           roomsPhone:d.roomsPhone,roomsPC:d.roomsPC,messagesPhone:d.messagesPhone,messagesPC:d.messagesPC,allowLook:!!d.allowLook,
           dialTone:d.dialTone,dialLight:d.dialLight,dialDark:d.dialDark,
           dialStyle:d.dialStyle,zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
@@ -623,7 +623,7 @@ export async function open(container, k, id) {
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
-        ? '<div class="hero40"><b>RELEASE</b><h2>v5.1.0_Ultra</h2>知识库权限、虚拟桌面、视频库、阅读批注和 Google 授权复核</div>'
+        ? '<div class="hero40"><b>RELEASE</b><h2>v5.1.1_Ultra</h2>知识库权限、虚拟桌面、视频库、阅读批注和 Google 授权复核</div>'
         : '') +
       f('查找记录','historyQuery','','search','placeholder="标题、版本、平台或分类"')+
       sel('筛选', 'filter', '', {

@@ -121,3 +121,16 @@ body.onCover #holiday,body[data-skin] #holiday{display:block;pointer-events:none
 #review5 summary{padding:12px 0;cursor:pointer}
 #review5 .flow{flex-wrap:wrap;align-items:center;gap:10px}
 #review5 input[type="number"]{width:6em;max-width:100%}
+.welcome .promo40:not(.float40){margin-block-end:12px;max-width:94vw;overflow-wrap:anywhere}
+body:has(.float40:not([hidden])) .pet5{bottom:calc(158px + env(safe-area-inset-bottom))}
+body[data-page=admin] #holiday,body[data-page=vault] #holiday{visibility:hidden}
+body.onCover #holiday{mask-image:linear-gradient(to right,#000 0%,#0008 28%,#0004 50%,#0008 72%,#000 100%)}
+@media(max-width:900px){
+ html:has(#app nav.bottom){scroll-padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+ #app nav.bottom{background:var(--bg);min-height:calc(62px + env(safe-area-inset-bottom));isolation:isolate}
+ #app nav.bottom:not(.adminBottom){inset-inline:0;bottom:0;margin-inline:auto;gap:0;max-width:100%;border-radius:20px 20px 0 0}
+ #app nav.bottom>*{min-width:0;flex:1 1 0;white-space:nowrap}
+ #app :is(button,a,input,textarea,select){scroll-margin-block-end:12px}
+ body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #app nav.bottom{visibility:hidden}
+ body:not(.onCover):has(#app nav.bottom) #app{padding-block-end:calc(72px + env(safe-area-inset-bottom))}
+}

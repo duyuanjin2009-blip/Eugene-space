@@ -219,6 +219,6 @@ export function refresh(k,id){
    footer.className='release5'
    footer.innerHTML=go('journal5','更新记录')+go('videos')+go('cabinet5')
    ;($('#app main')||$('#app')).append(footer)
-   if(cfg().pet!==false&&!sessionStorage.hidePet5)pet()
+   if(cfg().hippo5!==false&&!sessionStorage.hidePet5)pet()
  }
 }
