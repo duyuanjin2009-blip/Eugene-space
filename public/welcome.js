@@ -202,7 +202,15 @@ export function showWelcome(initial) {
   const root = $('#welcome'),
     jump = $('.w-down', root)
   fallback(root)
-  const detach40=personal(root)
+  let detach40=personal(root)
+  // Rebuild only the device-specific widgets. Keep signature playback, focus and scroll.
+  const ranges=[matchMedia('(max-width:760px)'),matchMedia('(max-width:1059px)')]
+  function adapt(){
+    if(!root.isConnected)return
+    detach40()
+    detach40=personal(root)
+  }
+  for(const range of ranges)range.addEventListener('change',adapt)
   const digits=root.querySelectorAll('.elapsed37 b')
   function update(){
     if(document.hidden||!digits.length)return
@@ -244,6 +252,7 @@ export function showWelcome(initial) {
   addEventListener('scroll', check, { passive: true })
   addEventListener('resize', check)
   clear = () => {
+    for(const range of ranges)range.removeEventListener('change',adapt)
     detach40();clearInterval(timer)
     document.removeEventListener('visibilitychange',update)
     removeEventListener('scroll', check)

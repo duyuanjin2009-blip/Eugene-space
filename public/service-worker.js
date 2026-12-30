@@ -1,5 +1,5 @@
 // Cache only the offline toolkit and immutable public assets. Never store pages, sessions or API responses.
-const bucket = 'eugene-offline-5.1.1_Ultra'
+const bucket = 'eugene-offline-5.1.2_Ultra'
 const files = [
   '/offline.html',
   '/symbol.svg','/favicon.svg','/eugene-96.png',

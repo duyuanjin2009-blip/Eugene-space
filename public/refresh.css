@@ -32,8 +32,8 @@
 .pet5{position:fixed;z-index:37;right:max(5px,env(safe-area-inset-right));border:0;--hippo:clamp(74px,8vw,108px);width:var(--hippo);height:var(--hippo);bottom:calc(env(safe-area-inset-bottom) + 96px);touch-action:none;padding:0;background:none;cursor:grab;transition:transform .4s,opacity .3s;filter:drop-shadow(0 5px 9px #1f1f4840)}
 .pet5 img{display:block;width:100%;pointer-events:none;user-select:none}.pet5:active{cursor:grabbing}
 .pet5.left5{left:max(5px,env(safe-area-inset-left));right:auto}
-.pet5.sleep5{transform:translateX(40%);opacity:.84}
-.pet5.left5.sleep5{transform:translateX(-40%)}
+.pet5.sleep5{transform:translateX(23%);opacity:.9}
+.pet5.left5.sleep5{transform:translateX(-23%)}
 body:has(dialog[open],input:focus,textarea:focus,#launch,.newsLayer) .pet5{visibility:hidden}
 body.onCover #holiday,body[data-skin] #holiday{display:block;pointer-events:none;z-index:23}
 #holiday[data-season=winter] i{color:#82bde6;text-shadow:0 0 4px #fff}
@@ -124,9 +124,12 @@ body.onCover #holiday,body[data-skin] #holiday{display:block;pointer-events:none
 .welcome .promo40:not(.float40){margin-block-end:12px;max-width:94vw;overflow-wrap:anywhere}
 body:has(.float40:not([hidden])) .pet5{bottom:calc(158px + env(safe-area-inset-bottom))}
 body[data-page=admin] #holiday,body[data-page=vault] #holiday{visibility:hidden}
+#welcome{isolation:auto}
+#welcome .w-center,#welcome>.w-down,#welcome>.w-control{z-index:24}
+@media(prefers-reduced-motion:no-preference){body.onCover #holiday{visibility:visible}}
 body.onCover #holiday{mask-image:linear-gradient(to right,#000 0%,#0008 28%,#0004 50%,#0008 72%,#000 100%)}
 @media(max-width:900px){
- html:has(#app nav.bottom){scroll-padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+ html:has(body:not(.onCover) #app nav.bottom){scroll-padding-bottom:calc(102px + env(safe-area-inset-bottom))}
  #app nav.bottom{background:var(--bg);min-height:calc(62px + env(safe-area-inset-bottom));isolation:isolate}
  #app nav.bottom:not(.adminBottom){inset-inline:0;bottom:0;margin-inline:auto;gap:0;max-width:100%;border-radius:20px 20px 0 0}
  #app nav.bottom>*{min-width:0;flex:1 1 0;white-space:nowrap}

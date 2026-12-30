@@ -319,7 +319,7 @@ export function personal(root) {
   const c = deviceClock(cfg()),
     center = $('.w-center', root)
   if (!center || S.gate) return () => {}
-  let clock,release
+  let clock,release,socialRow
   if (c.clock !== 'off') {
     clock = document.createElement('div')
     clock.className='dialset'
@@ -340,6 +340,7 @@ export function personal(root) {
   )
   if (list.length) {
     const row = document.createElement('div')
+    socialRow=row
     row.className = 'social40'
     list.forEach((x) => {
       const b = document.createElement('button')
@@ -410,7 +411,17 @@ export function personal(root) {
   }
   tick()
   const t = setInterval(tick, 1000)
-  return () => {clearInterval(t);release?.()}
+  return () => {
+    clearInterval(t)
+    release?.()
+    const row=clock?.closest('.time40')
+    const pill=row?.querySelector('.elapsed37')
+    if(pill)row.replaceWith(pill)
+    clock?.remove()
+    socialRow?.remove()
+    promo.remove()
+    countdown.remove()
+  }
 }
 export function shell(k) {
   $('#entry40')?.remove()
