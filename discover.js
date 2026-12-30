@@ -1,6 +1,6 @@
 import {credit} from './public/origin.js'
 import {bot as recordBot} from './visits.js'
-import { sections, cleanPath } from './public/paths.js'
+import { sections, cleanPath, brandedTitle } from './public/paths.js'
 import { kitTools } from './public/tool-list.js'
 import { safe as esc } from './public/letter.js'
 import { visible } from './extensions.js'
@@ -19,13 +19,13 @@ export function pages(site, c) {
     const path = cleanPath(k, item)
     if (!path) return
     const a = c.pages?.[path] || {}
-    const name = plain(a.title || title).slice(0, 120),
+    const name = brandedTitle(plain(a.title || title).slice(0, 104)),
       summary = plain(a.desc || desc || body || title).slice(0, 240)
     out.push({
       path,
       k,
       title: name,
-      desc: summary,
+      desc: summary.includes('杜源锦')?summary:'杜源锦 · '+summary,
       body: plain(body).slice(0, 16000),
       alt: a.alt || name,
       cover: item.cover || '',
@@ -219,7 +219,7 @@ export async function discover(req, env, ctx) {
     cover = /^https:\/\//.test(a.image)
       ? a.image
       : origin + '/social' + dest + '.png',
-    title = a.shareTitle || p.title,
+    title = brandedTitle(a.shareTitle || p.title),
     desc = a.shareDesc || p.desc
   const tags = {
     description: p.desc,
@@ -230,7 +230,8 @@ export async function discover(req, env, ctx) {
     'google-site-verification': c.google,
     'msvalidate.01': c.bing,
     'baidu-site-verification': c.baidu,
-    'og:site_name': 'Eugene Space',
+    author: '杜源锦',
+    'og:site_name': '杜源锦 · Eugene Space',
     'og:type': p.k.startsWith('item/') ? 'article' : 'website',
     'og:title': title,
     'og:description': desc,
@@ -269,7 +270,8 @@ export async function discover(req, env, ctx) {
                   : dest.startsWith('/tools/')
                     ? 'WebApplication'
                     : 'WebPage',
-        name: p.title,
+        name: dest==='/'?'杜源锦 · Eugene Space':p.title,
+        alternateName: dest==='/'?['Eugene Space','Eugene Du','杜源锦']:undefined,
         headline: p.title,
         description: p.desc,
         url: link,
@@ -347,7 +349,7 @@ export async function discover(req, env, ctx) {
   return txt(
     shell
       .replace(/<meta\s+name="description"[^>]*>/, '')
-      .replace('<title>Eugene Space</title>', () => head)
+      .replace('<title>杜源锦 · Eugene Space</title>', () => head)
       .replace(
         '<div id="app"></div>',
         () => '<div id="app">' + html + '</div>',

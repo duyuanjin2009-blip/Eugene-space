@@ -1,6 +1,6 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v4.0.0_Alpha_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.0.0_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
 
@@ -28,7 +28,9 @@
 
 新增记录使用原 D1 的 collection5、kb5 和 daily5 前缀，无需重建库。资料库和展柜记录随应用数据导出，R2 原件需另行保留。定时展示只控制记录可见性，公开素材仍可直接访问。
 
-社交标识取自 [Simple Icons 14.15.0](https://github.com/simple-icons/simple-icons/tree/14.15.0) 的 SVG，按 CC0 提供，商标归各自权利人所有。
+主站使用独立的圆形 E 站点图标，保留站内原签名。社交预设使用各开发者在 App Store 发布的彩色应用图标，QQ 钱包沿用 QQ 应用图标。商标与应用图标归各自权利人所有。备用图形来自 [Simple Icons](https://github.com/simple-icons/simple-icons/tree/14.15.0)。
+
+[支付宝-你的生活伙伴](https://apps.apple.com/cn/app/id333206289) · [哔哩哔哩-弹幕番剧直播高清视频](https://apps.apple.com/cn/app/id736536022) · [抖音](https://apps.apple.com/cn/app/id1142110895) · [Facebook](https://apps.apple.com/us/app/id284882215) · [GitHub](https://apps.apple.com/us/app/id1477376905) · [Instagram](https://apps.apple.com/us/app/id389801252) · [PayPal](https://apps.apple.com/us/app/id283646709) · [QQ](https://apps.apple.com/cn/app/id444934666) · [小红书](https://apps.apple.com/cn/app/id741292507) · [Telegram Messenger](https://apps.apple.com/us/app/id686449807) · [微信](https://apps.apple.com/cn/app/id414478124) · [微博](https://apps.apple.com/cn/app/id350962117) · [X](https://apps.apple.com/us/app/id333903271) · [YouTube](https://apps.apple.com/us/app/id544007664)
 
 | 想做什么 | 从这里进入 | 可以做的事 |
 | --- | --- | --- |

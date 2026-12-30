@@ -61,11 +61,10 @@ export async function panel(root, selected = '/') {
   root.style.overflowWrap = 'anywhere'
   root.innerHTML =
     row(
-      link('admin', '← 管理后台', 'soft') +
-        '<a href="/sitemap.xml" target="_blank">站点地图 ↗</a><a href="/robots.txt" target="_blank">爬虫规则 ↗</a>',
+      '<a href="/sitemap.xml" target="_blank">站点地图 ↗</a><a href="/robots.txt" target="_blank">爬虫规则 ↗</a>',
     ) +
     box(
-      '<small>SEARCH　/　EUGENE SPACE</small><h1>搜索管理中心</h1><h2>' +
+      '<small>SEARCH　/　EUGENE SPACE</small><h2>' +
         a.score +
         ' / 100</h2><p>允许收录 ' +
         a.count +
@@ -239,11 +238,20 @@ export async function panel(root, selected = '/') {
     const rows = Array.from({ length: n }, (_, i) =>
       new Date(Date.now() - (n - 1 - i) * 86400000).toISOString().slice(0, 10),
     )
+    const failures = new Map()
     const totals = {},
       daily = rows.map((day) => {
         let sum = 0
         for (const r of d.stats.filter((r) => r.day === day)) {
           const [, type, name] = r.item.split(':')
+          if(type==='404'){
+            const path=r.item.split(':').slice(3).join(':')
+            const rec=failures.get(path)||{path,count:0,last:'',probe:/\/(?:\.env(?:\.[\w.-]+)?|\.git\/config|(?:env|config|runtime-config|appsettings)\.(?:json|js))$/i.test(path)}
+            rec.count+=r.n
+            if(rec.last<day)rec.last=day
+            failures.set(path,rec)
+            continue
+          }
           if (type === 'ref') sum += r.n
           const k =
             (type === 'ref'
@@ -255,6 +263,10 @@ export async function panel(root, selected = '/') {
         }
         return [day, sum]
       })
+    const items=Array.from(failures.values()).sort((a,b)=>b.count-a.count)
+    const sum=a=>a.reduce((v,x)=>v+x.count,0)
+    const broken=items.filter(x=>!x.probe),probes=items.filter(x=>x.probe)
+    const report=(label,data,note)=>details(label+' · '+data.length+' 个路径 / '+sum(data)+' 次', '<small>'+note+'</small>'+data.map(r=>'<article class="miss5"><code>'+esc(r.path)+'</code><small>最近 '+esc(r.last)+' · '+r.count+' 次'+(list.some(p=>p.path===r.path)?' · 当前已有页面':'')+'</small></article>').join(''))
     $('#local35').innerHTML =
       '<h3>' +
       n +
@@ -262,13 +274,11 @@ export async function panel(root, selected = '/') {
       daily.reduce((s, v) => s + v[1], 0) +
       '</h3>' +
       chart(daily) +
-      '<p>' +
-      esc(
-        Object.entries(totals)
-          .map(([k, v]) => k + ' ' + v)
-          .join('　'),
-      ) +
-      '</p><small>按来源头与爬虫标识统计，不能确认访客身份。仅统计功能启用后的请求。</small>' +
+      '<div class="traffic5">'+Object.entries(totals).map(([k,v])=>'<span>'+esc(k)+'<strong>'+v+'</strong></span>').join('')+'</div>'+
+      '<small>依据来源头与爬虫标识汇总请求，不能确认访客身份。Google 收录状态请看下方收录明细。</small>'+
+      '<h3>404 请求分析</h3><small>以下是历史请求次数，不能用来判断收录失败的页面数。</small>'+
+      report('待排查的页面请求',broken,'检查旧链接、已下架内容与网址拼写。重复访问合并到同一路径。')+
+      report('疑似配置文件探测',probes,'按路径特征分类，无法确定访客身份。这些地址应保持不可访问，不要加入站点地图。')+
       details(
         '最近请求汇总',
         d.stats

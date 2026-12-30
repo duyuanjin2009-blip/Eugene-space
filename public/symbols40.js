@@ -1,6 +1,9 @@
 // Original 24-unit optical grid. Each application owns its glyph.
 import {esc,icon} from './ui.js'
 const paths={
+videos:'M3 4h18v16H3zM3 8h18M6 4l3 4m3-4 3 4m-5 3 5 3-5 3z',
+cabinet5:'M3 4h18v16H3zM12 4v16M8 11v2m8-2v2',
+journal5:'M4 8H2V3M3 8a10 10 0 1 1 0 9M12 7v6l4 2',
 works:'M2 7h20v13H2zM8 7V4h8v3M2 11q10 5 20 0M11 12h2v3h-2z',
 messages:'M3 4h18v13H9l-6 4zM8 10h.1M12 10h.1M16 10h.1',
 rooms:'M2 4h15v11H8l-4 4v-4H2zM20 9h2v10h-2v3l-5-3h-4M6 8h7M6 11h4',
@@ -100,7 +103,10 @@ const brands={
 'PayPal':['153f92','link',"<path d=\"M7.016 19.198h-4.2a.562.562 0 0 1-.555-.65L5.093.584A.692.692 0 0 1 5.776 0h7.222c3.417 0 5.904 2.488 5.846 5.5-.006.25-.027.5-.066.747A6.794 6.794 0 0 1 12.071 12H8.743a.69.69 0 0 0-.682.583l-.325 2.056-.013.083-.692 4.39-.015.087zM19.79 6.142c-.01.087-.01.175-.023.261a7.76 7.76 0 0 1-7.695 6.598H9.007l-.283 1.795-.013.083-.692 4.39-.134.843-.014.088H6.86l-.497 3.15a.562.562 0 0 0 .555.65h3.612c.34 0 .63-.249.683-.585l.952-6.031a.692.692 0 0 1 .683-.584h2.126a6.793 6.793 0 0 0 6.707-5.752c.306-1.95-.466-3.744-1.89-4.906z\"/>"]
 }
 export function brand(x){return Object.hasOwn(brands,x.preset||x.name)?brands[x.preset||x.name]:null}
+const official={'微信':'wechat','QQ':'qq','微博':'weibo','小红书':'rednote','Facebook':'facebook','X':'x','Instagram':'instagram','YouTube':'youtube','Telegram':'telegram','哔哩哔哩':'bili','抖音':'douyin','GitHub':'github','支付宝':'alipay','QQ 钱包':'qq','PayPal':'paypal'}
 export function badge(x){
+const name=x.preset||x.name
+if(!x.mark&&Object.hasOwn(official,name))return '<span class="badge40 appBrand5"><img src="/brands/'+official[name]+'.jpg" decoding="async" alt=""></span>'
 const preset=brand(x), logo=x.mark?esc(x.mark):preset?.[2]||esc(x.name?.slice(0,2))
 const c=/^#[\da-f]{6}$/i.test(x.color)&&!(preset&&!x.preset&&x.color==='#4084ed')?x.color:'#'+(preset?.[0]||'4084ed')
 return '<span class="badge40" style="--brand:'+c+'">'+(logo.startsWith('<')&&!logo.startsWith('<svg')?'<svg viewBox="0 0 24 24" fill="white" aria-hidden="true">'+logo+'</svg>':logo)+'</span>'

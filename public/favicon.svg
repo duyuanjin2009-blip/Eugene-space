@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>杜源锦 · Eugene Du</title>
+  <defs>
+    <linearGradient id="night" x1="0" x2=".8" y2="1">
+      <stop stop-color="#173940"/><stop offset=".66" stop-color="#0b1729"/><stop offset="1" stop-color="#13162d"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" x2=".7" y2="1">
+      <stop stop-color="#ddfff0"/><stop offset=".44" stop-color="#56f6ca"/><stop offset="1" stop-color="#44c4fc"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#night)"/>
+  <path d="M24 77C52 73 83 58 79 42C76 28 51 37 39 58C26 82 40 102 65 94Q84 88 98 70" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="15" fill="none"/>
+  <path d="M100 20Q102 34 114 36Q102 39 100 52Q97 39 87 36Q97 34 100 20Z" fill="#ffd080"/>
+</svg>

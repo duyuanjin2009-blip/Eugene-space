@@ -276,7 +276,7 @@ export function desktop() {
     for (let i = 0; i < icons.length; i += mobile&&!i?first:count)
       body += `<div class="ospage"><div class="osicons">${icons.slice(i, i + (mobile&&!i?first:count)).join('')}</div>${i === 0 ? `<div class="widgets"><button data-os="open:clock"><time></time><small>${esc(S.c.city)}　<b data-temp>${esc(S.temp || '—°')}</b></small></button>${on('music') ? player() : ''}</div>` : ''}</div>`
     q('.ospages').innerHTML = body
-    if(hyper)q('.widgets')?.insertAdjacentHTML('afterbegin','<button class="hyperdate" data-os="open:event">'+new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</button>')
+    if(hyper)q('.widgets [data-os="open:clock"]')?.insertAdjacentHTML('beforeend','<small class="widgetDate5">'+new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>')
     q('.osdots').innerHTML = $$('.ospage', os)
       .map((_, i) => button('page:' + i, '<i></i>', i ? '' : 'active'))
       .join('')

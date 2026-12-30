@@ -1,3 +1,4 @@
+import {brandedTitle} from './paths.js'
 import {welcomeFields,previewWelcome,welcomeSettings} from './welcome.js'
 import { publishPackage } from './importer.js'
 import {
@@ -156,7 +157,7 @@ async function persist(c) {
   S.c.items = S.c.items.filter(x=>!x.draft&&(!x.publishAt||x.publishAt<=Date.now())&&(!x.endAt||x.endAt>Date.now()))
   S.track = 0
   S.slide = 0
-  document.title = S.c.brand
+  document.title = brandedTitle(S.c.brand)
   S.apply()
 }
 function cfg() {

@@ -1,6 +1,6 @@
 {
   "name": "eugene-space",
-  "version": "4.0.0-Alpha-Ultra",
+  "version": "5.0.0-Ultra",
   "private": true,
   "type": "module",
   "description": "Personal portfolio with four responsive layouts for Cloudflare Workers",

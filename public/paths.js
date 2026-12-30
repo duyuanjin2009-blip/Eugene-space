@@ -1,3 +1,9 @@
+export function brandedTitle(value){
+  const title=String(value||'Eugene Space').trim()
+  if(title.includes('杜源锦'))return title
+  if(/Eugene Du\.?$/i.test(title))return title.replace(/Eugene Du\.?$/i,'杜源锦 · Eugene Du')
+  return title+' · 杜源锦'
+}
 export const sections = {
   home: '首页',
   friends:'友情链接',

@@ -1,3 +1,4 @@
+import {brandedTitle} from './paths.js'
 import {observe} from './observe.js'
 import { $, S, api, merge, on, safe } from './ui.js'
 import { packageUrl, challenges, monitorGame } from './pages.js'
@@ -99,7 +100,7 @@ async function start() {
     if (item.id === 'orbit') return location.replace('/orbit.html')
     return problem('缺少作品入口')
   }
-  document.title = item.title + ' · ' + S.c.brand
+  document.title = brandedTitle(item.title + ' · ' + S.c.brand)
   if (!item.package && id !== 'slick') {
     if (safe(item.url)) return location.replace(safe(item.url))
     return problem('缺少游戏入口')

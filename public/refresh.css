@@ -73,3 +73,36 @@ body.onCover #holiday,body[data-skin] #holiday{display:block;pointer-events:none
 .hit5[draggable=true]{cursor:grab}
 .hit5 a,.hit5 button{overflow-wrap:anywhere}
 .findSetting5{justify-self:start;font-size:14px}
+
+/* Text and actions must share available width, including at enlarged font sizes. */
+.inside :where(.section-title,.sheethead,.spread,.flow,.pairs,.choices,.vgrid,.stack,.quick,.fileline,.box,.field,.pair40,.index36) > :where(div,section,article,details,summary,span,small,label,strong,h1,h2,h3,h4,p,a,fieldset,form){min-inline-size:0;overflow-wrap:anywhere}
+.inside :where(.box,.vgrid,.stack,.field,.pair40,.section-title,.fileline,.flow,.spread,.index36),.sheetbody :where(.stack,.flow,.box,.field,.pair40){min-width:0}
+.inside :where(.section-title,.box,.stack,.flow,.spread) :is(h1,h2,h3,h4),.sheethead h2{line-height:1.32;overflow-wrap:anywhere;max-width:100%}
+.inside :is(.quick,.flow,.spread,.section-title) > :is(.soft,.primary,.backbtn),.sheetbody .flow > :is(.soft,.primary){white-space:normal;overflow-wrap:anywhere;max-width:100%;height:auto;line-height:1.42}
+.inside label.field :is(select,textarea,input:not([type=radio],[type=checkbox])),.sheetbody .field :is(select,textarea,input:not([type=checkbox],[type=radio])){min-width:0;max-width:100%;box-sizing:border-box}
+.sheethead h2{flex:1;min-width:0}
+.inside .top:has(#entry40) .brand{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.inside .top:has(#entry40) .brand img{flex-shrink:0}
+#seo35 :is(.box,.stack,.entry36,.index36,.field,.spread,code,summary,.flow > *){min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.traffic5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px}
+.traffic5 span,.miss5{display:grid;gap:6px;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:15px;padding:13px}
+.traffic5 strong{font-size:24px;font-variant-numeric:tabular-nums}
+.miss5 code{word-break:break-all}
+.badge40.appBrand5,.social40 button .badge40.appBrand5{border-radius:24%;overflow:hidden;background:none}
+.badge40.appBrand5 img,.social40 .badge40.appBrand5 img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.social40 button:has(.appBrand5){background:none;border:none;border-radius:24%;padding:0}
+.os.mobile .widgets>button[data-os="open:clock"]{display:flex;align-items:center;justify-content:center;flex-flow:column nowrap;gap:4px;min-width:0;padding:6px}
+.os.mobile .widgets>button[data-os="open:clock"]>small{display:block;text-align:center;font:500 12px/1.32 system-ui;margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os.mobile .widgets>button .dialset{display:flex;align-items:center;justify-content:center;width:100%;height:52px;flex:none}
+.os.mobile .widgets>button .dialset .face40{width:52px;height:52px}
+.os.mobile .widgets>button .dialset svg{width:100%;height:100%}
+.os.mobile .widgets .track{min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:760px){
+  .inside .section-title h1{flex:1 1 9ch;min-width:0;line-height:1.32}
+  .inside .section-title{row-gap:10px}
+  .inside :is(.field,.vbox,.flow,.stack) :is(code,pre){max-width:100%;overflow:auto}
+  .inside .container :is(.box,.stack,.field,.vgrid) :is(.spread,.flow){flex-wrap:wrap;row-gap:10px}
+  #page40 .row5 select{padding-inline:9px}
+  #seo35 .index36{grid-template-columns:minmax(0,1fr)}
+  .os.mobile .osicons .osicon span{display:block;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+}
