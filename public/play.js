@@ -1,4 +1,4 @@
-import {launchGame} from './game-save.js'
+import {launchGame} from './game-save.js?v=515'
 import {brandedTitle} from './paths.js'
 import {observe} from './observe.js'
 import { $, S, api, merge, on, safe } from './ui.js'
@@ -123,7 +123,8 @@ async function start() {
     item,
     (msg, reason) => {
       if (trialMode&&reason!=='slow'&&!msg.includes('未能启用 WebGL')){const hint=$('#slow-hint');hint.textContent=msg;hint.hidden=false;setTimeout(()=>hint.hidden=true,5200);return}
-      if (reason !== 'slow' || !box.hidden) return problem(msg, true)
+      if (reason !== 'slow') return problem(msg, true)
+      box.hidden=true
       const hint = $('#slow-hint')
       hint.textContent = msg
       hint.hidden = false

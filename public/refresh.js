@@ -1,4 +1,4 @@
-import {historyOf} from './game-save.js'
+import {historyOf} from './game-save.js?v=515'
 import {S,esc,api,modal,sheet,list,link,toast,safe,blobDownload} from './ui.js'
 import {go,staff,menuName,hints40,cfg} from './edition.js'
 const $=(q,r=document)=>r.querySelector(q)

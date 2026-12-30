@@ -1,4 +1,4 @@
-import {launchGame} from './game-save.js'
+import {launchGame} from './game-save.js?v=515'
 import {stations as allStations, staff as staffRoutes,hints40} from './edition.js'
 import {kitTools} from './tool-list.js'
 import { drive, receive } from './drive.js'
@@ -522,7 +522,7 @@ export async function showPage(k, id) {
       const recent = localStorage.esPrivate!=='1' && entries.find((e) => e.id === localStorage.lastGame)
       $('#catalog').insertAdjacentHTML(
         'beforebegin',
-        `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">继续玩 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="star">我的收藏</option><option value="link">外链</option></select></div>`,
+        `<div class="flow">${recent ? `<a class="primary" href="/play.html?id=${encodeURIComponent(recent.id)}" target="_blank" rel="noopener">最近打开 · ${esc(recent.title)}</a>` : ''}<input class="entry" type="search" placeholder="搜索游戏" id="gameFind"><select class="entry" id="gameFilter"><option value="">全部游戏</option><option value="portrait">竖屏</option><option value="landscape">横屏</option><option value="star">我的收藏</option><option value="link">外链</option></select></div>`,
       )
       $('#gameFind').oninput = $('#gameFilter').onchange = () => {
         $('#catalog').innerHTML =

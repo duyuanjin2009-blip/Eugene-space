@@ -81,6 +81,10 @@ export async function launchGame(frame,item,src,trial=false){
  window.addEventListener('message',receive)
  window.addEventListener('pagehide',sync)
  document.addEventListener('visibilitychange',flush)
- frame.name='esSave5:'+JSON.stringify({channel,rows:initial})
- frame.src=src
+ // Opaque sandbox navigation clears window.name on some Chromium builds.
+ // The fragment remains local to this frame and is never sent to the server.
+ const url=new URL(src,location.origin)
+ if(url.origin!==location.origin||!(url.pathname.startsWith('/api/play/')||url.pathname.startsWith('/slick/')))return
+ url.hash='esSave5='+encodeURIComponent(JSON.stringify({channel,rows:initial}))
+ frame.src=url.href
 }

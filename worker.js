@@ -1299,6 +1299,10 @@ async function route(req, env, ctx) {
       'Cache-Control': 'private,no-store',
       'Referrer-Policy': 'no-referrer',
     }
+    // Legacy offline sports packages route analytics to an empty local file.
+    // Supply the expected anonymous shape without contacting a tracker.
+    if(key.endsWith('football-strike/json/null.json')&&url.search.includes('/event/user'))
+      return new Response(req.method==='HEAD'?null:JSON.stringify({data:{uid:'offline',splitTests:[]}}),{headers})
     if (!length) return new Response('', { headers })
     ctx.waitUntil(inc('r2:get'))
     const obj = await env.MEDIA.get(id, { range: { offset, length } })

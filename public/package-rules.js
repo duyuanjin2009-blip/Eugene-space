@@ -18,11 +18,18 @@ export function sandboxGame() {
     if (window.parent !== window)
       window.parent.postMessage({ spaceGame: state }, '*')
   }
+  // On an opaque origin the getter itself can throw before loaders reach
+  // their offline fallback. Expose unsupported APIs as absent, never grant access.
+  for(const k of ['serviceWorker','storage']){
+    try{void navigator[k]}catch{
+      try{Object.defineProperty(navigator,k,{value:undefined,configurable:true})}catch{}
+    }
+  }
   let seed
   try {
-    if(parent!==window&&window.name.startsWith('esSave5:')){
-      seed=JSON.parse(window.name.slice(8))
-      window.name=''
+    if(parent!==window&&location.hash.startsWith('#esSave5=')){
+      seed=JSON.parse(decodeURIComponent(location.hash.slice(9)))
+      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     }
   } catch {}
   for (const key of ['localStorage','sessionStorage']) {
@@ -74,12 +81,13 @@ export function sandboxGame() {
     }
   }
   if(location.pathname.includes('~')){
+    const inPackage=url=>{try{return new URL(url).pathname.startsWith(location.pathname.split('~')[0]+'~')}catch{return false}}
     window.addEventListener('securitypolicyviolation',e=>{
-      if(/^(script|connect|worker)-src/.test(e.effectiveDirective))notify('restricted-dependency')
+      if(/^(script|connect|worker)-src/.test(e.effectiveDirective)&&!/(?:51\.la|google(?:syndication|analytics)|hm\.baidu)/i.test(e.blockedURI))notify('restricted-dependency')
     })
     window.addEventListener('error',e=>{
-      if(e.target?.tagName==='SCRIPT')notify('script-missing')
-      else if(e.target===window)notify('runtime-error')
+      if(e.target?.tagName==='SCRIPT'&&inPackage(e.target.src))notify('script-missing')
+      else if(e.target===window&&!/LA is not defined|cross-origin frame|chrome is not defined/.test(e.message||''))notify('runtime-error')
     },true)
     window.addEventListener('unhandledrejection',()=>notify('runtime-error'))
   }

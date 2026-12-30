@@ -1367,7 +1367,7 @@ export async function adminClick(action, id, el) {
         () => {const note=$('#trialNote');if(note&&!note.dataset.issue)note.textContent='已加载游戏页面 · 试玩不会公开作品'},
         true,
       )
-      await (await import('./game-save.js')).launchGame($('#sheet iframe'),item,src,true)
+      await (await import('./game-save.js?v=515')).launchGame($('#sheet iframe'),item,src,true)
       return
     }
     case 'editfile': {
