@@ -271,19 +271,23 @@ function appearance(c) {
               field('背景图片地址，留空恢复雪山', 'background', c.background) +
               select('节日特效', 'holiday', c.holiday, {
                 off: '关闭',
-                auto: '自动',
+                auto: '全年自动 · 节日优先，其余按四季',
+                dragon:'端午 · 竹叶粽香',
+                christmas:'圣诞 · 松树礼物',
                 winter: '冬日飘雪',
                 spring: '落樱',
                 autumn: '秋叶',
                 stars: '星光',
                 newyear: '新年 · 红灯金雨',
-                fireworks:'跨年 · 绽放烟花',
+                fireworks:'跨年 · 灯笼烟花',
                 moon:'中秋 · 月桂流光',
                 summer:'仲夏 · 萤火',
                 heart:'七夕 · 心愿',
                 lantern:'元宵 · 天灯',
               })+
               select('节日效果密度','seasonPower',c.seasonPower||'normal',{light:'轻柔',normal:'适中',rich:'丰富'})+
+              select('随机掉落彩蛋','giftRate',c.giftRate||'normal',{normal:'开启 · 适中',rare:'开启 · 偶尔',often:'开启 · 频繁',off:'关闭'})+
+              '<small>开启背景动效后，自动模式每天都有装饰。浏览时有机会接到礼物，点开查看祝福。减少动态效果时暂停。</small>'+
               select('点击特效 · 独立开关','tapStyle',c.tapStyle||'off',{off:'关闭',spark:'开启 · 碎星',wave:'开启 · 涟漪',flower:'开启 · 花瓣',heart:'开启 · 爱心'}),
           ),
         ) +
@@ -1303,7 +1307,7 @@ export async function adminClick(action, id, el) {
       ])
         c[key] = defaultSettings[key]
       c.edition = {...c.edition,dark:c.theme}
-      c.tapStyle='off';c.seasonPower='normal'
+      c.tapStyle='off';c.seasonPower='normal';c.giftRate='normal'
       break
     case 'import':
       importDialog()
@@ -1529,6 +1533,7 @@ export async function adminSubmit(form, key, d) {
         'holiday',
         'tapStyle',
         'seasonPower',
+        'giftRate',
         'background',
       ])
         c[k] = d[k]

@@ -1,4 +1,4 @@
-import {effects} from './effects5.js'
+import {effects} from './effects5.js?v=513'
 import {brandedTitle} from './paths.js'
 import {clearRail} from './floors.js'
 import {observe} from './observe.js'

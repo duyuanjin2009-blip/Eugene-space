@@ -7,7 +7,7 @@ const fields=[
  ['lab40','serverZone','时钟 · 服务器时间'],['lab40','zoneCustom','时钟 · 自定义时区'],
  ['lab40','hand','时钟 · 秒针颜色'],['lab40','clockPhone','时钟 · 手机独立设置'],
  ['lab40','mobileOS','桌面小组件 · 时钟与布局'],['lab40','chat','聊天中心 · QQ / 微信外观'],
- ['admin/appearance','tapStyle','点击特效 · 涟漪 碎星 爱心'],['lab40','dialTone','时钟 · 按时间切换深色浅色'],['mailadmin','codeStyle','验证码 · 字符 位数'],['admin/messages','reviewMode','AI 审核'],['lab40','pet','浮屏小宠物'],['lab40','title','活动入口'],['lab40','menu','三条杠菜单'],
+ ['admin/appearance','giftRate','节日特效 · 随机彩蛋 礼物'],['admin/appearance','tapStyle','点击特效 · 涟漪 碎星 爱心'],['lab40','dialTone','时钟 · 按时间切换深色浅色'],['mailadmin','codeStyle','验证码 · 字符 位数'],['admin/messages','reviewMode','AI 审核'],['lab40','pet','浮屏小宠物'],['lab40','title','活动入口'],['lab40','menu','三条杠菜单'],
  ['auth40','client','第三方授权 · Google 谷歌登录'],['auth40','enabled','Google 授权开关'],
  ['draw40','preset5','预设字体 · 运行时间同款'],['draw40','font','上传字体'],
  ['admin/appearance','startAt37','时钟 · 建站日期与运行时间格式'],['admin/appearance','holiday','节日效果'],
@@ -145,7 +145,7 @@ function pet(){
  const el=document.createElement('button'),img=new Image()
  el.type='button';el.className='pet5'
  el.setAttribute('aria-label','小河马，轻触互动，双击收起，拖动换边')
- const path='/pet/'+({winter:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
+ const path='/pet/'+({winter:'winter',christmas:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
  img.alt='';img.src=path+'0.webp';img.draggable=false
  el.append(img);document.body.append(el)
  const dock=(left,y)=>{

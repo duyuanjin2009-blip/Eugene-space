@@ -1,11 +1,12 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.1.2_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v5.1.3_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
 
-### v5.1.2_Ultra
+### v5.1.3_Ultra
 
+- 全年自动模式按设备日期匹配节日和四季。跨年可看到灯笼与烟花，礼盒彩蛋可点开查看祝福。后台可调整掉落频率或关闭。
 - [外观设计](https://duyuanjin2009.site/#admin/appearance)可以分别设置网站明暗、节日效果密度和点击反馈。系统减少动态效果的偏好优先。右下角的河马轻触换表情，拖动换边，双击在本次访问中收起。
 - [时钟设置](https://duyuanjin2009.site/#lab40)支持每个时区独立判断明暗，共用可自定的日间和夜间切换时间。跨午夜也适用。
 - [邮件服务](https://duyuanjin2009.site/#mailadmin)支持手填邮箱验证码位数和字母数字混合。建议至少六位。管理员验证码和用户邮箱验证码共用字符规则。验证器动态码保持原配置。
