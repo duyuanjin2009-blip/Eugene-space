@@ -126,18 +126,21 @@ export function loginOptions(auth) {
             clearInterval(timer)
             btn.disabled = false
             btn.textContent = '重新发送'
+            if(turn?.hidden){turn.hidden=false;window.turnstile?.reset(turn)}
           } else btn.textContent = left + ' 秒后可重发'
         }, 1000)
       } catch (e) {
         status.textContent = e.message
         btn.disabled = false
       } finally {
-        if (turn && window.turnstile) window.turnstile.reset(turn)
+        if(turn && window.turnstile){ if(btn.disabled)turn.hidden=true;else window.turnstile.reset(turn) }
       }
     }
   }
   const update = () => {
     const k = f.elements.kind.value
+    const turn=$('.turn',f)
+    if(turn?.hidden){turn.hidden=false;window.turnstile?.reset(turn)}
     if (f.elements.account) {
       const hidden = !['password','mailOnly'].includes(k)
       f.elements.account.closest('label').hidden = f.elements.account.disabled =

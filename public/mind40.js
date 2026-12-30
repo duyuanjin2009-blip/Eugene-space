@@ -353,6 +353,7 @@ export async function open(parent, k) {
         toast('已保存，可在配置历史中恢复')
       }
     })
+    const lookup=admin?await (await import('./knowledge5.js')).library(el):null
     submit(el, async (d) => {
       ctrl = new AbortController()
       const stop = ctrl.signal,
@@ -363,7 +364,7 @@ export async function open(parent, k) {
       actions = []
       const set = (t) => (phase.textContent = t)
       try {
-        let context = ''
+        let context = lookup?await lookup(query):''
         if (d.file.size) {
           if (d.file.size > 16000000) throw Error('附件请控制在 16 MB 内')
           set('提取参考资料')

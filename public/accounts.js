@@ -75,7 +75,13 @@ function showKey(root, r, reset = false) {
   )
   bind(root, (a) => (a === 'copy' ? copy(r.recovery) : refresh()))
 }
-function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
+function auth(root, o, mode = 'login', sent = '', returnRoom = false, flow='') {
+  const before=root.querySelector('form')
+  const old=before?.elements.email?.value || before?.elements.name?.value || ''
+  const last=root.querySelector('.turn')
+  if(last) window.turnstile?.remove(last)
+  const run=Symbol()
+  root.run=run
   const signup = ['signup', 'register'].includes(mode),
     reset = ['reset', 'recovery'].includes(mode),
     mail = ['signup', 'signin', 'reset', 'bind'].includes(mode)
@@ -143,7 +149,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
     if (!reset && mode !== 'bind')
       html += tick('remember', '在此设备保持登录 30 天', false)
   }
-  html += guard(o, scene)
+  if(!(flow && sent && o.guard.send)) html += guard(o, scene)
   root.innerHTML =
     '<section class="box stack accountAuth"><div class="spread"><h2>' +
     authTitle[mode] +
@@ -187,7 +193,14 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
           : '')
       : '') +
     '</section>'
+  const current=root.querySelector('form')
+  if(!sent && old && !['register','signup'].includes(mode)){
+    const e=current.elements
+    if(e.email && old.includes('@'))e.email.value=old
+    else if(e.name)e.name.value=old
+  }
   challenges()
+  if(['login','register'].includes(mode)) import('./panel40.js').then(m=>m.google(current,false,mode,()=>root.run===run && root.isConnected)).catch(e=>toast(e.message))
   bind(root, (a, k) => {
     if (a === 'tab') auth(root, o, k, '', returnRoom)
     if (a === 'back') refresh()
@@ -195,8 +208,9 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
   })
   submit(root, async (d) => {
     if (send) {
-      await call('send', { ...formToken(d), purpose: mode })
-      auth(root, o, mode, d.email.trim(), returnRoom)
+      const reply=await call('send', { ...formToken(d), purpose: mode })
+      if(!root.isConnected||root.run!==run)return
+      auth(root, o, mode, d.email.trim(), returnRoom,reply.flow)
       const again = $('[data-do=resend]', root)
       const until = Date.now() + o.delay * 1000
       const tickDown = () => {
@@ -212,7 +226,7 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false) {
     if ((signup || reset) && d.pass !== d.repeat) throw Error('两次密码不一致')
     const r = await call(
       signup ? 'register' : reset ? 'reset' : mode,
-      formToken(d),
+      {...formToken(d),flow},
     )
     if (r.recovery) return showKey(root, r, reset)
     if (r.pending) {
@@ -303,6 +317,7 @@ export async function accountPage(root, k, id) {
             link('preferences', '偏好设置', 'soft'),
         ),
     ) +
+    '<div class="box spread" id="daily5"></div>'+
     '<div class="accountCols"><div class="stack">' +
     card(
       '个人资料',
@@ -379,6 +394,14 @@ export async function accountPage(root, k, id) {
     ) +
     card('创作与通知', '<div id="inbox33"></div>') +
     '<div id="files33"></div></div></div>'
+  const daily=async(post=false)=>{
+    const node=$('#daily5',root)
+    if(!node)return
+    const v=await api('next/checkin',post?{}:undefined)
+    node.innerHTML='<div><b>Lv.'+(1+Math.floor(v.xp/100))+'　'+(v.streak>=30?'星河常客':v.streak>=7?'一周之约':'初见')+'</b><p>连续 '+v.streak+' 天 · 累计 '+v.total+' 天 · '+v.xp+' 经验</p></div><button class="soft" '+(v.checked?'disabled':'')+'>'+(v.checked?'今日已签到':'每日签到')+'</button>'
+    $('button',node).onclick=async e=>{e.target.disabled=true;try{await daily(true)}catch(err){e.target.disabled=false;toast(err.message)}}
+  }
+  daily().catch(()=>$('#daily5',root)?.remove())
   submit($('#profile33'), async (d) => {
     await call('profile', d)
     refresh()

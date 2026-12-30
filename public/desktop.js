@@ -30,7 +30,7 @@ const available = [
   'tools',
   'files',
   'music',
-  'photos','gallery',
+  'photos','gallery','videos','cabinet5','journal5',
   'blog',
   'links',
   'guest',
@@ -283,8 +283,23 @@ export function desktop() {
     tick()
   }
   function tick() {
-    for (const t of $$('time', os))
-      t.textContent = new Date().toTimeString().slice(0, 5)
+    for(const t of $$('time',os)){
+      if(t.closest('.dialset'))continue
+      t.textContent=new Date(Date.now()+(S.clockOffset||0)).toTimeString().slice(0,5)
+    }
+    const cell=q('.widgets [data-os="open:clock"]')
+    if(cell&&!cell.dataset.clock5&&S.c.edition?.clock!=='off'){
+      cell.dataset.clock5='1'
+      import('./dials40.js').then(({clocks})=>{
+        if(!cell.isConnected)return
+        const mount=document.createElement('span')
+        mount.className='dialset'
+        cell.querySelector('time')?.replaceWith(mount)
+        const stop=clocks(mount,{...S.c.edition,clockCount:1,diameter:62,date:false,zone:'device',digital:false})
+        const watcher=new MutationObserver(()=>{if(!mount.isConnected){stop();watcher.disconnect()}})
+        watcher.observe(app,{childList:true,subtree:true})
+      })
+    }
   }
   function arrange(k) {
     const pin = pins().includes(k)

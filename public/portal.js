@@ -25,6 +25,7 @@ export function submit(el,fn){
  f.onsubmit=async e=>{
    e.preventDefault();e.stopPropagation()
    const button=$('button[type=submit]',f),status=$('[role=status]',f)
+   if(button.disabled)return
    button.disabled=true;status.textContent='处理中…'
    try{await fn(values(f),f);status.textContent='已完成'}
    catch(e){status.textContent=e.message;toast(e.message);if(window.turnstile&&$('.turn',f))window.turnstile.reset($('.turn',f))}

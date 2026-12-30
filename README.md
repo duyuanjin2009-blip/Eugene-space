@@ -4,6 +4,24 @@
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
 
+### 新功能与入口
+
+| 功能 | 入口 | 使用说明 |
+| --- | --- | --- |
+| 视频库 | [视频库](https://duyuanjin2009.site/#videos) | 上传 MP4、WebM 或填写 HTTPS 地址。第三方分享页可打开原链接。草稿仅隐藏列表记录，上传文件为公开资源 |
+| 更新记录 | [按分类浏览](https://duyuanjin2009.site/#journal5) | 展开详情，支持关键词与时间筛选 |
+| 个人展柜 | [展柜](https://duyuanjin2009.site/#cabinet5) | 设备、旅行、开发记录和定时公开的文字胶囊 |
+| 登录与授权 | [安全中心](https://duyuanjin2009.site/#admin/security) | 原管理员可绑定另一 Google 邮箱，暂停或恢复快捷登录。先完成 OAuth 客户端配置 |
+| 时间与字体 | [时钟](https://duyuanjin2009.site/#lab40) · [字体](https://duyuanjin2009.site/#draw40) | 按设备预览时间。圆润预设沿用站内 Nunito 和 Zen Maru |
+| 资料与下载 | [AI 工作台](https://duyuanjin2009.site/#work40) · [下载队列](https://duyuanjin2009.site/#load40) | 管理员勾选知识库引用后，匹配段落会发给已配置的模型。下载计划在到期后的队列轮次处理 |
+| 发布与固件 | [编辑器](https://duyuanjin2009.site/#publish) | 插入模板、整理目录与摘要，按设备启用 OTA |
+
+固件客户端可读取 `/api/next/ota?model=MODEL&hardware=HW&channel=stable`。渠道支持 stable、beta 和 alpha。优先返回最近更新的符合条件的公开版本。客户端需核验版本、兼容性与校验值。
+
+新增记录使用原 D1 的 collection5、kb5 和 daily5 前缀，无需重建库。资料库和展柜记录随应用数据导出，R2 原件需另行保留。定时展示只控制记录可见性，公开素材仍可直接访问。
+
+社交标识取自 [Simple Icons 14.15.0](https://github.com/simple-icons/simple-icons/tree/14.15.0) 的 SVG，按 CC0 提供，商标归各自权利人所有。
+
 | 想做什么 | 从这里进入 | 可以做的事 |
 | --- | --- | --- |
 | 浏览内容 | [博客](https://duyuanjin2009.site/#blog) · [作品](https://duyuanjin2009.site/#works) · [固件](https://duyuanjin2009.site/#firmware) | 继续上次阅读、查看适用平台、版本和下载信息 |

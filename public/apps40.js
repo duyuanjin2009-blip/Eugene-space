@@ -48,6 +48,7 @@ const styles = {
   time: '时光轴',
   book: '翻页相册',
   night: '星夜',
+  campus:'青春毕业', instant:'拍立得', reel:'胶片相机', magazine5:'极简杂志', journey:'旅行地图', depth5:'3D 相册',
 }
 const templates = {
   contact: ['姓名', '邮箱', '留言'],
@@ -126,7 +127,7 @@ function album(root, x) {
   let n = 0
   const media = x.media || []
   const card = (v, i) =>
-    '<figure class="shot40">'+(x.style==='time'&&v.date?'<time>'+esc(v.date)+'</time>':'') +
+    '<figure class="shot40">'+(['time','journey','campus'].includes(x.style)&&v.date?'<time>'+esc(v.date)+'</time>':'') +
     (v.video
       ? '<video controls playsinline preload="metadata"'
       : '<img loading="lazy" alt="' + esc(v.caption) + '"') +

@@ -303,6 +303,7 @@ export function accountService(x) {
       now,
     )
     check(wait, '该邮箱刚刚申请过验证码，请稍后再试', 429)
+    const flow=uuid()
     if (allowed) {
       const key = await otpKey(to, purpose, u?.uid)
       const code = Array.from({ length: c.digits }, () => {
@@ -315,6 +316,7 @@ export function accountService(x) {
       const nonce = uuid()
       await put(key, {
         nonce,
+        guarded: challengeRules(c,env).send?await hash(flow):'',
         proof: await digest(key, nonce, code),
         tries: 0,
         expires: now + c.minutes * 60000,
@@ -335,9 +337,18 @@ export function accountService(x) {
         throw e
       }
     }
-    return json({ ok: true, delay: c.delay })
+    return json({ ok: true, flow, delay: c.delay })
   }
-  async function consume(to, purpose, code, uid = '') {
+  // The email code must still be consumed atomically. Only the same challenged
+  // delivery, recipient and purpose can satisfy the second bot check.
+  async function mailGuard(c,action,d,to,purpose,uid='') {
+    if(to && challengeRules(c,env).send && challengeRules(c,env)[action]) {
+      const record=(await get(await otpKey(to,purpose,uid))).data
+      if(record?.guarded && typeof d.flow==='string' && record.guarded===await hash(d.flow) && record.expires>now && record.tries<5) return record.nonce
+    }
+    await guard(action,d)
+  }
+  async function consume(to, purpose, code, uid = '', challengeNonce) {
     const key = await otpKey(to, purpose, uid)
     const invalid = '验证码无效、已用完或已过期，请重新申请'
     check(mailValid(to) && /^\d{4,8}$/.test(code), invalid, 403)
@@ -348,6 +359,7 @@ export function accountService(x) {
     )
     check(r, invalid, 403)
     const v = JSON.parse(r.data)
+    check(!challengeNonce || challengeNonce===v.nonce,invalid,403)
     check(same(v.proof, await digest(key, v.nonce, code)), invalid, 403)
     check(
       (await run('DELETE FROM config WHERE id=? AND rev=?', key, r.rev)).meta
@@ -390,7 +402,7 @@ export function accountService(x) {
     const name = normalize(d.name || d.nick),
       to = email(d.email)
     check(c.register && (to ? c.byMail : c.byName), '暂未开放该注册方式', 403)
-    await guard('register', d)
+    const verified=await mailGuard(c,'register',d,to,'signup')
     check(
       !c.invite ||
         same(await hash(env.PEPPER + String(d.invite || '')), c.invite),
@@ -403,7 +415,7 @@ export function accountService(x) {
     check(!(await get(key)).data, '该用户名已使用，请选择其他名称', 409)
     if (to) {
       check(c.primary, '邮箱服务未开启', 403)
-      await consume(to, 'signup', d.otp)
+      await consume(to, 'signup', d.otp,'',verified)
     }
     const uid = uuid(),
       recovery = uuid()
@@ -432,12 +444,12 @@ export function accountService(x) {
     return createSession(c, u, d.remember, recovery)
   }
   async function login(c, d, byCode) {
-    await guard(byCode ? 'mailLogin' : 'login', d)
+    const verified=byCode?await mailGuard(c,'mailLogin',d,email(normalize(d.name||d.nick||d.email)),'signin'):await guard('login',d)
     const n = normalize(d.name || d.nick || d.email)
     const key = n.includes('@') ? await emailKey(email(n)) : await username(n)
     if (byCode) {
       check(c.primary, '邮箱服务未开启', 403)
-      await consume(email(n), 'signin', d.otp)
+      await consume(email(n), 'signin', d.otp,'',verified)
     }
     const info = (await get(key)).data
     let u = info?.uid ? (await get(accountKey(info.uid))).data : null
@@ -711,10 +723,10 @@ export function accountService(x) {
     if (action === 'login' || action === 'signin')
       return login(c, d, action === 'signin')
     if (action === 'reset') {
-      await guard('reset', d)
+      const verified=await mailGuard(c,'reset',d,to,'reset')
       validatePassword(d.pass)
       const lookup = to ? await emailKey(to) : await username(d.name)
-      if (to) await consume(to, 'reset', d.otp)
+      if (to) await consume(to, 'reset', d.otp,'',verified)
       const a = (await get(lookup)).data
       const record = a?.uid ? await get(accountKey(a.uid)) : {}
       const user = record.data
@@ -833,8 +845,8 @@ export function accountService(x) {
         return json({ ok: true }, 200, sessionCookie('', 0))
       }
       if (action === 'bind') {
-        await guard('bind', d)
-        await consume(to, 'bind', d.otp, uid)
+        const verified=await mailGuard(c,'bind',d,to,'bind',uid)
+        await consume(to, 'bind', d.otp, uid,verified)
         const old = u.email
         u.email = to
         const entries = [

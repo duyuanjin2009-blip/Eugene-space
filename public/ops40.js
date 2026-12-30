@@ -490,7 +490,7 @@ export async function open(parent, k) {
             f('文件地址', 'url', '', 'area', 'required') +
               pair(
                 f('保存到', 'folder', '离线下载') +
-                  f('单个任务重命名', 'name') +
+                  f('单个任务重命名', 'name') +f('定时开始 · 留空立即加入','start5','','datetime-local')+
                   sel('可见范围', 'access', 'private', {
                     private: '仅管理员',
                     public: '公开下载',
@@ -504,7 +504,7 @@ export async function open(parent, k) {
           row(b('scan', '查找历史外链')) +
           '<div id="covers40" class="stack"></div>',
       ) +
-      '<div class="cards40"></div>'
+      b('report5','导出任务记录')+'<div class="cards40"></div>'
     let rows = []
     const listing = async () => {
       rows = await api('next/load')
@@ -540,6 +540,8 @@ export async function open(parent, k) {
                 esc(x.folder||'离线下载')+' · '+(x.access==='public'?'公开':'私有')+
                 (x.bytes?' · '+Math.floor(x.offset*100/x.bytes)+'%':'')+
                 (x.speed&&x.state==='queue'?' · 最近分片 '+size(x.speed)+'/秒'+(x.bytes>x.offset?' · 预计 '+Math.ceil((x.bytes-x.offset)/x.speed)+' 秒':''):'')+
+                (x.start5>Date.now()?' · 等待 '+showDate(x.start5):'')+
+                (x.speeds?.length?'<span class="curve5" aria-label="最近分片速度">'+x.speeds.map(n=>'<i style="height:'+Math.round(30*n/Math.max(...x.speeds,1))+'px"></i>').join('')+'</span>':'')+
                 (x.note?' · '+esc(x.note):'') +
                 '</small>' +
                 row(
@@ -558,11 +560,12 @@ export async function open(parent, k) {
           .join('') || blank('暂无任务')
     }
     submit(root, async (d) => {
-      await api('next/load', { ...d, op: 'add' })
+      await api('next/load', { ...d,start5:Date.parse(d.start5)||0, op: 'add' })
       $('textarea', root).value = ''
       await listing()
     })
     listen(root, async (a, i) => {
+      if (a==='report5')return blobDownload(new Blob([JSON.stringify(rows.map(({url,...v})=>({...v,host:new URL(url).host})),null,2)],{type:'application/json'}),'transfers.json')
       if (a === 'copy') return copy(location.origin + fileUrl(rows[i].id))
       if (a === 'scan') {
         const { site } = await dashboard('content'),

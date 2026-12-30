@@ -14,7 +14,7 @@ import {
   merge,
 } from './ui.js'
 import {
-  cfg,
+  fontPresets,cfg,
   go,
   button as b,
   listen,
@@ -308,6 +308,16 @@ export async function open(parent, k) {
           ) +
           '<small id="glyphs40"></small>',
       )
+    const preset=document.createElement('section')
+    preset.className='box stack'
+    preset.innerHTML='<h2>字体与排版</h2>'+pair(sel('使用位置','area5','body',scopes)+sel('预设字体','preset5','',{'':'跟随原样或自定义字体',...Object.fromEntries(Object.entries(fontPresets).map(([k,v])=>[k,v[0]]))}))+'<p style="font-size:1.45rem">Eugene Du. · 山河有信<br>建站至今 365 天　12:34:56</p><button class="primary">应用到所选位置</button>'
+    root.prepend(preset)
+    const [area,pick]=preset.querySelectorAll('select')
+    const preview=()=>preset.querySelector('p').style.fontFamily=fontPresets[pick.value]?.[1]||''
+    area.onchange=()=>{pick.value=cfg().typePresets?.[area.value]||'';preview()}
+    pick.onchange=preview
+    area.onchange()
+    preset.querySelector('button').onclick=safeRun(async()=>{await settings({typePresets:{...cfg().typePresets,[area.value]:pick.value}})})
     let face
     const load = async (file) => {
       if (!/\.(otf|ttf|woff2?)$/i.test(file.name) || file.size > 32000000)
@@ -321,7 +331,7 @@ export async function open(parent, k) {
       await load(d.font)
       const url = await files(d.font, '站点字体')
       await settings({
-        fonts: [
+        typePresets:{...cfg().typePresets,[d.scope]:''},fonts: [
           ...arr.map((v) => (v.scope === d.scope ? { ...v, off: true } : v)),
           { ...d, font: undefined, name: d.font.name, url },
         ],

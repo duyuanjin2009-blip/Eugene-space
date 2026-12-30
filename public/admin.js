@@ -805,7 +805,7 @@ function vault() {
   )
 }
 function security() {
-  return two(
+  return '<section class="box stack"><h2>管理员登录与账号绑定</h2><p>保留主邮箱，可另绑 Google 账号用于登录。</p>'+link('auth40','Google 授权与绑定','primary')+'</section>'+two(
     stub(
       htmlForm(
         'password',
@@ -1478,6 +1478,7 @@ export async function adminSubmit(form, key, d) {
     await admin(S.page === 'vault' ? 'vault' : location.hash.split('/')[1])
     ;(await import('./edition.js')).shell('admin')
     await (await import('./bridges40.js')).enhance40('admin',location.hash.split('/')[1])
+    ;(await import('./refresh.js')).refresh('admin',location.hash.split('/')[1])
     return toast('登录成功')
   }
   const c = cfg(),

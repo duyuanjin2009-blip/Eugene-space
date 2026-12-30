@@ -164,7 +164,7 @@ export async function pump40(e) {
   const t = Date.now(),
     r = await stmt(
       e,
-      "SELECT * FROM config WHERE id GLOB 'load40:*' AND json_extract(data,'$.state')='queue' AND max(coalesce(json_extract(data,'$.lease'),0),coalesce(json_extract(data,'$.retryAt'),0))<? ORDER BY json_extract(data,'$.touch') LIMIT 1",
+      "SELECT * FROM config WHERE id GLOB 'load40:*' AND json_extract(data,'$.state')='queue' AND max(coalesce(json_extract(data,'$.start5'),0),coalesce(json_extract(data,'$.lease'),0),coalesce(json_extract(data,'$.retryAt'),0))<? ORDER BY json_extract(data,'$.touch') LIMIT 1",
       t,
     ).first()
   if (!r) return
@@ -201,6 +201,7 @@ export async function pump40(e) {
       if (j.offset + p.bytes.length === j.bytes) await mp.complete(j.parts)
     } else await e.MEDIA.put(j.id, p.bytes)
     j.speed=Math.round(p.bytes.length*1000/Math.max(1,Date.now()-t))
+    j.speeds=[...(j.speeds||[]).slice(-29),j.speed]
     j.offset += p.bytes.length
     if (j.offset === j.bytes) {
       await stmt(
@@ -291,6 +292,7 @@ export async function jobs(a, d) {
           folder: clean(d.folder) || '离线下载',
           at: now,
           touch: now,
+          start5: Number(d.start5)||0,
           state: 'queue',
           offset: 0,
           parts: [],

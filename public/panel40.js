@@ -48,33 +48,48 @@ const timeFields = (x) =>
     f('开始时间', 'start', when(x.start), 'datetime-local') +
       f('结束时间', 'end', when(x.end), 'datetime-local'),
   )
-export async function google(root, owner) {
+export async function google(root, owner, mode='login',current=()=>root.isConnected) {
   const c=await api('next/googleStatus'+(owner?'?owner':''))
-  if(!c.enabled&&!c.bound&&!c.stale)return
+  if(!root || !current() || (!c.enabled&&!c.bound&&!c.stale))return
+  const register=mode==='register'
+  if(register && !c.signup)return
+  const scene=register?'register':owner?'admin':'login'
+  const required=register?c.signupGuard:c.loginGuard
+  const turn=root.querySelector('.turn[data-scene="'+scene+'"]')
+  if(required&&!turn)return
   const box=document.createElement('section')
   box.className='googleBox40 stack'
   root.append(box)
   const has=c.bound||c.stale
-  const challenge=(scene)=>'<div class="turn" data-key="'+esc(c.key)+'" data-scene="'+scene+'"></div>'
-  box.innerHTML='<strong>'+(owner?'管理员 · ':'')+'Google 快捷登录</strong>'+
-    (has?'<small>'+esc(c.email||'已关联 Google')+' · '+(c.stale?'客户端已更换，请重新绑定':'绑定于 '+showDate(c.at))+' · '+(c.last?'上次登录 '+showDate(c.last):'尚未登录')+'</small>':owner?'<small>仅供已绑定的管理员登录。首次绑定请先登录后台，打开「Google 快捷登录」。</small>':'')+
-    (c.first?'<div>'+f('首次设置本站密码，设置后请重新登录','firstPassword','','password','autocomplete=new-password')+b('first','设置密码')+'</div>':'')+
-    (c.enabled?'<div class="stack">'+(c.loginGuard?challenge(owner?'admin':'login'):'')+
-      (!owner&&c.uid?check('sync','登录时同步 Google 昵称与头像',!!c.sync):'')+
-      b('google',has?'重新授权 / 换绑 Google':c.uid?'绑定 Google 账号':'使用 Google 登录')+'</div>':'')+
-    (c.signup&&c.enabled?'<details><summary>首次使用 Google 注册</summary><div class="stack">'+(c.signupGuard?challenge('register'):'')+check('sync','同步 Google 昵称与头像',true)+b('signup','用 Google 注册普通账号')+'</div></details>':'')+
-    (has&&!c.first?b('unlink','解除 Google 绑定'):'')
-  const refresh=async()=>{(await import('./pages.js')).challenges()}
-  if(c.loginGuard||c.signupGuard)await refresh()
+  box.innerHTML=(c.uid?'<strong>Google 快捷登录</strong>':'<small>其他登录方式</small>')+
+    (has?'<div class="flow">'+(/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(c.photo)?'<img width="36" height="36" alt="" src="'+esc(c.photo)+'">':'')+
+      '<span>'+esc([c.name,c.email].filter(Boolean).join(' · '))+'</span></div><small>'+(c.stale?'客户端已更换，请重新绑定':c.paused?'已暂停登录':'已绑定 · '+showDate(c.at))+' · '+(c.last?'上次登录 '+showDate(c.last):'尚未登录')+'</small>':'')+
+    (c.first?'<div>'+f('设置本站密码','firstPassword','','password','autocomplete=new-password')+b('first','设置密码')+'</div>':'')+
+    (c.enabled?'<div class="stack">'+((!owner&&c.uid)||register?check('sync','同步昵称和头像',register||!!c.sync):'')+
+      b(register?'signup':'google',register?'使用 Google 注册':has?'重新授权 / 换绑 Google':c.uid?'使用 Google 授权并绑定':'使用 Google 登录')+'</div>':'')+
+    (has&&!c.first?'<div class="flow">'+b('pause',c.paused?'恢复快捷登录':'暂停快捷登录')+b('unlink','解除绑定')+'</div>':'')
   listen(box,async(a,id,btn)=>{
     if(a==='unlink'&&!confirm('确认解除绑定？原登录方式仍可使用。'))return
     if(a==='google'&&has&&!confirm('授权成功后将替换原绑定。是否继续？'))return
     const parent=btn.parentNode
+    if(!current())return
+    if(turn?.hidden){turn.hidden=false;window.turnstile?.reset(turn)}
+    const token=()=>turn?.querySelector('[name=cf-turnstile-response]')?.value
+    if(required&&!token()){
+      turn.scrollIntoView({block:'center'})
+      toast('请完成人机验证，通过后将继续 Google 授权')
+      turn.onready?.()
+      const resume=()=>{turn.onready=null;if(current()&&token())btn.click()}
+      turn.onready=()=>turn.removeEventListener('verified',resume)
+      turn.addEventListener('verified',resume,{once:true})
+      root.addEventListener('submit',()=>turn.onready?.(),{once:true})
+      return
+    }
     try{
-      const res=await api('next/googleStart',{owner,bind:c.uid,signup:a==='signup',unlink:a==='unlink',first:a==='first',pass:a==='first'?parent.querySelector('input').value:undefined,sync:!!parent.querySelector('[name=sync]')?.checked,token:parent.querySelector('[name=cf-turnstile-response]')?.value})
+      const res=await api('next/googleStart',{owner,pause:a==='pause'?!c.paused:undefined,bind:c.uid,signup:a==='signup',unlink:a==='unlink',first:a==='first',pass:a==='first'?parent.querySelector('input').value:undefined,sync:!!parent.querySelector('[name=sync]')?.checked,token:token()})
       if(res.url)location.assign(res.url)
       else location.reload()
-    }catch(e){const turn=parent.querySelector('.turn');if(turn)window.turnstile?.reset(turn);throw e}
+    }catch(e){if(turn)window.turnstile?.reset(turn);throw e}
   })
 }
 export async function open(container, k, id) {
@@ -82,6 +97,8 @@ export async function open(container, k, id) {
     again = () => open(container, k, id)
   return wrap40(container, async (root) => {
     if (k === 'lab40') {
+      const countOptions={'':'跟随全局','1':'单钟','2':'双钟','3':'三钟',off:'关闭'}
+      const {clocks,deviceClock}=await import('./dials40.js')
       const a = c.activity || {}
       root.innerHTML =
         nav('social40', 'draw40', 'media40', 'layout', 'export40', 'admin') +
@@ -97,13 +114,14 @@ export async function open(container, k, id) {
                   }) +
                   ['roomsPhone','roomsPC','messagesPhone','messagesPC'].map((k,i)=>sel(['手机 · 公共聊天室','电脑 · 公共聊天室','手机 · AI 消息','电脑 · AI 消息'][i],k,c[k]||'',{'':'跟随默认',original:'经典',wechat:'微信',qq:'QQ'})).join('')+
                   check('allowLook','允许访客自行切换聊天外观',c.allowLook!==false)+
+                  '</div><details open class="time5"><summary>时钟与时间</summary><div class="clockLayout5"><div class="pair40">'+
                   sel('实时时钟', 'clock', c.clock||'dial', {
                     line: '圆体数字',
                     flip: '翻页样式',
                     dial: '指针',
                     off: '关闭',
                   }) +
-                  sel('时钟数量','clockCount',c.clockCount||(c.clock?'1':'2'),{'1':'单时钟','2':'本地 · 服务器','3':'本地 · 服务器 · 世界时钟'})+
+                  sel('时钟数量','clockCount',String(c.clockCount||(c.clock?'1':'2')),{'1':'单时钟','2':'本地 · 服务器','3':'本地 · 服务器 · 世界时钟'})+
                   f('世界时钟 · 时区','zoneCustom',c.zoneCustom||'Europe/London','text','list="timezones40"')+
                   '<datalist id="timezones40">'+(Intl.supportedValuesOf?.('timeZone')||['Asia/Tokyo','Europe/London','America/New_York']).map(x=>'<option>'+esc(x)+'</option>').join('')+'</datalist>'+
                   f('世界时钟名称','zoneName',c.zoneName)+f('秒针颜色','hand',c.hand||'#fb6347','color')+
@@ -118,6 +136,12 @@ export async function open(container, k, id) {
                     cn: '北京时间',
                     device: '访客本地',custom:'自定义时区',
                   }) +
+                  f('服务器时间 · 显示时区','serverZone',c.serverZone||'Asia/Shanghai','text','list="timezones40"')+
+                  sel('手机时钟','clockPhone',c.clockPhone||'',countOptions)+sel('平板时钟','clockTablet',c.clockTablet||'',countOptions)+sel('电脑时钟','clockPC',c.clockPC||'',countOptions)+
+                  check('step5','秒针按秒跳动',c.step5)+f('倒计时名称','untilTitle',c.untilTitle)+
+                  f('倒计时目标 · 设备时间','until5',c.until5?new Date(c.until5-new Date(c.until5).getTimezoneOffset()*60000).toISOString().slice(0,16):'','datetime-local')+
+                  '</div><aside class="box stack">'+sel('预览设备','preview5','390',{'390':'手机','820':'平板','1280':'电脑'})+'<div class="dialset" id="demo5"></div>'+go('admin/appearance','建站日期与运行时间')+'</aside></div></details><div class="pair40">'+
+                  check('pet','全站小河马 · 可拖动，双击暂时隐藏',c.pet!==false)+
                   sel('桌面模式 Beta', 'beta', c.beta, {
                     on: '开放',
                     off: '保留经典版',
@@ -167,6 +191,21 @@ export async function open(container, k, id) {
             groups(staff) +
             '</details>',
         )
+      const fm=root.querySelector('form'),demo=$('#demo5',root)
+      let stop,delay
+      const preview=()=>{
+        stop?.()
+        if(!fm.isConnected)return
+        const v=Object.fromEntries(new FormData(fm))
+        for(const k of ['date','seconds','digital','hour12','step5'])v[k]=!!v[k]
+        const spec=deviceClock(v,+v.preview5)
+        demo.replaceChildren()
+        if(spec.clock==='off')demo.textContent='此设备已关闭时钟'
+        else stop=clocks(demo,spec)
+      }
+      preview()
+      fm.addEventListener('input',()=>{clearTimeout(delay);delay=setTimeout(preview,180)})
+      window.addEventListener('hashchange',()=>{stop?.();clearTimeout(delay)},{once:true})
       submit(root, async (d) => {
         const {
           chat,
@@ -207,6 +246,8 @@ export async function open(container, k, id) {
         const zoneCustom=d.zoneCustom.trim()||'Europe/London'
         try{new Intl.DateTimeFormat('zh-CN',{timeZone:zoneCustom})}catch{throw Error('请从列表选择有效时区')}
         await settings({
+          clockPhone:d.clockPhone,clockTablet:d.clockTablet,clockPC:d.clockPC,step5:!!d.step5,serverZone:new Intl.DateTimeFormat('zh-CN',{timeZone:d.serverZone||'Asia/Shanghai'}).resolvedOptions().timeZone,
+          pet:!!d.pet,until5:Date.parse(d.until5)||0,untilTitle:d.untilTitle,
           roomsPhone:d.roomsPhone,roomsPC:d.roomsPC,messagesPhone:d.messagesPhone,messagesPC:d.messagesPC,allowLook:!!d.allowLook,
           dialStyle:d.dialStyle,zoneCustom,zoneName:d.zoneName,clockCount:+d.clockCount,hand:d.hand,diameter:+d.diameter,digital:!!d.digital,
           chat,
@@ -494,9 +535,9 @@ export async function open(container, k, id) {
     if (k === 'auth40') {
       const x = await api('next/googleConfig')
       root.innerHTML =
-        nav('admin/security', 'users') +
+        nav('admin/security', 'users','seo','mailadmin','admin/projects') +
         box(
-          '<h2>Google 快捷登录</h2><small>授权回调地址</small><code>' +
+          '<h2>管理员登录与账号绑定</h2><p>Google 账号可以与管理员主邮箱不同。绑定后保留原有收件、验证和找回方式。</p><details '+(x.configured&&x.enabled?'':'open')+'><summary>第三方授权中心 · Google 登录配置</summary><small>授权回调地址</small><code>' +
             esc(x.redirect_uri) +
             '</code>' +
             b('copy', '复制地址') +
@@ -510,7 +551,7 @@ export async function open(container, k, id) {
                   'autocomplete=new-password',
                 ) +
                 check('enabled', '允许已绑定用户登录', x.enabled)+check('signup','允许 Google 创建普通账号（遵循注册、邀请码和审核设置）',x.signup),
-            ),
+            )+'</details>',
         )
       submit(root, async (d) => {
         await api('next/googleConfig', {

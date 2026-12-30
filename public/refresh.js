@@ -1,0 +1,167 @@
+import {S,esc,api,modal,sheet,list,link,toast,safe,blobDownload} from './ui.js'
+import {go,staff,menuName,hints40,cfg} from './edition.js'
+const $=(q,r=document)=>r.querySelector(q)
+const fields=[
+ ['lab40','clock','时钟 · 显示方式 / clock / sz / shizhong'],
+ ['lab40','clockPlace','时钟 · 显示位置'],['lab40','dialStyle','时钟 · 表盘样式'],
+ ['lab40','serverZone','时钟 · 服务器时间'],['lab40','zoneCustom','时钟 · 自定义时区'],
+ ['lab40','hand','时钟 · 秒针颜色'],['lab40','clockPhone','时钟 · 手机独立设置'],
+ ['lab40','mobileOS','桌面小组件 · 时钟与布局'],['lab40','chat','聊天中心 · QQ / 微信外观'],
+ ['lab40','pet','浮屏小宠物'],['lab40','title','活动入口'],['lab40','menu','三条杠菜单'],
+ ['auth40','client','第三方授权 · Google 谷歌登录'],['auth40','enabled','Google 授权开关'],
+ ['draw40','preset5','预设字体 · 运行时间同款'],['draw40','font','上传字体'],
+ ['admin/appearance','startAt37','时钟 · 建站日期与运行时间格式'],['admin/appearance','holiday','节日效果'],
+ ['publish','title','博客 · 文章发布'],['publish','subtitle','发布 · 摘要'],['publish','cover','发布 · 封面']
+]
+const local=(name,def=[])=>{try{return JSON.parse(localStorage[name]||'null')||def}catch{return def}}
+function save(name,data){if(localStorage.esPrivate!=='1')try{localStorage[name]=JSON.stringify(data)}catch{}}
+function focusField(name){
+ const el=document.getElementsByName(name)[0]
+ if(!el)return false
+ for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true
+ el.scrollIntoView({block:'center'});el.focus({preventScroll:true})
+ el.animate([{outline:'3px solid #1eba92'},{outline:'3px solid transparent'}],{duration:1800})
+ return true
+}
+function searchPanel(el){
+ const records=fields.concat(Object.entries(staff).flatMap(([cat,paths])=>paths.map(k=>[k,'',cat+' / '+menuName(k)])))
+ const terms=records.map(([k,name,label])=>(label+' '+(hints40[k]||'')+' '+k+' '+name).toLowerCase())
+ const input=$('input',el)
+ const results=document.createElement('div')
+ input.parentNode.after(results)
+ const groups=$('.pair40',el)
+ const paint=()=>{
+   if(!el.isConnected)return
+   let word=input.value.trim().toLowerCase()
+   let pins=local('pins5'),recent=local('history5')
+   groups.hidden=!!word
+   results.innerHTML=records.map(([k,name,label],i)=>({k,name,label,i,key:k+'#'+name})).filter(o=>word?word.split(/\s+/).every(v=>terms[o.i].includes(v)):pins.includes(o.key)||recent.includes(o.key)).sort((a,b)=>Number(pins.includes(b.key))-Number(pins.includes(a.key))||recent.indexOf(a.key)-recent.indexOf(b.key)).map(({k,label,i,key})=>'<div class="hit5"><a href="#'+k+'" data-ref="'+i+'">'+esc(label)+'</a><button type="button" data-pin="'+key+'" aria-label="收藏此项">'+(pins.includes(key)?'★':'☆')+'</button></div>').join('')||(word?'<p>没有匹配结果</p>':'')
+ }
+ input.oninput=paint
+ results.onclick=e=>{
+   const p=e.target.dataset.pin
+   if(p){const pins=local('pins5');save('pins5',pins.includes(p)?pins.filter(v=>v!==p):[p,...pins]);paint();return}
+   const rec=records[e.target.dataset.ref]
+   if(!rec)return
+   const [k,n]=rec,key=k+'#'+n
+   if(n){S.focus5=[k,n];if(location.hash==='#'+k){focusField(n);S.focus5=null}}
+   save('history5',[key,...local('history5').filter(v=>v!==key)].slice(0,6))
+   if(sheet.open)sheet.close()
+ }
+ paint()
+ input.onfocus=async()=>{
+   input.onfocus=null
+   const {pinyin}=await import('./vendor/pinyin.js')
+   terms.forEach((t,i)=>{const zh=t.replace(/[^\u4e00-\u9fa5]/g,'')
+     const syllables=pinyin(zh,{toneType:'none',type:'array'})
+     terms[i]+=' '+syllables.join('')+' '+syllables.map(w=>w[0]).join('')})
+   paint()
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(S.admin&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.isComposing&&!sheet.open&&!e.target.closest('input,textarea,[contenteditable=true]')){
+   e.preventDefault()
+   modal('查找设置','<div class="seek40"><input class="entry" type="search" placeholder="搜索功能、拼音或具体开关"></div><div class="pair40"></div>')
+   searchPanel(sheet);$('input',sheet).focus()
+ }
+})
+async function leaderboard(bar){
+ const panel=document.createElement('section')
+ panel.className='box stack leader5'
+ panel.innerHTML='<div class="spread"><h2>游玩次数榜</h2>'+go('rank','完整榜单')+'</div><div class="flow">'+['今日','近七日','累计'].map((t,i)=>'<button class="soft" data-span="'+i+'">'+t+'</button>').join('')+'</div><ol></ol>'
+ bar.before(panel)
+ const paint=async n=>{
+   const dest=$('ol',panel)
+   dest.textContent='正在读取游玩记录…'
+   try{
+     const stats=await api('next/rank')
+     const counts=new Map(stats.map(x=>[x.id,x[['today','week','total'][n]]]))
+     const top=list('games').map(x=>({...x,n:counts.get(x.id)||0})).sort((a,b)=>b.n-a.n).slice(0,5)
+     dest.innerHTML=top.map((x,i)=>'<li><a href="#item/'+encodeURIComponent(x.id)+'"><b>0'+(i+1)+'</b><span>'+esc(x.title)+'</span><strong>'+x.n+' 次</strong></a></li>').join('')||'暂时没有公开游戏'
+     panel.querySelectorAll('button').forEach((b,j)=>b.className=j===n?'primary':'soft')
+   }catch{dest.textContent='暂时无法获取数据，点击时间范围重试'}
+ }
+ panel.onclick=e=>{if(e.target.dataset.span)paint(+e.target.dataset.span)}
+ paint(1)
+}
+async function poster(x){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
+ canvas.width=960;canvas.height=1320
+ modal('分享海报','<div class="stack"><div id="post5"></div><button class="primary" disabled>保存海报</button></div>')
+ const target=$('#post5'),saveButton=target.nextElementSibling
+ target.append(canvas)
+ const grad=g.createLinearGradient(0,0,960,1320)
+ grad.addColorStop(0,'#1f4264');grad.addColorStop(.5,'#122337');grad.addColorStop(1,'#13202a')
+ g.fillStyle=grad;g.fillRect(0,0,960,1320)
+ g.save();g.beginPath();g.roundRect(52,54,856,528,36);g.clip()
+ g.fillStyle='#24685d';g.fillRect(50,50,860,540)
+ for(let j=0;j<15;j++){g.strokeStyle='#94e8db66';g.lineWidth=3;g.beginPath();g.arc(680,440,80+34*j,0,Math.PI*2);g.stroke()}
+ g.font='bold 90px system-ui';g.fillStyle='white';g.fillText('Eugene Du.',110,344)
+ try{
+   if(x.cover&&new URL(x.cover,location.href).origin===location.origin){
+     const img=new Image();img.src=safe(x.cover);await img.decode()
+     const r=Math.max(856/img.width,528/img.height)
+     g.drawImage(img,480-img.width*r/2,318-img.height*r/2,img.width*r,img.height*r)
+   }
+ }catch{}
+ g.restore()
+ g.fillStyle='#70ebc3';g.font='bold 32px system-ui';g.fillText(namesafe(x.type),68,666)
+ function namesafe(t){return menuName(t)||'精选内容'}
+ g.fillStyle='white';g.font='bold 58px system-ui'
+ let text='',rows=[]
+ for(const ch of x.title){if(g.measureText(text+ch).width>820){rows.push(text);text=''}text+=ch}
+ rows.push(text)
+ rows.slice(0,3).forEach((line,i)=>g.fillText(line+(i===2&&rows.length>3?'…':''),68,762+i*78,820))
+ const q=document.createElement('canvas')
+ ;(await import('./qr.js')).default(q,location.origin+'/#item/'+x.id)
+ g.imageSmoothingEnabled=false;g.drawImage(q,624,980,274,274)
+ g.font='bold 44px NunitoClock,system-ui';g.fillText(S.c.brand||'Eugene Du.',68,1095,510)
+ g.fillStyle='#ceddeb';g.font='28px system-ui';g.fillText('扫码查看完整内容',68,1175)
+ saveButton.disabled=false
+ saveButton.onclick=()=>canvas.toBlob(b=>blobDownload(b,x.title+'.png'))
+}
+function pet(){
+ const el=document.createElement('button')
+ el.className='pet5';el.setAttribute('aria-label','小河马，点按互动，双击收起，拖动换边')
+ el.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#434663" stroke-width="3.5" fill="#b8b6e9"><circle cx="23" cy="23" r="10"/><circle cx="77" cy="23" r="10"/><rect x="15" y="19" rx="30" width="70" height="66"/><rect x="10" y="47" width="80" height="42" rx="22" fill="#dedaf9"/><path d="M32 83v9h9v-7m18 0v7h9v-9" fill="white"/></g><g fill="#343652"><circle cx="34" cy="40" r="4"/><circle cx="66" cy="40" r="4"/><ellipse cx="31" cy="63" rx="4" ry="6"/><ellipse cx="69" cy="63" rx="4" ry="6"/></g><path d="M43 71q7 8 14 0" fill="none" stroke="#554973" stroke-width="3"/><g fill="#ff9bab"><ellipse cx="19" cy="47" rx="7" ry="4"/><ellipse cx="81" cy="47" rx="7" ry="4"/></g><text y="26" x="40" font-size="24">'+({winter:'❄',spring:'🌸',newyear:'🎀',autumn:'🍂'}[$('#holiday')?.dataset.season]||'')+'</text></svg>'
+ document.body.append(el)
+ const dock=(left,top)=>{el.classList.toggle('left5',left);el.style.top=Math.max(72,Math.min(innerHeight-146,top))+'px'}
+ const pos=local('petPos5',{})
+ dock(pos.left,pos.top||innerHeight*.6)
+ let timer,drag
+ const wake=()=>{clearTimeout(timer);el.classList.remove('sleep5');timer=setTimeout(()=>el.classList.add('sleep5'),3800)}
+ wake();el.onpointerenter=el.onfocus=wake
+ el.onpointerdown=e=>{wake();el.setPointerCapture(e.pointerId);drag=e.clientY}
+ el.onpointermove=e=>{if(drag!=null&&Math.abs(e.clientY-drag)>4)dock(e.clientX<innerWidth/2,e.clientY-33)}
+ el.onpointerup=e=>{if(Math.abs(e.clientY-drag)>4)save('petPos5',{left:e.clientX<innerWidth/2,top:e.clientY-33});drag=null;wake()}
+ el.onpointercancel=()=>drag=null
+ el.onclick=()=>{wake();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&localStorage.still40!=='yes')el.querySelector('svg').animate([{transform:'rotate(-10deg)'},{transform:'translateY(-24px) rotate(14deg)'},{transform:'none'}],{duration:520})}
+ el.ondblclick=()=>{el.remove();sessionStorage.hidePet5='1'}
+}
+export function refresh(k,id){
+ document.querySelectorAll('.pet5,.release5').forEach(e=>e.remove())
+ if(window!==window.parent||S.gate&&!S.admin)return
+ const bar=$('#short40')
+ if(k==='item'){
+   const fw=S.c.items.find(x=>x.id===id&&x.type==='firmware')
+   if(fw&&fw.model5){const section=document.createElement('section');section.className='box stack';section.innerHTML='<h2>固件与兼容性</h2><p>'+esc([fw.model5,fw.hw5,fw.channel5].join(' · '))+'</p><h3>升级步骤</h3><p class="copy">'+esc(fw.steps5)+'</p><h3>回退说明</h3><p class="copy">'+esc(fw.rollback5)+'</p>'+list('firmware').filter(x=>x.id!==id&&x.model5===fw.model5).map(x=>go('item/'+x.id,x.title+' '+x.version)).join('');($('#app main')||$('#app')).append(section)}
+ }
+ if(bar&&k==='admin'&&S.admin&&$('.pair40',bar))searchPanel(bar)
+ if(S.focus5&&S.focus5[0].split('/')[0]===k){focusField(S.focus5[1]);S.focus5=null}
+ if(k==='games')leaderboard(bar||$('#app main')?.firstElementChild||$('#app'))
+ if(k==='item'){
+   const x=S.c.items.find(v=>v.id===id)
+   if(x&&!x.draft&&!x.trash&&!x.password){
+     const b=document.createElement('button')
+     b.className='soft';b.textContent='分享海报';b.onclick=()=>poster(x).catch(e=>toast(e.message))
+     ;($('#app main')||$('#app')).append(b)
+   }
+ }
+ if(!['desk','play','messages','rooms','admin','account','publish','studio','assistant'].includes(k)){
+   const footer=document.createElement('footer')
+   footer.className='release5'
+   footer.innerHTML=go('journal5','更新记录')+go('videos')+go('cabinet5')
+   ;($('#app main')||$('#app')).append(footer)
+   if(cfg().pet!==false&&!sessionStorage.hidePet5)pet()
+ }
+}

@@ -135,6 +135,7 @@ export function challenges() {
           sitekey: node.dataset.key||S.key,
           ...(node.dataset.scene?{action:'es_'+node.dataset.scene}:{}),
           'refresh-expired':'auto',
+          callback:()=>queueMicrotask(()=>node.dispatchEvent(new Event('verified'))),
           theme: 'auto',
           size: node.clientWidth<300?'compact':'flexible',
           language: 'zh-cn',
@@ -800,11 +801,15 @@ export async function showPage(k, id) {
     wrap(
       names.clock,
       stub(
-        headline(c.city) +
+        headline(c.city) +'<div class="dialset" id="weatherClock5"></div>'+(S.admin?link('lab40','编辑时钟','soft'):'')+
           `<div class="result" data-temp>${esc(S.temp || '—°')}</div><p>${new Date().toLocaleString('zh-CN')}</p><span class="muted">本机时间 · 天气不可用时不显示温度</span>` +
           external('https://open-meteo.com/', '天气数据 · Open-Meteo'),
       ),
     )
+    const {clocks,deviceClock}=await import('./dials40.js')
+    const mount=$('#weatherClock5')
+    const spec=deviceClock(c.edition||{})
+    if(mount&&spec.clock!=='off')window.addEventListener('hashchange',clocks(mount,spec),{once:true})
     await weather()
   } else if(['item','screen','play','receive'].includes(k)){
     wrap('内容暂不可用',stub('<p>内容可能已下架、未公开或链接不完整。</p>'+group(link(k==='screen'?'cinema':k==='play'?'games':k==='receive'?'drop':'activity','浏览可用内容','primary')+btn('search','全站搜索','soft'))))

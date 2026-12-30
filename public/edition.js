@@ -1,4 +1,4 @@
-import {clocks} from './dials40.js'
+import {clocks,deviceClock} from './dials40.js'
 import {badge} from './symbols40.js'
 import {
   $,
@@ -28,9 +28,9 @@ export const titles = {
   albumview: '翻阅纪念册',
   go40: '访问短链接',
   rank: '游戏数据',
-  lab40: '管理与设计',
+  lab40: '外观、时钟与桌面',
   create40: '统一发布',
-  draw40: '手写工坊',
+  draw40: '字体与排版',
   load40: '离线下载',
   links40: '短链接管理',
   events40: '事件记录',
@@ -47,14 +47,14 @@ export const titles = {
   memo40: '制作纪念册',
   games40: '项目下载',
   channel40: '版本档案',
-  auth40: '快捷登录',
+  auth40: 'Google 授权与绑定', videos:'视频库', journal5:'更新记录', cabinet5:'个人展柜',
 }
 Object.assign(names, titles)
 export const stations = {
   首页与个人: [
     'home',
     'about',
-    'recent',
+    'recent','journal5','cabinet5',
     'event',
     'support',
     'inbox40',
@@ -77,7 +77,7 @@ export const stations = {
     'web',
     'experiments',
   ],
-  娱乐与活动: ['games', 'rank', 'music', 'cinema', 'memory', 'forms', 'event'],
+  娱乐与活动: ['games', 'rank', 'videos', 'music', 'cinema', 'memory', 'forms', 'event'],
   资源与工具: [
     'files',
     'gallery',
@@ -100,65 +100,14 @@ export const stations = {
   ],
 }
 export const staff = {
-  工作台: ['admin', 'events40', 'recent'],
-  内容管理: [
-    'create40',
-    'publish',
-    'posts',
-    'library',
-    'admin/content',
-    'admin/games',
-    'admin/web',
-    'admin/projects',
-    'memo40',
-    'admin/event',
-    'admin/photos',
-    'admin/notice',
-    'admin/music',
-    'admin/links',
-    'admin/cinema',
-  ],
-  外观设计: [
-    'lab40',
-    'layout',
-    'admin/profile',
-    'social40',
-    'draw40',
-    'admin/appearance',
-  ],
-  'AI 中心': [
-    'work40',
-    'auto40',
-    'search40',
-    'bots40',
-    'admin/assistant',
-    'studio',
-    'workshop',
-    'clone',
-  ],
-  资源中心: [
-    'load40',
-    'media40',
-    'storage',
-    'admin/files',
-    'gallery',
-    'shares',
-    'games40',
-  ],
-  用户与社区: [
-    'users',
-    'auth40',
-    'admin/security',
-    'friendAdmin',
-    'admin/messages',
-    'rooms',
-  ],
-  站内应用: ['form40', 'forms', 'links40', 'memory', 'support', 'event'],
-  通知与邮件: ['admin/popups', 'mailadmin', 'pulse', 'events40'],
-  访问与分析: ['pulse', 'rank', 'admin/overview'],
-  搜索管理: ['seo', 'search40'],
-  维护与恢复: ['export40', 'backup', 'diagnose', 'admin/system', 'lab40'],
-  系统设置: ['cost', 'control', 'admin/security', 'languages', 'records'],
+  工作台:['admin','recent','admin/overview'],
+  外观设计:['lab40','layout','admin/profile','social40','draw40','admin/appearance','support'],
+  内容与应用:['create40','publish','posts','library','admin/content','admin/games','admin/web','admin/projects','memo40','memory','admin/photos','admin/music','admin/cinema','videos','load40','media40','storage','admin/files','gallery','shares','games40','kits'],
+  'AI 中心':['work40','auto40','search40','bots40','admin/assistant','studio','workshop','clone'],
+  用户与社区:['users','friendAdmin','admin/messages','rooms','look40'],
+  运营与消息:['admin/popups','admin/notice','mailadmin','admin/event','form40','forms','links40','event','admin/links','updates'],
+  数据与监控:['pulse','events40','rank','seo','diagnose','cost'],
+  系统设置:['admin/security','auth40','export40','backup','admin/system','control','languages','records'],
 }
 const adminTitle = {
   event: '活动管理',
@@ -301,6 +250,13 @@ export function convenience(root) {
   input.oninput=update
   update()
 }
+export const fontPresets={
+  round:['建站计时 · 圆润','NunitoClock,MaruClock,ui-rounded,system-ui'],
+  clean:['简洁黑体','system-ui,"PingFang SC","Microsoft YaHei",sans-serif'],
+  serif:['杂志宋体','Georgia,"Songti SC",SimSun,serif'],
+  script:['人文楷体','KaiTi,"STKaiti","Kaiti SC",cursive'],
+  mono:['等宽数字','ui-monospace,Consolas,monospace']
+}
 export function skin() {
   const c = cfg(),
     dark =
@@ -324,9 +280,12 @@ export function skin() {
   }
   const st = document.createElement('style')
   st.id = 'type40'
+  for(const [key,value] of Object.entries(c.typePresets||{})){
+    if(Object.hasOwn(selectors,key)&&Object.hasOwn(fontPresets,value))st.textContent+=selectors[key]+'{font-family:'+fontPresets[value][1]+'!important}'
+  }
   for (const [i, x] of (c.fonts || []).entries()) {
     const target = selectors[x.scope]
-    if (!target || x.off || !/^\/api\/file\/[a-z0-9-]+$/i.test(x.url)) continue
+    if (Object.hasOwn(fontPresets,c.typePresets?.[x.scope]) || !target || x.off || !/^\/api\/file\/[a-z0-9-]+$/i.test(x.url)) continue
     const font = 'LocalSpace' + i
     st.textContent +=
       '@font-face{font-family:' +
@@ -354,7 +313,7 @@ export function skin() {
   document.head.append(st)
 }
 export function personal(root) {
-  const c = cfg(),
+  const c = deviceClock(cfg()),
     center = $('.w-center', root)
   if (!center || S.gate) return () => {}
   let clock,release
@@ -415,6 +374,8 @@ export function personal(root) {
     })
     center.append(row)
   }
+  const countdown=document.createElement('small')
+  if(c.until5){countdown.className='countdown5';center.append(countdown)}
   const event = c.activity
   const promo = document.createElement('div')
   if (event?.title) {
@@ -433,6 +394,10 @@ export function personal(root) {
   }
   function tick() {
     const now=Date.now()+(S.clockOffset||0)
+    if(c.until5){
+      const seconds=Math.max(0,Math.ceil((c.until5-now)/1000))
+      countdown.textContent=(c.untilTitle||'倒计时')+' · '+(seconds?Math.floor(seconds/86400)+' 天 '+new Date(seconds%86400*1000).toISOString().slice(11,19):'已到达')
+    }
     if (promo.firstChild) {
       promo.hidden = !!(event.start > now || (event.end && event.end <= now))
       if (!promo.hidden && event.count && event.end)
@@ -520,6 +485,10 @@ export function shell(k) {
   }
 }
 export async function page(k, id, wrap) {
+  if(['videos','journal5','cabinet5'].includes(k)){
+    wrap(names[k],'<div id="page40" class="stack"></div>','home');$('.container').classList.add('ready')
+    return (await import('./collections.js')).collection($('#page40'),k,id)
+  }
   const pub = [
     'support',
     'atlas',

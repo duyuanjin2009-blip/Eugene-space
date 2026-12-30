@@ -77,7 +77,7 @@ export async function connect(a, admin, d, put, log) {
       key: policies.key,
       loginGuard: !uid && policies.guard[owner ? 'admin' : 'login'],
       signupGuard: signup && policies.guard.register,
-      email: bind?.email,
+      email: bind?.email, name:bind?.name, photo:bind?.photo, paused:!!bind?.paused,
       at: bind?.at,
       last: bind?.last,
       sync: bind?.sync,
@@ -92,6 +92,14 @@ export async function connect(a, admin, d, put, log) {
   await throttle('gLogin40', 15)
   if (post && path === 'next/googleStart' && d.first && !owner)
     return accounts.firstPassword(d)
+  if(post && path==='next/googleStart' && typeof d.pause==='boolean'){
+    check(uid,'请先登录',401)
+    const item=await get(key)
+    check(item.data && (owner || !user?.googleOnly),'请先配置备用登录方式')
+    const result=await put(key,{...item.data,paused:d.pause},item.rev)
+    log((d.pause?'暂停':'启用')+' Google 快捷登录','security')
+    return result
+  }
   if (post && path === 'next/googleStart' && d.unlink) {
     check(owner || !user?.googleOnly, '请先设置本站密码')
     check(uid)
@@ -139,7 +147,7 @@ export async function connect(a, admin, d, put, log) {
         client_id: c.client,
         redirect_uri,
         response_type: 'code',
-        scope: owner ? 'openid email' : 'openid email profile',
+        scope: 'openid email profile',
         state,
         code_challenge,
         code_challenge_method: 'S256',
@@ -195,6 +203,7 @@ export async function connect(a, admin, d, put, log) {
       client: c.client,
       sub,
       at: now,
+      name:String(info.name||'').slice(0,80),photo:String(info.picture||'').slice(0,500),
       email: String(info.email || '').slice(0, 254),
       sync: !!t.sync,
     }
@@ -214,7 +223,7 @@ export async function connect(a, admin, d, put, log) {
       })
     // An atomic INSERT/UPDATE predicate also protects against concurrent callbacks.
     const available =
-      "NOT EXISTS (SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>? AND id<>'gBind40:owner' AND json_extract(data,'$.sub')=?)"
+      "NOT EXISTS (SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>? AND json_extract(data,'$.sub')=?)"
     if (t.uid) {
       if (t.owner)
         check(
@@ -239,8 +248,7 @@ export async function connect(a, admin, d, put, log) {
         )
       }
       const dest = 'gBind40:' + t.uid
-      if (t.owner) await put(dest, binding, t.rev)
-      else {
+      {
         const res = t.rev
           ? await run(
               'UPDATE config SET data=?,rev=rev+1 WHERE id=? AND rev=? AND ' +
@@ -293,6 +301,7 @@ export async function connect(a, admin, d, put, log) {
     )
     const dest = 'gBind40:' + ids[0],
       record = (await get(dest)).data
+    check(!record?.paused,'快捷登录已暂停，请使用原登录方式',403)
     check(record?.sub === sub, '绑定已变更，请重新登录', 403)
     let headers
     if (t.owner) {

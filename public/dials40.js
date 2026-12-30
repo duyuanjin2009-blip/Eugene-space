@@ -1,16 +1,20 @@
 import {S,esc} from './ui.js'
+export function deviceClock(c,width=window.innerWidth){
+  const mode=width<761?c.clockPhone:width<1060?c.clockTablet:c.clockPC
+  return mode?{...c,clock:mode==='off'?'off':c.clock==='off'?'dial':c.clock,clockCount:Number(mode)||1}:c
+}
 export function clocks(container,c){
   const count=Math.max(1,Math.min(3,+c.clockCount||(c.clock?1:2)))
   const dial=(c.clock||'dial')==='dial'
   const zone=c.zoneCustom||'Europe/London'
   const spec=count===1?[c.zone==='device'?0:c.zone==='custom'?2:1]:Array.from({length:count},(_,i)=>i)
   const children=spec.map(k=>{
-    const opt={timeZone:[undefined,'Asia/Shanghai',zone][k]}
+    const opt={timeZone:[undefined,c.serverZone||'Asia/Shanghai',zone][k]}
     const fmt=options=>new Intl.DateTimeFormat('zh-CN',{...opt,...options})
     let clock
     try{clock=fmt({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})}
     catch{opt.timeZone='UTC';clock=fmt({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})}
-    const title=['本地时间','服务器 · 北京',c.zoneName||opt.timeZone][k]
+    const title=['本地时间','服务器 · '+(opt.timeZone==='Asia/Shanghai'?'北京':opt.timeZone||'UTC'),c.zoneName||opt.timeZone][k]
     const date=fmt({month:'numeric',day:'numeric',weekday:'short'})
     const label=fmt({hour:'2-digit',minute:'2-digit',second:c.seconds===false?undefined:'2-digit',hour12:!!c.hour12})
     const el=document.createElement('div')
@@ -29,7 +33,7 @@ export function clocks(container,c){
       if(t.textContent!==txt){t.textContent=txt;el.title=title+' '+txt+' '+date.format(now);if(c.date)el.lastChild.textContent=date.format(now)}
       if(dial){
         const [h,m,s]=clock.format(now).split(':').map(Number)
-        const angles=[h*30+m/2+s/120,m*6+s/10,(s+now%1000/1000)*6]
+        const angles=[h*30+m/2+s/120,m*6+s/10,(s+(c.step5?0:now%1000/1000))*6]
         hands.forEach((v,i)=>v.setAttribute('transform','rotate('+angles[i]+' 50 50)'))
       }
     }
@@ -39,16 +43,29 @@ export function clocks(container,c){
   const tick=()=>{if(!document.hidden)children.forEach(f=>f())}
   const timer=setInterval(tick,dial&&c.seconds!==false&&!matchMedia('(prefers-reduced-motion:reduce)').matches?125:1000)
   tick()
+  let active=true
   async function sync(){
     if(document.hidden||!spec.some(k=>k))return
-    const start=Date.now()
-    try{const r=await fetch('/api/next/time',{cache:'no-store'}),v=await r.json(),end=Date.now()
-      if(Number.isFinite(v.now)&&end-start<5000)S.clockOffset=v.now-(start+end)/2
-    }catch{}
+    const start=performance.now(),before=Date.now()
+    try{const r=await fetch('/api/next/time',{cache:'no-store'}),v=await r.json(),delay=performance.now()-start
+      if(!active)return
+      if(!r.ok||!Number.isFinite(v.now)||delay>=5000)throw Error()
+      S.clockOffset=Math.round(v.now-before-delay/2)
+      S.synced5=performance.now()
+      container.querySelector('.sync5')?.remove()
+    }catch{
+      if(!active)return
+      if(!container.querySelector('.sync5')){
+        const retry=document.createElement('button')
+        retry.className='soft sync5'
+        retry.textContent=S.synced5?'沿用上次校时 · 重试':'设备时间 · 重新校时'
+        retry.onclick=sync;container.append(retry)
+      }
+    }
     tick()
   }
   document.addEventListener('visibilitychange',sync)
-  if(spec.some(k=>k))sync()
+  if(spec.some(k=>k)&&!(S.synced5&&performance.now()-S.synced5<30000))sync()
   const resync=setInterval(sync,600000)
-  return ()=>{clearInterval(timer);clearInterval(resync);document.removeEventListener('visibilitychange',sync)}
+  return ()=>{active=false;clearInterval(timer);clearInterval(resync);document.removeEventListener('visibilitychange',sync)}
 }

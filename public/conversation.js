@@ -1233,15 +1233,16 @@ export async function rooms(root, id) {
             'room.txt',
           )
         if (act === 'search') {
-          const q = prompt('搜索已加载记录')
-          if (q)
-            modal(
-              '匹配消息',
-              sorted
-                .filter((m) => m.text?.includes(q))
-                .map((m) => box(esc(m.nick) + ' · ' + esc(m.text)))
-                .join('') || '没有匹配消息',
-            )
+          modal('搜索已加载记录','<div class="stack"><input class="entry" type="search" placeholder="发言人、内容或文件名"><input class="entry" aria-label="消息日期" type="date"><select class="entry"><option>全部</option><option>图片</option><option>文件</option><option>文字</option></select><div id="matches5"></div></div>')
+          const [query,date,kind]=sheet.querySelectorAll('input,select')
+          const search=()=>{
+            const result=sorted.filter(m=>!m.deleted&&[m.nick,m.text,m.file?.name].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())&&
+              (!date.value||new Date(m.at).toDateString()===new Date(date.value+'T00:00:00').toDateString())&&
+              (!kind.selectedIndex||kind.selectedIndex===(m.file?(/\\.(png|gif|webp|jpe?g)$/i.test(m.file.name)?1:2):3)))
+            $('#matches5',sheet).innerHTML=result.map(m=>box(esc(m.nick)+' · '+esc(time(m.at))+'<p class="copy">'+esc(m.text||m.file?.name)+'</p>')).join('')||'没有匹配消息'
+          }
+          query.oninput=date.onchange=kind.onchange=search
+          search();query.focus()
         }
         if (
           act === 'ai' &&

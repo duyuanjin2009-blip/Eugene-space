@@ -39,6 +39,32 @@ export async function kits(root,id) {
   root.innerHTML=(selected<0?row(modes.map((x,i)=>b('tool:'+i,x)).join('')):'')+
     '<div id="kit4"></div>'+ (selected<0?link('tools','打开完整工具箱','soft'):'')
   const panel = $('#kit4')
+  if(selected<0){
+    const bar=document.createElement('div')
+    bar.className='stack'
+    const keys=kitTools.map(x=>x[0])
+    const read=key=>{try{return JSON.parse(localStorage[key]||'[]').filter(k=>keys.includes(k))}catch{return []}}
+    const tags=read('kitFav5'),recent=read('kitHistory5')
+    bar.innerHTML='<input class="entry" type="search" placeholder="搜索工具"><div class="flow"></div>'
+    const input=bar.querySelector('input')
+    const refresh=()=>{
+      const favorites=tags.map(k=>link('kits/'+k,'★ '+modes[keys.indexOf(k)],'soft'))
+      bar.querySelector('div').innerHTML=favorites.concat(recent.filter(k=>!tags.includes(k)).map(k=>link('kits/'+k,'最近 · '+modes[keys.indexOf(k)],'soft'))).join('')
+      root.querySelectorAll('[data-do^="tool:"]').forEach((el,i)=>el.hidden=!modes[i].toLowerCase().includes(input.value.toLowerCase()))
+    }
+    root.prepend(bar);input.oninput=refresh;refresh()
+    root.addEventListener('click',e=>{
+      const el=e.target.closest('[data-do^="tool:"]')
+      if(!el||localStorage.esPrivate==='1')return
+      const k=keys[el.dataset.do.split(':')[1]]
+      localStorage.kitHistory5=JSON.stringify([k,...recent.filter(v=>v!==k)].slice(0,5))
+      const pin=document.createElement('button')
+      pin.className='soft';pin.type='button'
+      pin.textContent=tags.includes(k)?'取消收藏':'收藏此工具'
+      pin.onclick=()=>{if(tags.includes(k))tags.splice(tags.indexOf(k),1);else tags.push(k);localStorage.kitFav5=JSON.stringify(tags);refresh();pin.textContent=tags.includes(k)?'取消收藏':'收藏此工具'}
+      queueMicrotask(()=>panel.prepend(pin))
+    })
+  }
   let timer
   addEventListener('hashchange', () => clearInterval(timer), { once: true })
   const ops = [

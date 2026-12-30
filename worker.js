@@ -1673,7 +1673,7 @@ async function route(req, env, ctx) {
       check(!f.access.startsWith('trash:'))
       check(
         !(await one(
-          "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%' OR id GLOB 'e40:album:*') AND instr(data,?) LIMIT 1",
+          "SELECT id FROM config WHERE (id='site' OR id LIKE 'web:%' OR id GLOB 'e40:album:*' OR id GLOB 'collection5:*') AND instr(data,?) LIMIT 1",
           f.id,
         )),
         '文件正在使用，请先解除引用',

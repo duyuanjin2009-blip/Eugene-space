@@ -1,3 +1,4 @@
+import {collections} from './collections.js'
 import { fire } from './events.js'
 import { cleanLabel } from './details40.js'
 import { web, inspect } from './web-read.js'
@@ -40,7 +41,7 @@ export async function next(a) {
     visitor,
     protect,
   } = a
-  if(path==='next/time'&&!post)return json({now:Date.now()})
+  if(path==='next/time'&&!post)return json({now:Date.now(),zone:'UTC'},200,{'Cache-Control':'private, no-store, max-age=0'})
   const admin = await isAdmin(),
     op = path.slice(5),
     d = post ? await parse(req, 1200000) : {},
@@ -60,6 +61,33 @@ export async function next(a) {
     check(r.meta.changes, '该名称已使用或记录有更新，请重新打开', 409)
     return json({ ok: true, rev: (+rev || 0) + 1 })
   }
+  if(op==='collection')return collections(a,admin,d,put,log)
+  if(op==='checkin'){
+    const {user}=await accounts.current()
+    check(user?.uid&&user.status==='active','请登录后再签到',401)
+    const key='daily5:'+user.uid
+    const day=Math.floor((now+28800000)/86400000)
+    const {data:v,rev}=await get(key)
+    if(post&&v?.day!==day){
+      const streak=v?.day===day-1?v.streak+1:1
+      await put(key,{day,streak,total:(v?.total||0)+1,xp:(v?.xp||0)+10+Math.min(streak,7)},rev)
+    }
+    const value=post?(await get(key)).data:v
+    return json({checked:value?.day===day,total:value?.total||0,streak:value?.day>=day-1?value.streak:0,xp:value?.xp||0})
+  }
+  if(op==='notes'){
+    requireOwner()
+    const key='kb5:'+(id||uuid())
+    if(!post&&!id)return json((await all("SELECT substr(id,5) id,rev,json_extract(data,'$.title') title,json_extract(data,'$.category') category FROM config WHERE id GLOB 'kb5:*' ORDER BY json_extract(data,'$.updated') DESC")))
+    if(!post)return json((await get(key)).data)
+    if(d.remove){
+      const r=await run('DELETE FROM config WHERE id=? AND rev=?',key,d.rev)
+      check(r.meta.changes,'资料已被修改，重新打开后再试',409)
+      return json({ok:true})
+    }
+    check(d.category&&d.title&&typeof d.body==='string'&&d.body.length<=250000,'每份资料最多 25 万字')
+    return put(key,{category:String(d.category).slice(0,50),title:String(d.title).slice(0,200),body:d.body,updated:now},d.rev)
+  }
   if (op.startsWith('google')) return connect(a, admin, d, put, log)
   if (op === 'project' && !post) {
     await throttle('project40', 30)
@@ -67,7 +95,7 @@ export async function next(a) {
       (x) =>
         x.type === 'projects' &&
         x.id === id &&
-        !x.draft &&
+        !x.draft && !x.trash &&
         !x.trash &&
         !(x.publishAt > now || (x.endAt && x.endAt <= now)),
     )?.github
@@ -148,6 +176,19 @@ export async function next(a) {
       return new Response(r.body, { status: r.status, headers: h })
     }
     check(false, '来源跳转过多')
+  }
+  if(op==='ota'&&!post){
+    const model=q.get('model'),hardware=q.get('hardware'),channel=q.get('channel')||'stable'
+    check(model&&hardware&&['stable','beta','alpha'].includes(channel),'请提供 model、hardware 和有效 channel')
+    const site=(await get('site',true)).data
+    const list=site?.hidden?.includes('firmware')?[]:(site?.items||[])
+    const releases=list.filter(x=>x.type==='firmware'&&x.ota5===true&&!x.draft&&!x.trash&&!x.password&&!x.member&&
+      (!x.publishAt||x.publishAt<=now)&&(!x.endAt||x.endAt>now)&&x.model5===model&&x.hw5===hardware&&x.channel5===channel&&
+      x.version&&/^[a-f0-9]{64}$/i.test(x.sha)&&/^(https:\/\/|\/api\/file\/)/.test(x.download))
+      .sort((a,b)=>(b.updated||0)-(a.updated||0))
+    const x=releases[0]
+    return json(x?{available:true,model,hardware,channel,version:x.version,url:new URL(x.download,a.req.url).href,sha256:x.sha,
+      instructions:x.steps5,rollback:x.rollback5,notes:x.subtitle,id:x.id}:{available:false})
   }
   if (op === 'rank') {
     const rows = await all(
@@ -513,7 +554,7 @@ export async function next(a) {
       content:
         "id='site' OR id GLOB 'detail:*' OR id GLOB 'web:*' OR id GLOB 'game:*' OR id GLOB 'project:*'",
       prefs: "id IN ('folders','popups','alert354','gate40')",
-      apps: "id GLOB 'e40:*' OR id GLOB 'link:*' OR id GLOB 'reply:*'",
+      apps: "id GLOB 'daily5:*' OR id GLOB 'kb5:*' OR id GLOB 'collection5:*' OR id GLOB 'e40:*' OR id GLOB 'link:*' OR id GLOB 'reply:*'",
       secrets: "id IN ('service33','ai','github','search40','google40')",
       records: "id GLOB 'event33:*' OR id GLOB 'delivery33:*'",
     }

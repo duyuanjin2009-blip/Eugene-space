@@ -13,7 +13,7 @@ export async function enhance40(k, id) {
   bar.id = 'short40'
   bar.className = 'stack'
   const links = {
-    games: ['rank', 'recent'],
+    games: ['rank', 'recent','videos'],
     account: ['look40', 'inbox40'],
     files: ['shares'],
     rooms: ['look40'],
@@ -105,9 +105,9 @@ export async function enhance40(k, id) {
   }
   if (place.matches('main')) place.prepend(bar)
   else place.after(bar)
-  if (k === 'account' || (k === 'admin' && !S.admin))
+  if ((k === 'account' && !$('.accountAuth')) || (k === 'admin' && !S.admin && $('[data-form=login]')))
     try {
-      await (await import('./panel40.js')).google(bar, k === 'admin')
+      await (await import('./panel40.js')).google(k==='admin'?$('[data-form=login]'):bar, k === 'admin')
     } catch {}
   if (!bar.childNodes.length) bar.remove()
 }

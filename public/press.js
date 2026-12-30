@@ -270,7 +270,13 @@ export async function publish(root, id = crypto.randomUUID()) {
  <textarea id="editor4" name="body" placeholder="开始写作…">${esc(x.body)}</textarea><div id="visual4" contenteditable="true" hidden></div><small id="length4"></small><details><summary>大纲 · 跳转标题</summary><div id="outline4"></div></details>
  ${row(b('export', '导出 Markdown') + b('import', '导入文本') + '<input type=file hidden id="source4" accept=".md,.txt,.html">')}
  </section><aside class="box stack vbox">
- <h2>发布设置</h2>${select('发布到','target40',x.type||initial||'blog',kinds40)}<details id="packageOptions"><summary>版本、平台与附件</summary>${field('版本号','version',x.version)}${field('下载地址','download',x.download)}${field('适用平台','platform',x.platform)}${field('SHA-256（可选）','sha',x.sha,'text','pattern="[a-fA-F0-9]{64}"')}${b('package40','上传固件或附件')}</details>
+ <h2>发布设置</h2>${select('发布到','target40',x.type||initial||'blog',kinds40)}<details id="packageOptions"><summary>版本、平台与附件</summary>${field('版本号','version',x.version)}${field('下载地址','download',x.download)}${field('适用平台','platform',x.platform)}${field('SHA-256（可选）','sha',x.sha,'text','pattern="[a-fA-F0-9]{64}"')}${b('package40','上传固件或附件')}
+ <details><summary>固件兼容性与 OTA 推送</summary>
+ ${field('设备型号','model5',x.model5)}${field('硬件版本','hw5',x.hw5)}
+ ${select('发行渠道','channel5',x.channel5||'stable',{stable:'正式版',beta:'Beta',alpha:'Alpha'})}
+ ${field('升级步骤','steps5',x.steps5,'area')}${field('回退说明','rollback5',x.rollback5,'area')}
+ ${tick('ota5','已核对版本与兼容性，发布后允许 OTA 推送',!!x.ota5)}
+ <small>同型号、硬件版本和渠道使用最近更新且已审核的版本。取消选中并重新发布可撤下此版本。</small></details></details>
  <h2>文章设置</h2>${row(b('metadata','✦ 摘要、分类与关键词')+b('tidy','整理排版'))}
  ${field('摘要 · 空白自动提取', 'subtitle', x.subtitle, 'area')}
  ${field('作者', 'author', x.author || c.name)}${field('分类', 'category', x.category)}${field('标签 · 逗号分隔', 'tags', x.tags)}${field('专题', 'series', x.series)}
@@ -285,6 +291,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     visual = $('#visual4'),
     stat = $('#saved4')
   f.onsubmit = (e) => e.preventDefault()
+  editor.insertAdjacentHTML('beforebegin','<details class="box shortcuts5"><summary>快速创作 · 模板与一键排版</summary>'+row(['教程','版本发布','评测','自动摘要','提取标题','一键目录','清理空行'].map((v,i)=>b('quick:'+i,v)).join(''))+'</details>')
   let mode = 'md',
     dirty = false,
     timer,
@@ -318,6 +325,7 @@ export async function publish(root, id = crypto.randomUUID()) {
     return {
       ...existing,
       id,
+      model5:v.model5.trim(),hw5:v.hw5.trim(),channel5:v.channel5,steps5:v.steps5,rollback5:v.rollback5,ota5:v.target40==='firmware'&&!!v.ota5,
       type:v.target40,version:v.version,download:v.download.trim(),platform:v.platform,sha:v.sha.trim(),
       title: v.title.trim(),
       subtitle: v.subtitle.trim(),
@@ -576,6 +584,7 @@ export async function publish(root, id = crypto.randomUUID()) {
         return
       }
       if (act !== 'confirm' || !publish) return
+      if(a.ota5&&(!a.hw5||!a.model5||!a.version||!/^[\da-f]{64}$/i.test(a.sha)||!a.steps5||!a.rollback5||!/^(https:\/\/|\/api\/file\/)/.test(a.download)))throw Error('OTA 需填写型号、硬件版本、版本号、下载地址、校验值、升级与回退说明')
       clearTimeout(cloudTimer)
       clearTimeout(timer)
       if(generated&&!a.cover){a.cover=await generated.save();f.elements.cover.value=a.cover}
@@ -765,6 +774,25 @@ export async function publish(root, id = crypto.randomUUID()) {
           sheet.close()
         })
       })
+    }
+    if(a==='quick'){
+      switchMode('md')
+      const t=editor.value,heads=[...t.matchAll(/^#{1,4} +(.+)$/gm)].map(x=>x[1])
+      const template=['## 目标\n\n## 准备工作\n\n## 操作步骤\n\n1. \n2. \n\n## 常见问题','## 更新亮点\n\n- \n\n## 兼容性\n\n## 升级步骤\n\n## 已知问题','## 体验环境\n\n## 优点\n\n## 不足\n\n## 总结'][i]
+      if(template)editor.setRangeText((t?'\n\n':'')+template,editor.selectionEnd,editor.selectionEnd,'end')
+      if(i==='3'||i==='4'){
+        const el=f.elements[i==='3'?'subtitle':'title']
+        const value=i==='3'?t.replace(/[#*_>\x60\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,110):heads[0]||t.trim().split('\n')[0].slice(0,110)
+        if(!value)return toast('请先填写正文')
+        if(!el.value||confirm('替换为 '+value+'？'))el.value=value
+      }
+      if(i==='5'){
+        if(!heads.length)return toast('请先添加小标题')
+        const outline='**目录**\n\n'+heads.map((h,j)=>(j+1)+'. '+h).join('\n')+'\n\n'
+        if(!t.startsWith(outline))editor.value=outline+t
+      }
+      if(i==='6')editor.value=t.split(/(\x60\x60\x60[\s\S]*?\x60\x60\x60)/).map((v,j)=>j%2?v:v.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g,'\n\n')).join('')
+      changed(); count();editor.focus();return
     }
     if (a === 'ai') {
       switchMode('md')

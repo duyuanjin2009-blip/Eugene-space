@@ -125,28 +125,29 @@ function apply() {
     c.holiday === 'auto'
       ? m === 12 && [24, 25].includes(d)
         ? 'winter'
-        : m === 1 && d === 1
+        : m===4&&d<=7?'spring':m===10&&d<=7?'autumn':m === 1 && d === 1
           ? 'newyear'
           : 'off'
       : c.holiday
   if (
-    c.motion &&
+    c.motion && localStorage.still40!=='yes' &&
     kind !== 'off' &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     const symbols = {
-      winter: '•',
+      winter: '❄',
       stars: '✦',
       spring: '🌸',
       autumn: '🍂',
-      newyear: '✦',
+      newyear:'✧',
     }
     const snow = document.createElement('div')
     snow.id = 'holiday'
+    snow.dataset.season=kind
     snow.className = 'snowfall'
     snow.ariaHidden = 'true'
     snow.innerHTML = Array.from(
-      { length: 23 },
+      { length: innerWidth<680?22:44 },
       () =>
         `<i style="left:${Math.random() * 100}%;font-size:${Math.random() * 11 + 5}px;opacity:${Math.random() * 0.45 + 0.18};animation-delay:-${Math.random() * 18}s;animation-duration:${Math.random() * 16 + 10}s;${kind === 'newyear' ? 'color:#ffb249' : ''}">${symbols[kind] || ''}</i>`,
     ).join('')
@@ -224,7 +225,9 @@ async function render() {
   if(k==='home'&&S.page===k)showWelcome(firstPage&&!panel)
   if(S.page===k)shell(k)
   if(S.page===k&&['admin','account','games','projects','files','gallery','studio','rooms','preferences','item','assistant','seo','backup','post','users','control','web','event','library','workshop','publish','posts','storage'].includes(k))await (await import('./bridges40.js')).enhance40(k,id)
-  if(S.page===k){enhance(k,id);observe(S.analytics,k,id)}
+  if(S.page===k){enhance(k,id);observe(S.analytics,k,id)
+    import('./refresh.js').then(m=>{if(S.page===k)m.refresh(k,id)}).catch(e=>console.warn('页面扩展加载失败',e.message))
+  }
   if(!location.hash&&k==='item'){
     const more=document.querySelector('meta[name=space-related]')?.content
     if(more){
@@ -548,7 +551,7 @@ sheet.addEventListener('click', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  if (!S.admin && !e.isComposing && !e.target.closest('input,textarea,[contenteditable=true]') && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     search()
   }
