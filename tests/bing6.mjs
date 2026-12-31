@@ -68,8 +68,15 @@ assert.ok((await send()).bingUrls.error)
 assert.ok(!log.some(x=>x.op==='SubmitUrlBatch'))
 quota=50
 await resume()
-const final=await send()
+let final=await send()
+assert.equal(final.pending.bingUrls,r.pending.bingUrls-5)
+for(let turn=0;turn<10&&final.pending.bingUrls;turn++){
+  await resume()
+  final=await send()
+}
 assert.equal(final.pending.bingUrls,0)
+const urls=[...batch,...log.filter(x=>x.op==='SubmitUrlBatch')].flatMap(x=>x.payload.urlList)
+assert.equal(new Set(urls).size,urls.length)
 assert.ok(!log.find(x=>x.op==='SubmitUrlBatch').payload.urlList.some(v=>batch[0].payload.urlList.includes(v)))
 const query=body=>searchAdmin({env,protect,post:true,check:assert.ok,json:v=>v,get:async k=>({data:await read(env,k)}),isAdmin:async()=>true,parse:async()=>body})
 assert.equal((await query({op:'bingStatus'})).quota.available,5)

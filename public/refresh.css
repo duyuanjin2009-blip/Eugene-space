@@ -347,3 +347,8 @@ body:has(#six :is(.entry6,select[name=gateway])) :is(.pet5,#holiday,.gift513){vi
 @media(max-width:760px),(max-height:520px){
  body:has(#six :is(form[data-sixform=send],form[data-sixform=verify],details[open] select[name=gateway])) #quick517{visibility:hidden;pointer-events:none}
 }
+body:has(#seo35) :is(.pet5,#holiday,.gift513){visibility:hidden;pointer-events:none}
+@media(max-width:760px){
+ body:has(#seo35) #quick517{visibility:hidden;pointer-events:none}
+ #seo35 :is(.index36,.seo516) button{max-width:100%;min-height:44px}
+}

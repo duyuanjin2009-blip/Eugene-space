@@ -149,9 +149,42 @@ export async function notifySearch(env,protect,force=false,only='',channel=''){
     await env.DB.prepare("DELETE FROM config WHERE id='seo35:lock' AND data=?").bind(tag).run()
   }
 }
+async function bingProbe(auth,path) {
+  const v=await bingCall(auth,'GetUrlInfo',{url:origin+path})
+  return {discovered:bingDate(v?.DiscoveryDate),crawl:bingDate(v?.LastCrawledDate),http:Number(v?.HttpStatus)||null}
+}
+// The audit never submits URLs or alters the last submission receipt.
+async function pollBing(env,protect){
+  const last=await read(env,'seo35:bingAudit')
+  const now=Date.now()
+  if(last.next>now)return
+  const c=await read(env,'seo35'),oauth=await connections(env,c)
+  if(!(c.bingKey||oauth.bing.connected)||oauth.bing.issue)return
+  const auth=await bingCredentials(env,c,oauth,protect)
+  const site=await read(env,'site')
+  const list=pages(site,c,await communityPages(env)).filter(v=>v.index&&v.map)
+  const info={},paths=rankPaths(list.map(v=>v.path),list)
+  for(const k of paths)if(last.info?.[k])info[k]=last.info[k]
+  const map=await status(()=>bingMap(auth))
+  let delay=Math.max(hour,backoff(map,1))
+  if(!map.error){
+    const batch=paths.filter(k=>!info[k]||info[k].at<now-86400000)
+      .sort((a,b)=>(info[a]?.at||0)-(info[b]?.at||0)).slice(0,4)
+    for(const k of batch){
+      const result=await status(()=>bingProbe(auth,k))
+      info[k]={at:now,...result}
+      if(result.error){
+        delay=Math.max(delay,backoff(result,1))
+        break
+      }
+    }
+  }
+  await put(env,'seo35:bingAudit',{at:now,next:now+delay,map,info})
+}
 export async function drainSearch(env,protect){
   const next=await read(env,'seo35:next')
   if(!next.at || next.at<=Date.now()) await notifySearch(env,protect)
+  await pollBing(env,protect)
 }
 async function processSearch(env, protect, force = false, only = '', channel = '') {
   const c = await read(env, 'seo35'),
@@ -460,6 +493,7 @@ export async function searchAdmin({
       settings,
       oauth: await connections(env, c),
       sync: await read(env, 'seo35:sync'),
+      bingAudit:await read(env,'seo35:bingAudit'),
       rev: record.rev,
       list: list.map(({ body, ...p }) => ({ ...p, body: body.slice(0, 1300) })),
       last,
@@ -483,8 +517,7 @@ export async function searchAdmin({
         const [map,quota]=await Promise.all([status(()=>bingMap(auth)),status(()=>quotaFor(auth))])
         return {map,quota}
       }
-      const v=await bingCall(auth,'GetUrlInfo',{url:origin+d.path})
-      return {discovered:bingDate(v?.DiscoveryDate),crawl:bingDate(v?.LastCrawledDate),http:Number(v?.HttpStatus)||null}
+      return bingProbe(auth,d.path)
     }))
   }
   if(d.op==='mapStatus'){

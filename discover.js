@@ -49,7 +49,11 @@ export function pages(site, c, posts=[]) {
     const intro=kind==='在线游戏'&&!snippet?'在杜源锦的游戏厅打开《'+title+'》，查看游戏介绍和启动入口，或浏览更多在线游戏。':''
     const autoTitle=kind==='在线游戏' && title.length>56?title.replace(/: .{20,}$/,''):title
     const name=brandedTitle(plain(a.title||autoTitle).slice(0,104))
-    const summary=a.desc?plain(a.desc).slice(0,240):compact(intro||(kind?[plain(title),kind,snippet,plain(item.version)].filter(Boolean).join(' · '):preview(desc || body || title)))
+    const details=snippet.length>8?snippet:preview(body)||snippet
+    const fallback=item.type==='music'?[title,details,'在线收听'].filter(Boolean).join(' · '):
+      item.type==='models'&&details.length<10?'查看杜源锦在模型栏目分享的《'+title+'》及相关信息。':
+      item.type==='notice'?'站点公告 · '+title+' · '+details:preview(desc||body||title)
+    const summary=a.desc?plain(a.desc).slice(0,240):compact(intro||(kind?[plain(title),kind,snippet,plain(item.version)].filter(Boolean).join(' · '):fallback))
     out.push({
       path,
       k,

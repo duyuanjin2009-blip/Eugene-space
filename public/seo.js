@@ -72,6 +72,11 @@ export async function panel(root, selected = '/') {
       (connected[k]?'<small>'+(rec?'上次请求 '+date(rec.at):'')+(last.pending?.[k]?' · 待处理 '+last.pending[k]+' 页':'')+(retry>Date.now()?' · 下次可重试 '+date(retry):'')+'</small>'+
         (issue||retry>Date.now()?'':button('send-'+k,feed?'提交地图':'提交变更')):'')+'</section>'
   }).join('')
+  const reportBing=info=>!info?'尚未查询':info.error||(!info.discovered&&!info.crawl&&!info.http?'Bing 暂未返回抓取记录':
+    ['发现 '+date(info.discovered),'最近抓取 '+date(info.crawl),info.http?'HTTP '+info.http:'未报告响应码','抓取记录不代表已收录'].join(' · '))
+  const recentMap=d.bingAudit?.at>last.mapBing?.at||!last.mapBing?d.bingAudit?.map:last.mapBing
+  const mapText=map=>map.error||(!map.found?'Bing 暂未返回本地图记录':
+    ['地图状态 '+(({Success:'成功',Pending:'等待处理',Failed:'失败'})[map.state]||map.state||'未知'), '平台报告 '+(map.count??'未知')+' 个网址','提交 '+date(map.sent),'读取 '+date(map.read)].join(' · '))
   const entry=p=>{
     const r=inspection[p.path]
     const reason=!p.index?'已禁止收录':!r?'尚未检查':r.verdict==='PASS'?'已收录':
@@ -83,7 +88,7 @@ export async function panel(root, selected = '/') {
       (r?.fetch?' · '+esc(r.fetch):'')+(r?.robots?' · '+esc(r.robots):'')+'</small>'+
       (p.index&&connected.google?button('probe'+p.path,'查 Google'):'')+
       (p.index&&connected.bing?'<div class="stack">'+button('bingProbe'+p.path,'查 Bing 抓取')+
-        '<small role="status"></small></div>':'')+'</section>'
+        '<small role="status">'+esc(reportBing(d.bingAudit?.info?.[p.path]))+'</small></div>':'')+'</section>'
   }
   const content=list.filter(p=>p.kind)
   root.style.overflowWrap = 'anywhere'
@@ -106,7 +111,7 @@ export async function panel(root, selected = '/') {
             button('notify', '更新地图和变更网址'),
         ) +
         '<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
-        (connected.bing?button('bingStatus','查看 Bing 地图和配额')+'<div role="status" id="mapBing6"></div>':'')+
+        (connected.bing?button('bingStatus','查看 Bing 地图和配额')+'<div role="status" id="mapBing6">'+(recentMap?esc(mapText(recentMap)):'')+'</div>':'')+
         (connected.google?button('mapStatus','查看 Google 地图读取情况')+'<div role="status" id="map516"></div>':''),
     ) +
     details('游戏与博客 · '+content.filter(p=>p.index&&p.map).length+' / '+content.length+' 页在地图中',content.map(entry).join('')||'暂无公开游戏或文章')+
@@ -471,8 +476,7 @@ export async function panel(root, selected = '/') {
         panel.textContent='正在读取 Bing 站长平台…'
         try{
           const {error,map,quota}=await call({op:'bingStatus'})
-          panel.textContent=error||[(map.error||(!map.found?'Bing 暂未返回本地图记录':
-            ['地图状态 '+(map.state||'未知'), '平台报告 '+(map.count??'未知')+' 个网址','提交 '+date(map.sent),'读取 '+date(map.read)].join(' · '))),
+          panel.textContent=error||[mapText(map),
             quota.error?'额度查询失败 · '+quota.error:'可用额度 '+quota.available+' 个网址（每日剩余 '+quota.daily+(quota.monthly==null?'':'，每月剩余 '+quota.monthly)+'）'].join('。')
         }catch(e){panel.textContent=e.message}
         return
@@ -482,8 +486,7 @@ export async function panel(root, selected = '/') {
         out.textContent='正在查询 Bing…'
         try{
           const info=await call({op:'bingProbe',path:k.slice(9)})
-          out.textContent=info.error||(!info.discovered&&!info.crawl&&!info.http?'Bing 暂未返回抓取记录':
-            ['发现 '+date(info.discovered),'最近抓取 '+date(info.crawl),info.http?'HTTP '+info.http:'未报告响应码','抓取记录不代表已收录'].join(' · '))
+          out.textContent=reportBing(info)
         }catch(e){out.textContent=e.message}
         return
       }
