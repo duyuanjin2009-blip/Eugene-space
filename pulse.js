@@ -558,6 +558,10 @@ export async function tick(e, hourly, ask) {
     }
     if(k==='daily'){
       const n=list.filter(x=>!periodic.includes(x.kind)).reduce((a,x)=>a+x.n,0)
+      const logins=list.find(a=>a.kind==='signin')?.n||0
+      const users=await q(e,"SELECT count(*) n FROM config WHERE id GLOB 'u33:*' AND json_extract(data,'$.status')='active'").first()
+      body+='\n活跃状态账号 '+users.n+' · 用户登录 '+logins+' 次 · 新注册 '+(list.find(a=>a.kind==='signup')?.n||0)+' · 管理员登录 '+(list.find(a=>a.kind==='login')?.n||0)+' 次'
+      body+='\n会话 '+v.sessions+' · 访问时长 '+v.duration+' 秒 · 搜索爬虫 '+(list.find(a=>a.kind==='bot')?.n||0)+' 次'
       body+='\n逐条事件 '+n+' 条'+(n?' · 明细分 '+Math.ceil(n/40)+' 封发送，含登录与业务记录':'')
       await dailyPages(e,c,start,end)
     }

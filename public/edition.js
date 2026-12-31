@@ -85,9 +85,9 @@ export const stations = {
     'kits',
     'desk',
     'links',
-    'diagnose',
+
   ],
-  人工智能: ['work40', 'assistant', 'studio', 'workshop', 'search40'],
+  人工智能: ['assistant', 'studio', 'workshop'],
   社区与账号: ['six/me','six/community','six/friends',
     'rooms',
     'messages',

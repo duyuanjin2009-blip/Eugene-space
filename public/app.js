@@ -334,7 +334,7 @@ async function click(el) {
       location.reload()
       return
     case 'memberMenu':
-      return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('account','个人中心 · 账号与安全','primary')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
+      return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('six/me','会员中心','primary')+link('account','账号与安全','soft')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
     case 'memberLogout':
       await api('account/logout',{})
       try{localStorage.esMemberChanged=Date.now()}catch{}

@@ -267,4 +267,3 @@ body:has(.chat6) :is(.pet5,#quick517){visibility:hidden}
 .chat6 form .flow{max-width:100%;gap:6px}.chat6 form label{flex:1}
 @media(max-width:620px){#six>.flow,.path6{gap:7px}#six>.flow>a,.path6 a{flex:1 0 28%;font-size:14px;padding:7px 9px}#six .grid6 .grid6{grid-template-columns:100%}.bridge6 span{width:100%;text-align:center}.bridge6{gap:6px}.bridge6 a{font-size:13px;padding:6px 10px}.chat6{height:calc(100dvh - 120px - env(safe-area-inset-bottom))}.counts6{margin-top:0}.cf6{padding-inline:35px}}
 @media(max-height:600px){.counts6{display:none}.promo40 .bubble6{display:none}}
-
