@@ -188,7 +188,7 @@ async function render() {
   else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     wrap('搜索管理中心','<div id="seo35" class="stack"></div>','admin')
     $('.container').classList.add('ready')
-    await (await import('./seo.js?v=516')).panel(document.getElementById('seo35'))
+    await (await import('./seo.js?v=601')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'

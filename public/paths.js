@@ -28,6 +28,7 @@ export const sections = {
   roadmap: '路线图',
 }
 export function cleanPath(k, item) {
+  if (/^six\/article\/[\w-]+$/.test(k)) return '/community/' + k.slice(12)
   if (k === 'home') return '/'
   if (Object.hasOwn(sections, k)) return '/' + k
   if (k.startsWith('kits/')) return '/tools/' + encodeURIComponent(k.slice(5))

@@ -1,6 +1,6 @@
 import {signal,fire} from './events.js'
 import { connections, bearer, bingAPI } from './webmaster.js'
-import { read, put, pages, origin } from './discover.js'
+import { read, put, pages, origin, communityPages } from './discover.js'
 import { mailValid, sendMail } from './mail.js'
 import { safe } from './public/letter.js'
 const fields = [
@@ -29,7 +29,9 @@ async function request(url, opts = {}) {
   if(!r.ok || data?.error || data?.ErrorCode || data?.Message || (raw.trim() && data===undefined)){
     const why={400:'请求参数或站点标识不匹配',401:'授权已过期，请重新连接',403:'请检查站点权限或平台配额',404:'平台未找到该资源',429:'平台限流，请稍后重试'}
     const error=new Error('HTTP '+r.status+' · '+(why[r.status]||(r.ok?'平台未确认请求，请检查接口响应':'平台请求失败')))
-    error.retry=Number(r.headers.get('retry-after'))||0
+    const after=r.headers.get('retry-after')
+    error.http=r.status
+    error.retry=Math.max(0,Number(after)||Math.ceil((Date.parse(after)-Date.now())/1000)||0)
     throw error
   }
   if(!data && (!opts.method||opts.method==='GET'))throw Error('empty')
@@ -76,12 +78,12 @@ const status = async (fn) => {
     return {
       error: /^HTTP \d+ · /.test(e.message) ? e.message :
         ({expired:'授权失效，请重新连接',empty:'平台未返回数据',property:'请核对 Google 资源标识',TimeoutError:'连接超时'})[e.name==='TimeoutError'?e.name:e.message] || '连接失败或授权无效',
-      retry:e.retry||0,
+      retry:e.retry||0,http:e.http||0,
     }
   }
 }
 function providersFor(c,oauth){
-  return {indexNow:!!c.key,bing:!!(c.bingKey||oauth.bing.connected),google:!!(c.token||(c.refresh&&c.clientId&&c.clientSecret)||oauth.google.connected),baidu:!!c.baiduToken}
+  return {indexNow:!!c.key,bingUrls:c.bingUrls!==false&&!!(c.bingKey||oauth.bing.connected),bing:!!(c.bingKey||oauth.bing.connected),google:!!(c.token||(c.refresh&&c.clientId&&c.clientSecret)||oauth.google.connected),baidu:!!c.baiduToken}
 }
 async function bingCredentials(env,c,oauth,protect){
   const token=oauth.bing.connected?await bearer(env,c,'bing',protect):null
@@ -91,31 +93,126 @@ async function bingCredentials(env,c,oauth,protect){
 }
 const sitemap=origin+'/sitemap.xml'
 const sitemapAPI=c=>google+prop(c)+'/sitemaps/'+encodeURIComponent(sitemap)
-export async function notifySearch(env, protect, force = false, only = '', channel = '') {
+function bingDate(value) {
+  const ms = /^\/Date\((-?\d+)/.exec(value)?.[1]
+  const t = ms ? Number(ms) : Date.parse(value)
+  return t > 0 && t <= Date.now() + 86400000 ? t : null
+}
+async function bingCall(auth, operation, params) {
+  const post = operation.startsWith('Submit')
+  const query = new URLSearchParams(auth.query)
+  const fields = {siteUrl: auth.siteUrl, ...params}
+  if (!post) for (const [k, v] of Object.entries(fields)) query.set(k, v)
+  const res = await request(bingAPI + operation + (query.size ? '?' + query : ''), {
+    method: post ? 'POST' : 'GET',
+    headers: {...auth.headers, ...(post ? {'Content-Type':'application/json; charset=utf-8'} : {})},
+    body: post ? JSON.stringify(fields) : undefined,
+  })
+  if (post) {
+    if (res.d !== null && res.d !== true && ![200,204].includes(res.status)) throw Error('empty')
+    return
+  }
+  if (!Object.hasOwn(res, 'd')) throw Error('empty')
+  return res.d
+}
+async function quotaFor(auth) {
+  const q = await bingCall(auth, 'GetUrlSubmissionQuota')
+  const daily = q?.DailyQuota, monthly = q?.MonthlyQuota
+  if (!Number.isSafeInteger(daily) || daily < 0 || (monthly != null && (!Number.isSafeInteger(monthly) || monthly < 0))) throw Error('empty')
+  return {daily, monthly:monthly??null, available:Math.min(daily, monthly??daily), at:Date.now()}
+}
+async function bingMap(auth) {
+  const feeds = await bingCall(auth, 'GetFeeds')
+  if (!Array.isArray(feeds)) throw Error('empty')
+  const v = feeds.find(f=>f.Url===sitemap)
+  return v ? {found:true,state:String(v.Status||''),count:v.UrlCount,read:bingDate(v.LastCrawled),sent:bingDate(v.Submitted)} : {found:false}
+}
+const hour=3600000
+function backoff(e, failures){
+  if(e.retry || e.http===429) return Math.max(e.retry*1000||0,Math.min(24,2**Math.min(5,failures))*hour)
+  if([400,401,403,404,422].includes(e.http)) return 12*hour
+  return 0
+}
+const scorePath = path => /^\/(blog|games|community)\//.test(path)?3:['/','/games','/blog'].includes(path)?2:path.split('/').length>2?1:0
+function rankPaths(paths, list) {
+  const times = new Map(list.map(p=>[p.path,Date.parse(p.modified)||0]))
+  return paths.sort((a,b)=>scorePath(b)-scorePath(a)||(times.get(b)||0)-(times.get(a)||0)||a.localeCompare(b))
+}
+// Serialize admin clicks, changes and scheduled runs. A stale lease expires automatically.
+export async function notifySearch(env,protect,force=false,only='',channel=''){
+  const tag=JSON.stringify({expires:Date.now()+150000,nonce:crypto.randomUUID()})
+  const lock=await env.DB.prepare("INSERT INTO config(id,data) VALUES('seo35:lock',?) ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE json_extract(config.data,'$.expires')<=?").bind(tag,Date.now()).run()
+  if(!lock.meta.changes)return {n:0,attempted:[],skipped:{queue:'正在提交，请稍后刷新'}}
+  try {
+    return await processSearch(env,protect,force,only,channel)
+  } finally {
+    await env.DB.prepare("DELETE FROM config WHERE id='seo35:lock' AND data=?").bind(tag).run()
+  }
+}
+export async function drainSearch(env,protect){
+  const next=await read(env,'seo35:next')
+  if(!next.at || next.at<=Date.now()) await notifySearch(env,protect)
+}
+async function processSearch(env, protect, force = false, only = '', channel = '') {
   const c = await read(env, 'seo35'),
     site = await read(env, 'site'),
     old = await read(env, 'seo35:last')
-  const list=pages(site,c).filter(p=>p.index)
+  const gate=await read(env,'gate40')
+  if(site.maintenance||(gate.live&&(!gate.start||gate.start<=Date.now())&&(!gate.end||gate.end>Date.now())))return {n:0,attempted:[],skipped:{queue:'维护中，暂停提交'}}
+  const list=pages(site,c,await communityPages(env)).filter(p=>p.index)
   const current=Object.fromEntries(list.map(p=>[p.path,JSON.stringify([p.updated,p.title,p.desc,p.settings,p.body])
     .split('').reduce((n,v)=>(Math.imul(31,n)+v.charCodeAt(0))|0,0)]))
   const mapped=Object.fromEntries(list.filter(p=>p.map).map(p=>[p.path,current[p.path]]))
   const oauth=await connections(env,c),enabled=providersFor(c,oauth)
   const accepted={...old.accepted},delta={},retryAt={...old.retryAt},skipped={},at=Date.now()
   const providers=Object.keys(enabled)
+  const direct=Object.fromEntries(list.filter(p=>p.map && scorePath(p.path)>0).map(p=>[p.path,current[p.path]]))
+  const failures={...old.failures}, pending={...old.pending}
+  const targets={google:mapped,bing:mapped,indexNow:current,baidu:current,bingUrls:direct}
+  let bingAuth
+  const bing=()=>bingAuth??=bingCredentials(env,c,oauth,protect)
+  const countPending=(k)=>Object.keys(targets[k]).filter(path=>targets[k][path]!==accepted[k]?.[path]).length+
+    (k==='indexNow'?Object.keys(accepted[k]||{}).filter(path=>!(path in current)).length:0)
   for(const k of providers){
     if(!enabled[k]||(channel&&channel!==k))continue
-    const feed=k==='google'||k==='bing',target=feed?mapped:current
+    if(oauth[k==='bingUrls'?'bing':k]?.issue){skipped[k]='请重新授权';continue}
+    const target=targets[k], feed=k==='google'||k==='bing'
     const previous=accepted[k]||(!old.accepted&&old[k]&&!old[k]?.error?old.hashes:null)||{}
     accepted[k]={...previous}
-    if(feed&&only&&!Object.hasOwn(mapped,only)){skipped[k]='该页未加入地图';continue}
-    if(retryAt[k]>at){skipped[k]='冷却中';continue}
-    delta[k]=[...new Set([...Object.keys(target),...Object.keys(previous)])].filter(path=>
-      (!only||path===only)&&(force||target[path]!==previous[path])&&(k!=='baidu'||Object.hasOwn(target,path)))
+    if(k==='bingUrls'||k==='baidu')for(const path in previous)if(!(path in target))delete accepted[k][path]
+    if(only&&!Object.hasOwn(target,only)){skipped[k]='未列入该渠道';continue}
+    if(retryAt[k]>at&&!(force&&old[k]?.http&&[400,401,403,404,422].includes(old[k].http))){skipped[k]='冷却中';continue}
+    const resend=force&&(feed||!!only)
+    const paths=[...new Set([...Object.keys(target),...Object.keys(accepted[k])])].filter(path=>
+      (!only||path===only)&&(resend||target[path]!==previous[path]))
+    if(!paths.length&&force)skipped[k]='没有新变更'
+    delta[k]=rankPaths(paths,list)
+    if(k==='indexNow') {
+      const streak=failures[k]??(old.receipts?.[k]?.result?.includes('429')?1:0)
+      delta[k]=delta[k].slice(0,streak?5:32)
+    }
   }
   const changed=[...new Set(Object.values(delta).flat())]
-  if(!changed.length)return {...old,n:0,skipped,attempted:[]}
-  const report={at,n:changed.length,accepted,log:old.log||[],retryAt}
+  if(!changed.length){
+    if(!channel&&!only)await put(env,'seo35:next',{at:at+hour})
+    return {...old,n:0,skipped,attempted:[]}
+  }
+  const report={at,n:changed.length,accepted,log:old.log||[],retryAt,failures,pending,quota:old.quota}
   for(const k of providers)if(old[k])report[k]=old[k]
+  if(delta.bingUrls?.length){
+    report.bingUrls=await status(async()=>{
+      const auth=await bing()
+      const quota=report.quota=await quotaFor(auth)
+      if(!quota.available){
+        const err=new Error('HTTP 429 · Bing 网址提交配额已用完')
+        err.retry=6*3600
+        throw err
+      }
+      delta.bingUrls=delta.bingUrls.slice(0,Math.min(50,quota.available))
+      await bingCall(auth,'SubmitUrlBatch',{urlList:delta.bingUrls.map(path=>origin+path)})
+      return '已提交 '+delta.bingUrls.length+' 个网址'
+    })
+  }
   if(delta.indexNow?.length)
     report.indexNow = await status(async () => {
       const r = await request('https://api.indexnow.org/indexnow', {
@@ -132,11 +229,7 @@ export async function notifySearch(env, protect, force = false, only = '', chann
     })
   if (delta.bing?.length)
     report.bing = await status(async () => {
-      const auth=await bingCredentials(env,c,oauth,protect)
-      await request(bingAPI+'SubmitFeed'+(auth.query?'?'+auth.query:''),{
-        method:'POST',headers:{...auth.headers,'Content-Type':'application/json'},
-        body:JSON.stringify({siteUrl:auth.siteUrl,feedUrl:sitemap}),
-      })
+      await bingCall(await bing(),'SubmitFeed',{feedUrl:sitemap})
       return '已提交站点地图'
     })
   if(delta.google?.length)
@@ -145,6 +238,9 @@ export async function notifySearch(env, protect, force = false, only = '', chann
       await g(sitemapAPI(c),null,'PUT')
       return '已提交站点地图'
     })
+  if(delta.bing?.length&&!report.bing.error)
+    report.mapBing={at,...await status(async()=>bingMap(await bing()))}
+  else if(old.mapBing)report.mapBing=old.mapBing
   const active = delta.baidu || []
   if (c.baiduToken && active.length)
     report.baidu = await status(async () => {
@@ -166,14 +262,20 @@ export async function notifySearch(env, protect, force = false, only = '', chann
     const feed=k==='google'||k==='bing'
     if(!report[k].error){
       delete retryAt[k]
+      failures[k]=0
       if(feed)accepted[k]={...mapped}
       else for(const path of delta[k]){
         if(Object.hasOwn(current,path))accepted[k][path]=current[path]
         else delete accepted[k][path]
       }
     }
-    if(report[k].error?.includes('429')||report[k].retry>0)
-      retryAt[k]=at+1000*Math.max(3600,report[k].retry||0)
+    if(report[k].error){
+      failures[k]=(failures[k]??(old.receipts?.[k]?.result?.includes('429')?1:0))+1
+      const delay=backoff(report[k],failures[k])
+      if(delay)retryAt[k]=at+delay
+    }
+    pending[k]=countPending(k)
+    if(pending[k]&&!report[k].error&&!only&&!feed)retryAt[k]=at+15*60000
     report.log.unshift({at:report.at,k,n:feed?Object.keys(mapped).length:delta[k].length,path:feed?'/sitemap.xml':only,result:report[k].error||String(report[k]),failed:!!report[k].error})
   }
   report.receipts={...old.receipts}
@@ -182,7 +284,10 @@ export async function notifySearch(env, protect, force = false, only = '', chann
     if(rec)report.receipts[k]=rec
   }
   report.log=report.log.slice(0,64)
+  report.n=new Set(Object.values(delta).flat()).size
   await put(env, 'seo35:last', report)
+  const due=providers.filter(k=>enabled[k]&&pending[k]>0).map(k=>Math.max(at+15*60000,retryAt[k]||0))
+  await put(env,'seo35:next',{at:Math.min(at+hour,...due)})
   const attempted=providers.filter(k=>delta[k]?.length)
   await signal(env,'seo','站点提交 · '+attempted.map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
   return {...report,attempted,skipped}
@@ -267,7 +372,7 @@ export async function maintenance(env, protect) {
   if (now.getUTCHours() !== 8) return
   const c = await read(env, 'seo35'),
     site = await read(env, 'site'),
-    list = pages(site, c)
+    list = pages(site, c, await communityPages(env))
   await dbClean(env)
   const oauth = await connections(env, c)
   if (oauth.google.connected || oauth.bing.connected || c.bingKey || c.token || c.refresh) {
@@ -342,7 +447,7 @@ export async function searchAdmin({
   const record = await get('seo35'),
     c = record.data || {},
     site = (await get('site', true)).data || {},
-    list = pages(site, c)
+    list = pages(site, c, await communityPages(env))
   if (!post) {
     const settings = { ...c }
     for (const k of fields) settings[k] = !!c[k]
@@ -366,6 +471,20 @@ export async function searchAdmin({
     })
   }
   const d = await parse(req, 32000)
+  if(d.op==='bingStatus'||d.op==='bingProbe'){
+    const oauth=await connections(env,c)
+    check(oauth.bing.connected||c.bingKey,'请先连接 Bing 站长账号')
+    if(d.op==='bingProbe')check(list.some(p=>p.index&&p.path===d.path),'仅可检查本站公开网址')
+    return json(await status(async()=>{
+      const auth=await bingCredentials(env,c,oauth,protect)
+      if(d.op==='bingStatus'){
+        const [map,quota]=await Promise.all([status(()=>bingMap(auth)),status(()=>quotaFor(auth))])
+        return {map,quota}
+      }
+      const v=await bingCall(auth,'GetUrlInfo',{url:origin+d.path})
+      return {discovered:bingDate(v?.DiscoveryDate),crawl:bingDate(v?.LastCrawledDate),http:Number(v?.HttpStatus)||null}
+    }))
+  }
   if(d.op==='mapStatus'){
     const result=await status(async()=>{
       const g=await googleAPI(env,c,protect)
@@ -443,6 +562,7 @@ export async function searchAdmin({
       if (d['clear' + k]) delete c[k]
       else if (d[k]?.trim()) c[k] = await protect(env, d[k].trim())
     }
+    c.bingUrls = !!d.bingUrls
     c.key = d.indexNow ? c.key || crypto.randomUUID().replaceAll('-', '') : ''
   } else {
     check(d.op === 'page' && list.some((p) => p.path === d.path), '页面不存在')
@@ -527,5 +647,5 @@ export async function firstSync(env, protect) {
   const c = await read(env, 'seo35')
   const results = await traffic(env, c, protect, 30)
   await put(env, 'seo35:sync', { at: Date.now(), results })
-  await notifySearch(env, protect, true)
+  await notifySearch(env, protect)
 }

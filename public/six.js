@@ -151,7 +151,7 @@ const cards = (a, edit = false) =>
         ) +
           (p.feedback ? small(p.feedback) : '') +
           row(
-            link('article/' + p.id, '阅读') +
+            (p.status==='published'?'<a class="soft" href="/community/'+encodeURIComponent(p.id)+'">阅读</a>':link('article/' + p.id, '阅读')) +
               (edit
                 ? link('editor/' + p.id, '编辑')
                 : link('person/' + p.uid, '作者主页')),
@@ -344,7 +344,7 @@ async function bitmap(f, max, mark = '') {
 }
 export async function show(k = 'me') {
   const r = $('#six'),
-    id = location.hash.split('/')[2] || ''
+    id = (location.hash || document.querySelector('meta[name=space-route]')?.content || '').split('/')[2] || ''
   if (!r) return
   r.innerHTML = small('正在加载…')
   try {

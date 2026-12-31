@@ -18,7 +18,7 @@ import {protect} from './seal.js'
 import {fire,changes,outcome} from './events.js'
 import {landing,webmaster} from './webmaster.js'
 import {discover} from './discover.js'
-import {searchAdmin,notifySearch,maintenance,firstSync} from './search-admin.js'
+import {searchAdmin,drainSearch, notifySearch,maintenance,firstSync} from './search-admin.js'
 import {pump} from './bulletin.js'
 import { galleryRoute, storageUsed } from './gallery.js'
 import { accountService } from './accounts.js'
@@ -2488,7 +2488,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(pump40(env))
     ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
-    if(event.cron==="*/5 * * * *") return pump(env,protect)
+    if(event.cron==="*/5 * * * *") {ctx.waitUntil(drainSearch(env,protect)); return pump(env,protect)}
     ctx.waitUntil(env.DB.prepare("DELETE FROM config WHERE id GLOB 'screen5:*' AND json_extract(data,'$.at')<?").bind(Date.now()-30*86400000).run())
     ctx.waitUntil(checkFriends(env))
     ctx.waitUntil(maintenance(env,protect))

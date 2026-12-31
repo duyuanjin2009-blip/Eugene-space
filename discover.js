@@ -17,23 +17,46 @@ function modified(time){
   const ms = new Date(t).getTime()
   return ms > 946684800000 && ms<=Date.now()?new Date(ms).toISOString():undefined
 }
-export function pages(site, c) {
+// Only approved posts of active authors. Keep drafts, feedback, account info and private profile data out.
+export async function communityPages(env, path='') {
+  const id=path.match(/^\/community\/([\w-]+)\/?$/)?.[1]||''
+  return (await env.DB.prepare(
+    "SELECT p.data->>'$.id' id,p.data->>'$.title' title,p.data->>'$.at' updated,"+
+    "CASE WHEN p.id='six:post:'||? THEN p.data->>'$.body' ELSE substr(p.data->>'$.body',1,320) END body,"+
+    "CASE WHEN NOT coalesce(a.data->>'$.private6',0) THEN p.data->>'$.nick' END author "+
+    "FROM config p JOIN config a ON a.id='u33:'||(p.data->>'$.uid') "+
+    "WHERE p.id GLOB 'six:post:*' AND p.data->>'$.status'='published' AND a.data->>'$.status'='active' "+
+    "ORDER BY p.data->>'$.at' DESC"
+  ).bind(id).all()).results
+}
+const preview = s=>plain(s).replace(/海拥游戏大全收录\s*2000\+\s*款免费网页游戏[^。]*(?:。|$)/g,'').trim()
+function compact(s,cap=153){
+  if(s.length<=cap)return s
+  const short=Array.from(s).slice(0,cap-1).join('')
+  const end=Math.max(short.lastIndexOf('。'),short.lastIndexOf('！'),short.lastIndexOf('？'))
+  return end>cap/2?short.slice(0,end+1):short.trimEnd()+'…'
+}
+export function pages(site, c, posts=[]) {
   const out = [],
     shown = (k) => !site.hidden?.includes(k)
   function add(k, title, desc, item = {}, body = '') {
     const path = cleanPath(k, item)
     if (!path) return
     const a = c.pages?.[path] || {}
-    const kind = item.type==='games'?'在线游戏':item.type==='blog'?'博客文章':''
-    const name = brandedTitle(plain(a.title || title).slice(0, 104)),
-      summary = plain(a.desc || (kind ? [title,kind,desc||plain(body).slice(0,150),item.version].filter(Boolean).join(' · ') : desc || body || title)).slice(0, 240)
+    const community=k.startsWith('six/article/')
+    const kind=community?'社区文章':item.type==='games'?'在线游戏':item.type==='blog'?'博客文章':''
+    const snippet=preview(desc) && preview(desc)!==title?preview(desc):preview(body)
+    const intro=kind==='在线游戏'&&!snippet?'在杜源锦的游戏厅打开《'+title+'》，查看游戏介绍和启动入口，或浏览更多在线游戏。':''
+    const autoTitle=kind==='在线游戏' && title.length>56?title.replace(/: .{20,}$/,''):title
+    const name=brandedTitle(plain(a.title||autoTitle).slice(0,104))
+    const summary=a.desc?plain(a.desc).slice(0,240):compact(intro||(kind?[plain(title),kind,snippet,plain(item.version)].filter(Boolean).join(' · '):preview(desc || body || title)))
     out.push({
       path,
       k,
       title: name,
       desc: summary.includes('杜源锦')?summary:'杜源锦 · '+summary,
       body: plain(body).slice(0, 64000),
-      kind, modified:modified(item.updated),
+      community, kind, modified:modified(item.updated),
       alt: a.alt || name,
       cover: item.cover || '',
       updated: item.updated || 0,
@@ -63,7 +86,7 @@ export function pages(site, c) {
     if (
       visible(a, Date.now()) &&
       shown(a.type) &&
-      !a.private && !a.trash && !a.password &&
+      !a.hidden && !a.private && !a.trash && !a.password &&
       a.id &&
       a.title &&
       /^[\w-]+$/.test(a.id)
@@ -72,6 +95,16 @@ export function pages(site, c) {
   if (shown('tools') && shown('kits'))
     for (const [id, name, desc] of kitTools)
       add('kits/' + id, name + ' · 在线工具', desc)
+  if(shown('blog'))for(const post of posts)
+    if(post.title && post.id && /^[\w-]+$/.test(post.id)) add('six/article/'+post.id,post.title,'',post,post.body)
+  for(const [k,label] of [['blog','博客'],['games','游戏厅']]){
+    const hub=out.find(p=>p.k===k)
+    if(!hub)continue
+    const children=out.filter(p=>p.index&&p.path.startsWith('/'+k+'/')).sort((a,b)=>(Date.parse(b.modified)||0)-(Date.parse(a.modified)||0))
+    if(!children.length)continue
+    if(!hub.settings.desc)hub.desc=compact('杜源锦的'+label+' · '+(k==='games'?'浏览 '+children.length+' 款在线游戏，查看玩法与启动入口。':'阅读最新文章和项目笔记。')+children.slice(0,3).map(p=>p.title.replace(/ · 杜源锦$/,'')).join('、'))
+    hub.modified=children[0].modified
+  }
   return out
 }
 export const read = async (env, id) =>
@@ -115,7 +148,7 @@ export async function discover(req, env, ctx) {
   if (!['GET', 'HEAD'].includes(req.method))
     return txt('Method not allowed', 'text/plain', 405)
   const [site, c] = await Promise.all([read(env, 'site'), read(env, 'seo35')])
-  const list = pages(site, c),
+  const list = pages(site, c, await communityPages(env,path)),
     allowed = list.filter((p) => p.index),
     map = allowed.filter((p) => p.map)
   if(path==='/feed.xml'){
@@ -228,6 +261,8 @@ export async function discover(req, env, ctx) {
       : origin + '/social' + dest + '.png',
     title = brandedTitle(a.shareTitle || p.title),
     desc = a.shareDesc || p.desc
+  const article=dest.startsWith('/blog/')||p.community
+  const by=p.community?(p.author||'社区作者'):'杜源锦'
   const tags = {
     description: p.desc,
     robots: p.index
@@ -237,9 +272,9 @@ export async function discover(req, env, ctx) {
     'google-site-verification': c.google,
     'msvalidate.01': c.bing,
     'baidu-site-verification': c.baidu,
-    author: '杜源锦',
+    author: by,
     'og:site_name': '杜源锦 · Eugene Space',
-    'og:type': dest.startsWith('/blog/') ? 'article' : 'website',
+    'og:type': article ? 'article' : 'website',
     'og:title': title,
     'og:description': desc,
     'og:url': link,
@@ -270,7 +305,7 @@ export async function discover(req, env, ctx) {
             ? 'WebSite'
             : dest === '/about'
               ? 'ProfilePage'
-              : dest.startsWith('/blog/')
+              : article
                 ? 'BlogPosting'
                 : dest.startsWith('/games/')
                   ? 'VideoGame'
@@ -281,17 +316,30 @@ export async function discover(req, env, ctx) {
         alternateName: dest==='/'?['Eugene Space','Eugene Du','杜源锦']:undefined,
         headline: p.title,
         dateModified:p.modified,
-        articleBody:dest.startsWith('/blog/')?p.body:undefined,
+        articleBody:article?p.body:undefined,
+        inLanguage:'zh-CN',
+        mainEntityOfPage:article||p.kind?link:undefined,
         gamePlatform:dest.startsWith('/games/')?'Web browser':undefined,
         description: p.desc,
         url: link,
         image: cover,
-        author: { '@id': person['@id'] },
+        author: p.community?{'@type':'Person',name:by}:{ '@id': person['@id'] },
         mainEntity: dest === '/about' ? { '@id': person['@id'] } : undefined,
       },
     ],
   }
+  const parentPath=p.community?'/blog':'/'+dest.split('/')[1]
+  const parent=allowed.find(v=>v.path===parentPath&&v!==p)
+  if(parent) schema['@graph'].push({
+    '@type':'BreadcrumbList',
+    itemListElement:[{title:'首页',path:'/'},parent,p].map((v,i)=>({
+      '@type':'ListItem',position:i+1,name:v.title,item:origin+v.path,
+    })),
+  })
+  const related=allowed.filter(v=>dest==='/blog'?(v.community||v.kind==='博客文章'):dest==='/games'&&v.kind==='在线游戏')
+  if(related.length)schema['@graph'].push({'@type':'ItemList',itemListElement:related.map((v,i)=>({'@type':'ListItem',position:i+1,url:origin+v.path,name:v.title}))})
   const head =
+    '<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="杜源锦 · 博客">' +
     '<meta name="space-related" content="' +
     esc(
       JSON.stringify(
@@ -342,9 +390,10 @@ export async function discover(req, env, ctx) {
       ? '<img width="420" alt="' + esc(p.alt) + '" src="' + esc(p.cover) + '">'
       : '') +
     '<article>' +
-    credit(p,esc)+esc(p.body) +
-    '</article>'+(p.kind?'<p><a href="/'+dest.split('/')[1]+'">'+(p.kind==='在线游戏'?'返回游戏厅':'更多博客文章')+'</a></p>':'')+'<nav>' +
-    links
+    credit(p,esc)+(p.community?'<p>'+esc(by)+'</p>':'')+esc(p.body) +
+    '</article>'+(p.kind&&parent?'<p><a href="'+esc(parentPath)+'">'+(p.kind==='在线游戏'?'返回游戏厅':'更多博客文章')+'</a></p>':'')+
+    (related.length?'<section><h2>'+(dest==='/blog'?'文章目录':'游戏目录')+'</h2>'+related.map(v=>'<h3><a href="'+esc(v.path)+'">'+esc(v.title)+'</a></h3><p>'+esc(v.desc)+'</p>').join('')+'</section>':'')+'<nav>' +
+    links.filter(v=>!related.includes(v)&&(!p.kind||parent!==v))
       .map(
         (v) => '<p><a href="' + esc(v.path) + '">' + esc(v.title) + '</a></p>',
       )

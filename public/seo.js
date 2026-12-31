@@ -59,27 +59,31 @@ export async function panel(root, selected = '/') {
   ).length
   const scanned = list.filter((p) => p.index && inspection[p.path]).length
   const connected={google:!!(d.oauth.google.connected||c.token||(c.refresh&&c.clientId&&c.clientSecret)),bing:!!(d.oauth.bing.connected||c.bingKey),baidu:!!c.baiduToken,indexNow:!!c.key}
-  const platforms={google:'Google',bing:'Bing',indexNow:'IndexNow',baidu:'百度'}
+  connected.bingUrls=connected.bing&&c.bingUrls!==false
+  const platforms={google:'Google',bing:'Bing',bingUrls:'Bing 直推',indexNow:'IndexNow',baidu:'百度'}
+  const providerName=k=>platforms[k]||({queue:'队列'})[k]||k
   const channels=Object.entries(platforms).map(([k,label])=>{
     const rec=last.receipts?.[k]||(last.log||[]).find(r=>r.k===k)
-    const issue=d.oauth[k]?.issue
+    const issue=d.oauth[k==='bingUrls'?'bing':k]?.issue
     const retry=last.retryAt?.[k]
     const feed=k==='google'||k==='bing'
-    const msg=issue||(!connected[k]?'未接入':rec?(rec.failed?'上次失败 · ':'')+rec.result:'尚无回执')
+    const msg=issue||(!connected[k]?(k==='bingUrls'&&connected.bing?'已关闭':'未接入'):rec?(rec.failed?'上次失败 · ':'')+rec.result:'尚无回执')
     return '<section class="seo516" data-fail="'+!!(issue||connected[k]&&rec?.failed)+'"><b>'+label+' · '+(feed?'站点地图':'网址')+'</b><strong>'+esc(msg)+'</strong>'+
-      (connected[k]?'<small>'+(rec?'上次请求 '+date(rec.at):'')+(retry>Date.now()?' · 下次可重试 '+date(retry):'')+'</small>'+
-        (issue||retry>Date.now()?'':button('send-'+k,feed?'提交地图':'提交网址')):'')+'</section>'
+      (connected[k]?'<small>'+(rec?'上次请求 '+date(rec.at):'')+(last.pending?.[k]?' · 待处理 '+last.pending[k]+' 页':'')+(retry>Date.now()?' · 下次可重试 '+date(retry):'')+'</small>'+
+        (issue||retry>Date.now()?'':button('send-'+k,feed?'提交地图':'提交变更')):'')+'</section>'
   }).join('')
   const entry=p=>{
     const r=inspection[p.path]
     const reason=!p.index?'已禁止收录':!r?'尚未检查':r.verdict==='PASS'?'已收录':
       /无法识别此网址|unknown to google/i.test(r.reason)?'待发现':r.reason||r.verdict
-    return '<section class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.title)+' ↗</a><strong>'+esc(reason)+'</strong>'+
+    return '<section class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.title)+' ↗</a><strong>'+'Google · '+esc(reason)+'</strong>'+
       '<small>'+esc(p.path)+' · '+(p.index&&p.map?'已列入地图':'不在地图')+' · 检查 '+date(r?.at)+
       (r?.crawl?' · 上次抓取 '+date(r.crawl):'')+(r?.maps?' · Google 已关联地图':'')+
       (r?.canonical?' · Google 规范页 '+esc(r.canonical):'')+
       (r?.fetch?' · '+esc(r.fetch):'')+(r?.robots?' · '+esc(r.robots):'')+'</small>'+
-      (p.index&&connected.google?button('probe'+p.path,'查此网址'):'')+'</section>'
+      (p.index&&connected.google?button('probe'+p.path,'查 Google'):'')+
+      (p.index&&connected.bing?'<div class="stack">'+button('bingProbe'+p.path,'查 Bing 抓取')+
+        '<small role="status"></small></div>':'')+'</section>'
   }
   const content=list.filter(p=>p.kind)
   root.style.overflowWrap = 'anywhere'
@@ -98,16 +102,17 @@ export async function panel(root, selected = '/') {
         (scanned ? indexed : '暂无数据') +
         '</p><small>评分为标题、摘要及正文检查通过的页面占比，不代表搜索排名。</small>' +
         row(
-          button('inspect', '检查下一批 10 页') +
-            button('notify', '提交公开页面'),
+          (connected.google?button('inspect', '检查 Google 下一批 10 页'):'') +
+            button('notify', '更新地图和变更网址'),
         ) +
-        '<h3>提交渠道</h3>'+channels+'<small>Google 和 Bing 更新整份站点地图。网址是否已收录请查看单页检查结果。</small>'+
+        '<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
+        (connected.bing?button('bingStatus','查看 Bing 地图和配额')+'<div role="status" id="mapBing6"></div>':'')+
         (connected.google?button('mapStatus','查看 Google 地图读取情况')+'<div role="status" id="map516"></div>':''),
     ) +
     details('游戏与博客 · '+content.filter(p=>p.index&&p.map).length+' / '+content.length+' 页在地图中',content.map(entry).join('')||'暂无公开游戏或文章')+
     details('接入指南与提交记录',
-      '<p>Google 和 Bing 请先在对应站长平台验证主域名，复制本页回调地址到应用，保存应用 ID 和密钥，再连接账号。百度请在站长平台取得普通收录 Token 并保存。保存后使用“提交公开页面”检查回执。</p><small>IndexNow 与百度按网址提交，Google 与已授权的 Bing 更新站点地图。提交或受理并不保证收录，实际索引请查看平台检查结果。</small>'+
-      ((last.log||[]).map(r=>'<div class="spread"><small>'+date(r.at)+' · '+esc(r.k)+' · '+esc(r.path||r.n+' 页')+'</small><strong>'+esc((r.failed?'失败 · ':'')+r.result)+'</strong></div>').join('')||'尚无历史记录'))+
+      '<p>Google 和 Bing 请先在对应站长平台验证主域名，复制本页回调地址到应用，保存应用 ID 和密钥，再连接账号。百度请在站长平台取得普通收录 Token 并保存。保存后使用“更新地图和变更网址”检查回执。</p><small>IndexNow 与百度按网址提交，Google 与已授权的 Bing 更新站点地图。提交或受理并不保证收录，实际索引请查看平台检查结果。</small>'+
+      ((last.log||[]).map(r=>'<div class="spread"><small>'+date(r.at)+' · '+esc(providerName(r.k))+' · '+esc(r.path||r.n+' 页')+'</small><strong>'+esc((r.failed?'失败 · ':'')+r.result)+'</strong></div>').join('')||'尚无历史记录'))+
     box(
       '<h2>站长账号授权</h2><small>首次接入请先在下方保存应用 ID 和密钥。连接后将自动匹配当前域名，每天同步近 30 天数据。</small>' +
         Object.entries(d.oauth)
@@ -180,6 +185,7 @@ export async function panel(root, selected = '/') {
                 ) + (c[k] ? check('clear' + k, '清除 ' + v, false) : ''),
             )
             .join('') +
+          check('bingUrls', '启用 Bing 网址直推（按额度提交变更）', c.bingUrls!==false) +
           check('indexNow', '启用 IndexNow 自动提交', !!c.key) +
           field(
             '个人公开账号 · 每行一个 HTTPS 链接',
@@ -211,7 +217,7 @@ export async function panel(root, selected = '/') {
         .join('') || '暂无建议',
     ) +
     details(
-      'Google 收录明细',
+      '全部网址 · Google 收录与 Bing 抓取',
       '<small>“待发现”表示上次检查时 Google 还没有这个网址的记录。核对站点地图后，可在 Search Console 检查重要网址并请求编入索引。查询本身不会提交收录。</small>'+ list.map(entry).join(''),
     ) +
     details(
@@ -460,6 +466,27 @@ export async function panel(root, selected = '/') {
             .join('') || '请先配置站长平台授权。'
         return
       }
+      if(k==='bingStatus'){
+        const panel=$('#mapBing6')
+        panel.textContent='正在读取 Bing 站长平台…'
+        try{
+          const {error,map,quota}=await call({op:'bingStatus'})
+          panel.textContent=error||[(map.error||(!map.found?'Bing 暂未返回本地图记录':
+            ['地图状态 '+(map.state||'未知'), '平台报告 '+(map.count??'未知')+' 个网址','提交 '+date(map.sent),'读取 '+date(map.read)].join(' · '))),
+            quota.error?'额度查询失败 · '+quota.error:'可用额度 '+quota.available+' 个网址（每日剩余 '+quota.daily+(quota.monthly==null?'':'，每月剩余 '+quota.monthly)+'）'].join('。')
+        }catch(e){panel.textContent=e.message}
+        return
+      }
+      if(k.startsWith('bingProbe/')){
+        const out=el.nextElementSibling
+        out.textContent='正在查询 Bing…'
+        try{
+          const info=await call({op:'bingProbe',path:k.slice(9)})
+          out.textContent=info.error||(!info.discovered&&!info.crawl&&!info.http?'Bing 暂未返回抓取记录':
+            ['发现 '+date(info.discovered),'最近抓取 '+date(info.crawl),info.http?'HTTP '+info.http:'未报告响应码','抓取记录不代表已收录'].join(' · '))
+        }catch(e){out.textContent=e.message}
+        return
+      }
       if(k==='mapStatus'){
         const panel=$('#map516')
         panel.textContent='正在读取 Google 站长平台…'
@@ -482,7 +509,7 @@ export async function panel(root, selected = '/') {
       const send=['single','notify'].includes(k)||k.startsWith('send-')
       const r=await call({op:send?'submit':k,path:k==='single'?p.path:undefined,channel:k.startsWith('send-')?k.slice(5):undefined})
       await panel(root, selected)
-      const alerts=Object.entries(r.skipped||{}).map(([k,v])=>platforms[k]+' '+v)
+      const alerts=Object.entries(r.skipped||{}).map(([k,v])=>providerName(k)+' '+v)
       if(r.failed?.length)alerts.unshift(r.failed.map(k=>platforms[k]).join('、')+' 提交失败，详见渠道回执')
       toast(alerts.join(' · ')||(send?'已收到提交回执，请查看渠道状态':'已更新'))
     } catch (err) {
