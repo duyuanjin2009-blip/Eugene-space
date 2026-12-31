@@ -31,6 +31,12 @@ const config = async (env) => {
     notices: saved.notices || [],
   }
 }
+// Identify the actual application, independently of localized and branded page titles.
+export function validCanvasPage(key, html) {
+  if(!/<canvas\b/i.test(html)||!/\brequestAnimationFrame\s*\(/.test(html))return false
+  if(key==='game')return /<canvas\b[^>]*\bid\s*=\s*["']game["']/i.test(html)&&/getContext\s*\(\s*["']2d["']/.test(html)
+  return key==='cinema'&&/getContext\s*\(\s*["']webgl2?["']/.test(html)
+}
 async function probe(env, item, limit) {
   const start = Date.now()
   try {
@@ -45,18 +51,21 @@ async function probe(env, item, limit) {
         signal: AbortSignal.timeout(8500),
         headers: { 'Cache-Control': 'no-cache' },
       })
-      if (!res.ok) throw Error()
+      if (!res.ok) {
+        await res.body?.cancel().catch(()=>{})
+        return [item.key,null,2,'HTTP '+res.status]
+      }
       if (item.key === 'api') {
-        if (typeof (await res.json()).rev !== 'number') throw Error()
+        if (typeof (await res.json()).rev !== 'number') return [item.key,null,2,'接口响应格式异常']
       } else if(['game','cinema'].includes(item.key)){
         const content=await res.text()
-        if(!content.includes(item.key==='game'?'<title>Slick Steps!</title>':'<title>星环漫游</title>')||!content.includes('<canvas'))throw Error()
+        if(!validCanvasPage(item.key,content))return [item.key,null,2,'入口缺少预期的画布或渲染脚本']
       } else if (!(await res.arrayBuffer()).byteLength) throw Error()
     }
     const ms = Date.now() - start
     return [item.key, ms, ms > limit ? 1 : 0]
-  } catch {
-    return [item.key, null, 2]
+  } catch (err) {
+    return [item.key, null, 2, err?.name==='TimeoutError'?'探测超时':'请求或响应读取失败']
   }
 }
 export async function measure(env, t = Date.now()) {
@@ -100,7 +109,7 @@ export async function report(env) {
   ).results.map((r) => ({
     t: r.stamp,
     values: Object.fromEntries(
-      JSON.parse(r.body).map(([k, ms, s]) => [k, { ms, s }]),
+      JSON.parse(r.body).map(([k, ms, s, reason]) => [k, { ms, s, reason }]),
     ),
   }))
   const daily = (
@@ -117,6 +126,7 @@ export async function report(env) {
       name,
       state: fresh && cur ? cur.s : 3,
       ms: fresh ? cur?.ms : null,
+      reason: fresh && cur?.s===2 ? cur.reason : undefined,
       rate: total
         ? ((days.reduce((a, d) => a + d.ok, 0) * 100) / total).toFixed(2) + '%'
         : '—',
@@ -162,7 +172,7 @@ function html({ state, services, notices, stamp, now, limit }) {
                 (23 - (20 * v) / top),
           )
           .join(' ')
-      return `<div class="item c${s.state}"><div class="line"><b>${esc(s.name)}</b><svg viewBox="0 0 100 25" aria-label="最近 48 次采样延迟"><path d="${trace}" fill="none" stroke="#68b2ff" stroke-width="2"/></svg><small>${s.ms == null ? '—' : s.ms + ' ms'}</small><strong>${tags[s.state]}</strong></div><div class="days">${dates
+      return `<div class="item c${s.state}"><div class="line"><b>${esc(s.name)}</b><svg viewBox="0 0 100 25" aria-label="最近 48 次采样延迟"><path d="${trace}" fill="none" stroke="#68b2ff" stroke-width="2"/></svg><small>${s.ms == null ? '—' : s.ms + ' ms'}</small><strong>${tags[s.state]}</strong></div>${s.reason?'<small>检测详情 · '+esc(s.reason)+'</small>':''}<div class="days">${dates
         .map((t) => {
           let d = days.get(t)
           return `<i title="${t} · ${d ? d.ok + '/' + d.total + ' 次可用' : '无数据'}" class="c${d?.worst ?? 3}"></i>`
@@ -194,7 +204,7 @@ function html({ state, services, notices, stamp, now, limit }) {
           ' 次失败</div>',
       )
       .join('') || '<div class="item">所采集的样本中暂无故障。</div>'
-  }</article><footer>可用率按已采样的成功次数计算，含慢响应。每日显示最差状态。<a href="/api/status">JSON ↗</a></footer><details><summary>检测范围与说明</summary>从 Cloudflare 定时检测首页、公开接口、游戏入口、R2 元数据查询与 D1 读取。超过 ${limit} ms 标为慢响应。折线为最近 48 个采样点，缺失不计入可用率。结果不代表各地网络或所有业务操作。</details></main></body></html>`
+  }</article><footer>可用率按已采样的成功次数计算，含慢响应。每日显示最差状态。游戏与放映厅检查入口画布及渲染脚本，历史记录包含旧版标题匹配引起的误报。<a href="/api/status">JSON ↗</a></footer><details><summary>检测范围与说明</summary>从 Cloudflare 定时检测首页、公开接口、游戏入口、R2 元数据查询与 D1 读取。超过 ${limit} ms 标为慢响应。折线为最近 48 个采样点，缺失不计入可用率。结果不代表各地网络或所有业务操作。</details></main></body></html>`
 }
 export default {
   async scheduled(event, env) {

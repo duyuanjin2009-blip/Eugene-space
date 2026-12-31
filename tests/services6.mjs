@@ -27,7 +27,7 @@ async function api(path, d, cookie = '', status = 200) {
       'Content-Type': 'application/json',
     },
     method: d ? 'POST' : 'GET',
-    body: JSON.stringify(d),
+    body: d ? JSON.stringify(d) : undefined,
   })
   const r = await worker.fetch(req, env, { waitUntil: (p) => jobs.push(p) })
   const data = await r.json()
