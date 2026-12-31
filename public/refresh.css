@@ -315,3 +315,23 @@ body:has(#welcome .float40:not([hidden])):has(#quick517) .pet5:not(.left5){botto
  body:not(.onCover) #welcome .float40{right:84px;max-width:calc(100vw - 140px)}
 }
 @media(prefers-reduced-motion:reduce){#welcome .live40 > a{animation:none}}
+#welcome .promo40 > a:has(.remaining6){
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:7px;row-gap:2px
+}
+#welcome .promo40 > a span{min-width:0;max-width:100%}
+#welcome .remaining6{font-size:.9em;font-weight:600;opacity:.94}
+#welcome .remaining6::before{content:"·";margin-inline-end:7px}
+@media(max-width:360px){
+ #welcome .promo40 > a:has(.remaining6){flex-direction:column;padding:7px 12px}
+ #welcome .remaining6::before{content:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #welcome:has(.dialset) .w-center{grid-template-columns:40% 60%}
+ #welcome:has(.dialset) :is(.dialset,.time40){box-sizing:border-box;max-width:100%;padding-inline-start:25px;padding-block-start:47px}
+ #welcome:has(.dialset) .time40 .dialset{padding:0}
+ #welcome .dialset .dialface{width:min(9vw,15svh)}
+ #welcome .dialset small{font-size:10px}
+ #welcome .dialset .face40 time{font-size:12px}
+ #welcome .dialset .clock40{white-space:normal;overflow-wrap:anywhere}
+ #welcome:has(.dialset) .w-links{max-width:calc(100% - 88px)}
+}

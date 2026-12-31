@@ -416,8 +416,16 @@ export function personal(root) {
     if (action) {
       promo.hidden = !!(event.start > now || (event.end && event.end <= now))
       if (!promo.hidden && event.count && event.end) {
-        const label = event.title + ' · ' + Math.ceil((event.end - now) / 60000) + ' 分钟'
-        if (action.textContent !== label) action.textContent = label
+        const remaining = Math.ceil((event.end - now) / 60000) + ' 分钟'
+        if (!action.lastElementChild) {
+          const title = document.createElement('span')
+          title.textContent = event.title
+          const timer = document.createElement('span')
+          timer.className = 'remaining6'
+          action.replaceChildren(title, timer)
+        }
+        if (action.lastElementChild.textContent !== remaining)
+          action.lastElementChild.textContent = remaining
       }
     }
   }

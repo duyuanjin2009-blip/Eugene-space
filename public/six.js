@@ -160,12 +160,20 @@ const cards = (a, edit = false) =>
     ),
   )
 const via = (p) => '<a class="soft" href="#' + e(p[0]) + '">' + e(p[1]) + '</a>'
-let infoPromise
-const info = () =>
-  (infoPromise ??= request('info').catch((err) => {
-    infoPromise = null
-    throw err
-  }))
+let infoPromise, cachedMember, cachedAdmin, expiresAt = 0
+const info = () => {
+  if (!infoPromise || cachedMember !== S.member || cachedAdmin !== S.admin || Date.now() >= expiresAt) {
+    cachedMember = S.member
+    cachedAdmin = S.admin
+    expiresAt = Date.now() + 60000
+    const pending = request('info').catch((err) => {
+      if (infoPromise === pending) infoPromise = null
+      throw err
+    })
+    infoPromise = pending
+  }
+  return infoPromise
+}
 const translate = (root, id) => {
   const b = document.createElement('button')
   b.type = 'button'
@@ -237,19 +245,7 @@ export async function hooks(k, id) {
   )
     translate(main, id)
   const v = a.visits
-  if ($('#stats6'))
-    $('#stats6').textContent =
-      '累计访问 ' +
-      num(v.pv) +
-      ' · 今日 ' +
-      num(v.today) +
-      ' 次 / ' +
-      num(v.uv) +
-      ' 位访客 / ' +
-      num(v.sessions) +
-      ' 次会话 · 统计覆盖 ' +
-      num(v.days + 1) +
-      ' 天'
+  renderVisitSummary(v)
   if (k !== 'home') return
   const top = $('#welcome .w-logo')
   if (top && !$('.counts6')) {
@@ -341,6 +337,7 @@ export async function show(k = 'me') {
   try {
     const a = await info()
     if (!r.isConnected) return
+    renderVisitSummary(a.visits)
     const jump = (k) => {
       if (location.hash === '#six/' + k) return show(k)
       location.hash = 'six/' + k
@@ -1639,4 +1636,20 @@ async function friends({ k, id, a, r, act, forms, refresh }) {
     if (!r.isConnected || !t.isConnected) return clearInterval(timer)
     if (!document.hidden) load().catch(() => clearInterval(timer))
   }, 6000)
+}
+
+function renderVisitSummary(v) {
+  if ($('#stats6'))
+    $('#stats6').textContent =
+      '累计访问 ' +
+      num(v.pv) +
+      ' · 今日 ' +
+      num(v.today) +
+      ' 次 / ' +
+      num(v.uv) +
+      ' 位访客 / ' +
+      num(v.sessions) +
+      ' 次会话 · 统计覆盖 ' +
+      num(v.days + 1) +
+      ' 天'
 }
