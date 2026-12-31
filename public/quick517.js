@@ -27,7 +27,7 @@ const labels = {
   ],
 }
 import { locales, words } from './locale6.js'
-import { api, S } from './ui.js'
+import { api, S, toast } from './ui.js'
 const choices = Object.keys(locales)
 export function quickActions() {
   if (window !== parent || document.getElementById('quick517')) return
@@ -146,16 +146,15 @@ export function quickActions() {
         panel.setAttribute('aria-busy', 'true')
         try {
           localStorage.esLang = choices[i]
+          show(false, true)
           await localize()
           if (S.member) await api('v6/language', { lang: choices[i] })
           const pref = document.querySelector(
             '#app select[name=language] option[value=auto]',
           )?.parentElement
           if (pref) pref.value = choices[i]
-          show(false, true)
         } catch {
-          panel.querySelector('output').textContent = (labels[lang()] ||
-            labels.en)[5]
+          toast((labels[lang()] || labels.en)[5])
         } finally {
           panel.removeAttribute('aria-busy')
         }

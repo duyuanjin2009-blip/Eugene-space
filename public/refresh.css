@@ -226,7 +226,6 @@ body:has(.chat6) :is(.pet5,#quick517){visibility:hidden}
 .counts6{font:600 clamp(11px,3vw,14px)/1.6 NunitoClock,system-ui;opacity:.8;letter-spacing:.04em;margin-top:5px}
 .bridge6{margin:12px auto 30px;justify-content:center;padding:15px;grid-column:1/-1;border-block:1px solid var(--line);font-size:14px}
 .bridge6 span{letter-spacing:.12em;font-weight:700}
-.promo40 .bubble6{display:block;position:relative;border:0;border-radius:15px 15px 15px 3px;padding:8px 14px;background:linear-gradient(115deg,#ffe7ad,#ffcc9e);color:#643919;max-width:min(260px,70vw);font:bold 13px/1.4 system-ui;white-space:normal;overflow-wrap:anywhere;box-shadow:0 7px 18px #582c101c;margin:0 auto 6px}
 #six,.unit6,.grid6,.unit6>*,.grid6>*,#six form,#six label,#six .flow>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #six{width:min(100%,1100px);margin-inline:auto;gap:18px}
 #six :is(a,button),.path6 a,.tabs6 a{white-space:normal;min-height:42px;line-height:1.45;display:inline-flex;align-items:center;justify-content:center}
@@ -266,4 +265,53 @@ body:has(.chat6) :is(.pet5,#quick517){visibility:hidden}
 .chat6 form>button{grid-column:2;grid-row:2}
 .chat6 form .flow{max-width:100%;gap:6px}.chat6 form label{flex:1}
 @media(max-width:620px){#six>.flow,.path6{gap:7px}#six>.flow>a,.path6 a{flex:1 0 28%;font-size:14px;padding:7px 9px}#six .grid6 .grid6{grid-template-columns:100%}.bridge6 span{width:100%;text-align:center}.bridge6{gap:6px}.bridge6 a{font-size:13px;padding:6px 10px}.chat6{height:calc(100dvh - 120px - env(safe-area-inset-bottom))}.counts6{margin-top:0}.cf6{padding-inline:35px}}
-@media(max-height:600px){.counts6{display:none}.promo40 .bubble6{display:none}}
+@media(max-height:600px){.counts6{display:none}}
+/* The tip shares the CTA's column and stays in normal flow, even with a live timer. */
+#welcome .promo40:not([hidden]){
+ display:flex;flex-direction:column;align-items:center;gap:10px;
+ width:max-content;max-width:min(340px,100%,calc(100vw - 128px));min-width:0;
+ text-align:center;overflow-wrap:anywhere;white-space:normal
+}
+#welcome .promo40[hidden]{display:none}
+#welcome .promo40:not(.float40){margin-block-start:4px}
+#welcome .promo40 > a{
+ max-width:100%;box-sizing:border-box;min-height:40px;padding:9px 16px;
+ display:block;white-space:normal;line-height:1.45;overflow-wrap:anywhere;
+ font-variant-numeric:tabular-nums;text-wrap:balance
+}
+#welcome .bubble6{
+ display:flex;align-items:center;position:relative;min-width:0;max-width:100%;box-sizing:border-box;
+ color:#663410;background:linear-gradient(115deg,#fff0c5,#ffd3ab);
+ border-radius:17px;box-shadow:0 4px 14px #3d1f081a,inset 0 1px #ffffff82
+}
+#welcome .bubble6::after{
+ content:"";width:10px;height:10px;position:absolute;left:50%;bottom:0;
+ border-radius:2px;background:#ffdeb6;transform:translate(-50%,39%) rotate(45deg);pointer-events:none
+}
+#welcome .bubble6 a{
+ display:block;padding:7px 4px 7px 14px;min-width:0;color:inherit;background:none;
+ font:650 13px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;text-wrap:pretty;
+ white-space:normal;animation:none;border-radius:16px;box-shadow:none
+}
+#welcome .bubble6 a:hover{text-decoration:underline;text-underline-offset:3px}
+#welcome .bubble6 .closeTip6{
+ position:static;display:grid;place-items:center;width:34px;height:34px;
+ min-height:0;padding:0;flex:none;border-radius:50%;border:0;background:transparent;
+ cursor:pointer;color:inherit;box-shadow:none;touch-action:manipulation
+}
+#welcome .bubble6 .closeTip6:is(:hover,:focus-visible){background:#93451316}
+#welcome .float40{bottom:calc(85px + env(safe-area-inset-bottom));right:calc(14px + env(safe-area-inset-right))}
+body:has(#welcome .float40:not([hidden])) #quick517{--base517:calc(98px + var(--promoHeight6,100px))}
+body:has(#welcome .float40:not([hidden])):has(#quick517) .pet5:not(.left5){bottom:calc(206px + var(--promoHeight6,100px) + env(safe-area-inset-bottom))}
+@media(max-width:950px),(max-height:550px){
+ body.onCover #welcome .float40{position:static;margin-block:8px}
+ body.onCover:has(#welcome .float40:not([hidden])) #quick517{--base517:80px}
+ body.onCover:has(#welcome .float40:not([hidden])):has(#quick517) .pet5:not(.left5){bottom:calc(190px + env(safe-area-inset-bottom))}
+ body.onCover .pet5{--hippo:54px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #welcome:has(.dialset) .promo40:not([hidden]){max-width:calc(100% - 100px)}
+ body:has(#welcome .float40:not([hidden])):not(.onCover) #quick517{--base517:64px}
+ body:not(.onCover) #welcome .float40{right:84px;max-width:calc(100vw - 140px)}
+}
+@media(prefers-reduced-motion:reduce){#welcome .live40 > a{animation:none}}

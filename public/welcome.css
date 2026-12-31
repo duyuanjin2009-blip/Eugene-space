@@ -171,7 +171,7 @@ body:not(.day) .w-auto .w-status i {
   width: 19px;
   height: 19px;
 }
-.welcome button {
+.welcome :is(.w-control, .w-down) {
   position: absolute;
   bottom: calc(18px + env(safe-area-inset-bottom));
   width: 46px;
@@ -230,7 +230,7 @@ body.day #launch.short.frontWait {
     transform: translate(-1px, -1px);
     border-color: var(--mint);
   }
-  .welcome button:hover {
+  .welcome :is(.w-control, .w-down):hover {
     background: var(--soft);
     color: var(--type);
   }
@@ -290,7 +290,7 @@ body.day #launch.short.frontWait {
     min-height: 42px;
     padding: 8px 13px;
   }
-  .welcome button {
+  .welcome :is(.w-control, .w-down) {
     bottom: env(safe-area-inset-bottom);
   }
 }

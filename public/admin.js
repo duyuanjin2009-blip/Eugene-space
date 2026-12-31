@@ -918,7 +918,7 @@ export async function admin(k = 'overview') {
     nav[page],
     `<nav class="adminnav">${Object.entries(nav)
       .map(([x, t]) => link('admin/' + x, t, x === page ? 'active' : ''))
-      .join('')}</nav><div class="flow vlinks">${["control","friendAdmin","pulse","seo","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
+      .join('')}<small>会员管理</small><a href="#six/panel">内测与服务</a><a href="#six/review">审核与订单</a><a href="#six/translations">翻译中心</a></nav><div class="flow vlinks">${["control","friendAdmin","pulse","seo","users","mailadmin","studio","library","shares","storage","records","languages"].map(k=>link(k,names[k],"soft")).join("")}</div>${render[page]()}`,
   )
   if(page==='messages')import('./review5.js').then(m=>m.start($('#review5'))).catch(()=>toast('初审面板暂时不可用，可继续人工审核'))
   $('.container').classList.add('console')
@@ -953,7 +953,9 @@ export async function admin(k = 'overview') {
     jump.setAttribute('aria-label', '切换后台栏目')
     for (const [k, n] of Object.entries(nav))
       jump.add(new Option(n, k, false, k === page))
-    jump.onchange = () => (location.hash = 'admin/' + jump.value)
+    for (const a of navEl.querySelectorAll('a[href^="#six/"]'))
+      jump.add(new Option(a.textContent, a.hash))
+    jump.onchange = () => (location.hash = jump.value.startsWith('#') ? jump.value : 'admin/' + jump.value)
     $('.section-title h1').after(jump)
   }
   if (page === 'profile') previewWelcome($('[data-form=profile]'))

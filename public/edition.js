@@ -384,6 +384,7 @@ export function personal(root) {
   if(c.until5){countdown.className='countdown5';center.append(countdown)}
   const event = c.activity
   const promo = document.createElement('div')
+  let action, measurePromo
   if (event?.title) {
     promo.className =
       'promo40 ' +
@@ -394,9 +395,17 @@ export function personal(root) {
     a.textContent = event.title
     a.style.fontSize = Math.max(12, Math.min(28, +event.size || 15)) + 'px'
     if (/^#[0-9a-f]{6}$/i.test(event.color)) a.style.background = event.color
+    action = a
     promo.append(a)
     if (event.pos === 'logo') $('.w-logo', root).after(promo)
     else center.append(promo)
+    if (event.pos === 'float' && window.ResizeObserver) {
+      measurePromo = new ResizeObserver(() => {
+        if (promo.isConnected) document.body.style.setProperty('--promoHeight6', promo.offsetHeight + 'px')
+      })
+      measurePromo.observe(promo)
+    }
+    if (root.id === 'welcome') import('./six.js').then(m => m.promoTip(root, promo, event, a)).catch(() => {})
   }
   function tick() {
     const now=Date.now()+(S.clockOffset||0)
@@ -404,11 +413,12 @@ export function personal(root) {
       const seconds=Math.max(0,Math.ceil((c.until5-now)/1000))
       countdown.textContent=(c.untilTitle||'倒计时')+' · '+(seconds?Math.floor(seconds/86400)+' 天 '+new Date(seconds%86400*1000).toISOString().slice(11,19):'已到达')
     }
-    if (promo.firstChild) {
+    if (action) {
       promo.hidden = !!(event.start > now || (event.end && event.end <= now))
-      if (!promo.hidden && event.count && event.end)
-        promo.firstChild.textContent =
-          event.title + ' · ' + Math.ceil((event.end - now) / 60000) + ' 分钟'
+      if (!promo.hidden && event.count && event.end) {
+        const label = event.title + ' · ' + Math.ceil((event.end - now) / 60000) + ' 分钟'
+        if (action.textContent !== label) action.textContent = label
+      }
     }
   }
   tick()
@@ -421,6 +431,10 @@ export function personal(root) {
     if(pill)row.replaceWith(pill)
     clock?.remove()
     socialRow?.remove()
+    if (measurePromo) {
+      measurePromo.disconnect()
+      document.body.style.removeProperty('--promoHeight6')
+    }
     promo.remove()
     countdown.remove()
   }

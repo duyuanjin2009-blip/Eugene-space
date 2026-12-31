@@ -198,7 +198,6 @@ export async function hooks(k, id) {
     if (head && main.contains(head)) head.after(node)
     else main.prepend(node)
   }
-  if (k === 'admin' && S.admin) block(adminNav)
   if (k === 'gallery') block(link('photos', '我的私人图库'))
   if (k === 'blog') block(link('community') + link('editor'))
   if (k === 'rooms' && $('.messenger', main)) {
@@ -259,25 +258,6 @@ export async function hooks(k, id) {
     p.textContent = '累计访问 ' + num(v.pv) + '　·　今日 ' + num(v.today)
     top.before(p)
   }
-  const promo = $('#welcome .promo40') || $('.promo40')
-  const key = 'bubble6' + a.bubble,
-    stamp =
-      a.frequency === 'day' ? Math.floor((Date.now() + 28800000) / 86400000) : 1
-  if (
-    promo &&
-    a.bubble &&
-    !$('.bubble6', promo) &&
-    (a.frequency === 'always' || +localStorage[key] !== stamp)
-  ) {
-    const p = document.createElement('button')
-    p.className = 'bubble6'
-    p.textContent = a.bubble + ' ×'
-    p.onclick = () => {
-      p.remove()
-      localStorage[key] = stamp
-    }
-    promo.prepend(p)
-  }
   if ($('#welcome') && !$('.bridge6') && $('#app main')) {
     const p = document.createElement('div')
     p.className = 'bridge6'
@@ -293,6 +273,41 @@ export async function hooks(k, id) {
         .join('')
     $('#app main').prepend(p)
   }
+}
+// Personal widgets are rebuilt when a device crosses a responsive breakpoint.
+const dismissedTips = new WeakMap()
+export async function promoTip(root, promo, event, action) {
+  const { bubble, frequency } = await info()
+  if (!bubble || !promo.isConnected || promo.querySelector('.bubble6')) return
+  const key = 'tip6:' + JSON.stringify([event.title, event.href, event.start, bubble, frequency])
+  const day = () => String(Math.floor((Date.now() + 28800000) / 86400000))
+  if (dismissedTips.get(root) === key) return
+  if (frequency !== 'always') {
+    try {
+      const seen = localStorage.getItem(key)
+      if (seen === (frequency === 'day' ? day() : 'once')) return
+    } catch {}
+  }
+  const tip = document.createElement('div')
+  tip.className = 'bubble6'
+  const go = document.createElement('a')
+  go.href = action.href
+  go.textContent = bubble
+  const close = document.createElement('button')
+  close.type = 'button'
+  close.className = 'closeTip6'
+  close.setAttribute('aria-label', '关闭活动提示')
+  close.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>'
+  close.onclick = () => {
+    dismissedTips.set(root, key)
+    if (frequency !== 'always') {
+      try { localStorage.setItem(key, frequency === 'day' ? day() : 'once') } catch {}
+    }
+    tip.remove()
+    action.focus({ preventScroll: true })
+  }
+  tip.append(go, close)
+  promo.prepend(tip)
 }
 async function bitmap(f, max, mark = '') {
   if (!f?.size || f.size > 24000000) throw Error('请选择 24 MB 以内的图片')
@@ -1118,7 +1133,7 @@ async function connect({ k, r, act, forms, a, jump, refresh }) {
         ) +
         row(bound.map((v) => btn('unlink:' + v, '解绑 ' + names[v])).join('')) +
         '<div class="stack entry6">' +
-        (a.uid ? '' : guard('login')) +
+        (a.uid || !a.providers.some(v => v !== 'sms') ? '' : guard('login')) +
         '</div>',
     )
     act.start = async (provider) => {

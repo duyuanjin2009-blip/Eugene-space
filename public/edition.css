@@ -264,7 +264,7 @@ body[data-page='home']:not(.onCover) #entry40 {
 .promo40 {
   margin-top: 16px;
 }
-.promo40 a {
+.promo40 > a {
   border-radius: 18px;
   padding: 9px 20px;
   display: inline-flex;
@@ -278,7 +278,7 @@ body[data-page='home']:not(.onCover) #entry40 {
   right: 14px;
   z-index: 42;
 }
-.live40 a {
+.live40 > a {
   animation: live40 2s ease-in-out infinite alternate;
 }
 @keyframes live40 {
