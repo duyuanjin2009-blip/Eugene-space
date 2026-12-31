@@ -342,3 +342,8 @@ body:has(#welcome .float40:not([hidden])):has(#quick517) .pet5:not(.left5){botto
 #quick517 #actions517 .autoAI6{font-size:13px;min-height:38px;border:1px solid var(--line)}
 #quick517 #actions517{overscroll-behavior:contain}
 #six form[data-sixform=verify] input{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+
+body:has(#six :is(.entry6,select[name=gateway])) :is(.pet5,#holiday,.gift513){visibility:hidden;pointer-events:none}
+@media(max-width:760px),(max-height:520px){
+ body:has(#six :is(form[data-sixform=send],form[data-sixform=verify],details[open] select[name=gateway])) #quick517{visibility:hidden;pointer-events:none}
+}

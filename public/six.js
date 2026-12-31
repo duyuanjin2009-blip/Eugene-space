@@ -1031,18 +1031,32 @@ async function phoneSelector(root) {
   if (!f) return
   const { country, phone, filterRegion } = f.elements
   const langId = lang()
-  const regionNames = new Intl.DisplayNames([langId], { type: 'region' })
-  const english = new Intl.DisplayNames(['en'], { type: 'region' })
+  const namesFor = (locale) => {
+    try {
+      const names = new Intl.DisplayNames([locale], { type: 'region' })
+      return (k) => names.of(k) || k
+    } catch {
+      return (k) => k
+    }
+  }
+  const regionNames = namesFor(langId)
+  const english = namesFor('en')
+  const chinese = namesFor('zh-CN')
   const regions = getCountries()
     .map((k) => ({
       k,
       code: '+' + getCountryCallingCode(k),
-      label: regionNames.of(k),
-      en: english.of(k),
+      label: regionNames(k),
+      en: english(k),
+      zh: chinese(k),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, langId))
-  let chosen =
-    localStorage.region6 || new Intl.Locale(navigator.language).region || 'CN'
+  const deviceRegion = navigator.language
+    ?.split(/[-_]/)
+    .slice(1)
+    .find((part) => /^[a-z]{2}$/i.test(part))
+    ?.toUpperCase()
+  let chosen = localStorage.region6 || deviceRegion || 'CN'
   if (!regions.some((v) => v.k === chosen)) chosen = 'CN'
   const hint = $('.phoneHint6', f)
   function preview() {
@@ -1053,9 +1067,9 @@ async function phoneSelector(root) {
     hint.textContent = n?.isPossible() ? n.formatInternational() : ''
   }
   function paint() {
-    const q = filterRegion.value.trim().toLowerCase()
+    const q = filterRegion.value.normalize('NFKC').trim().toLowerCase()
     const list = regions.filter((x) =>
-      [x.label, x.en, x.k, x.code].some((s) => s.toLowerCase().includes(q)),
+      [x.label, x.en, x.zh, x.k, x.code].some((s) => s.toLowerCase().includes(q)),
     )
     country.replaceChildren(
       ...list.map((x) => new Option(x.label + '  ' + x.code, x.k)),
