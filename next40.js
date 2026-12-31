@@ -1,3 +1,4 @@
+import {loginReward} from './six.js'
 import {collections} from './collections.js'
 import { fire } from './events.js'
 import { cleanLabel } from './details40.js'
@@ -72,6 +73,7 @@ export async function next(a) {
       const streak=v?.day===day-1?v.streak+1:1
       await put(key,{day,streak,total:(v?.total||0)+1,xp:(v?.xp||0)+10+Math.min(streak,7)},rev)
     }
+    if(post)await loginReward(env,user,now,'checkin')
     const value=post?(await get(key)).data:v
     return json({checked:value?.day===day,total:value?.total||0,streak:value?.day>=day-1?value.streak:0,xp:value?.xp||0})
   }

@@ -5,7 +5,9 @@ const labels = {
   'zh-TW':['快捷操作','回到頂部','切換語言','跟隨瀏覽器','關閉','無法儲存語言偏好'],
   en:['Quick actions','Back to top','Language','Use browser language','Close','Could not save language']
 }
-const choices=['zh-CN','zh-TW','en','auto']
+import {locales,words} from './locale6.js'
+import {api,S} from './ui.js'
+const choices=Object.keys(locales)
 export function quickActions(){
   if(window!==parent||document.getElementById('quick517'))return
   const bar=document.createElement('aside')
@@ -30,17 +32,21 @@ export function quickActions(){
       <output role="status"></output>
     </section>`
   const orb=bar.firstElementChild, panel=bar.lastElementChild
+  const up=panel.querySelector('.up517')
+  up.classList.add('orb517')
+  bar.prepend(up)
+  panel.querySelector('div').innerHTML=choices.map(l=>'<button type="button" lang="'+l+'">'+locales[l]+'</button>').join('')
   const options=[...panel.querySelectorAll('div button')]
   function paint(){
-    const [title,top,language,auto,close]=labels[lang()]
+    const [title,top,language,auto,close]=labels[lang()]||labels.en
     bar.setAttribute('aria-label',title)
-    orb.title=panel.hidden?top+' · '+language:close
+    orb.title=panel.hidden?words(lang()).语言||language:close
     orb.setAttribute('aria-label',orb.title)
     orb.setAttribute('aria-expanded',String(!panel.hidden))
-    panel.querySelector('span').textContent=top
+    up.title=words(lang()).回到顶部||top;up.setAttribute('aria-label',up.title);up.querySelector('span').hidden=true
     panel.querySelector('small').textContent=language
     panel.querySelector('div').setAttribute('aria-label',language)
-    options[3].textContent=auto
+    options.at(-1).textContent=auto
     options.forEach((el,i)=>el.setAttribute('aria-pressed',String(choices[i]===(localStorage.esLang||'zh-CN'))))
   }
   function show(open,focus=false){
@@ -63,7 +69,7 @@ export function quickActions(){
     if(scrollBox?.isConnected&&scrollBox.scrollTop>0)scrollBox.scrollTo(opts)
     else window.scrollTo(opts)
   }
-  panel.querySelector('.up517').onclick=toTop
+  up.onclick=toTop
   orb.onclick=e=>show(panel.hidden,e.detail===0)
   // A single upward flick on the circle also jumps to the top.
   let start
@@ -86,10 +92,11 @@ export function quickActions(){
     try{
       localStorage.esLang=choices[i]
       await localize()
+      if(S.member)await api('v6/language',{lang:choices[i]})
       const pref=document.querySelector('#app select[name=language] option[value=auto]')?.parentElement
       if(pref)pref.value=choices[i]
       show(false,true)
-    }catch{panel.querySelector('output').textContent=labels[lang()][5]}
+    }catch{panel.querySelector('output').textContent=(labels[lang()]||labels.en)[5]}
     finally{panel.removeAttribute('aria-busy')}
   })
   const dismiss=e=>{if(!panel.hidden&&!bar.contains(e.target))show(false)}
@@ -100,6 +107,7 @@ export function quickActions(){
   },true)
   window.addEventListener('hashchange',()=>{scrollBox=null;show(false)})
   window.addEventListener('resize',()=>{if(!panel.hidden)show(false)})
+  window.addEventListener('locale6',paint)
   paint()
   document.body.append(bar)
 }

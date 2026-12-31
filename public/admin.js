@@ -289,7 +289,7 @@ function appearance(c) {
               select('节日效果密度','seasonPower',c.seasonPower||'normal',{light:'轻柔',normal:'适中',rich:'丰富'})+
               select('随机掉落彩蛋','giftRate',c.giftRate||'normal',{normal:'开启 · 适中',rare:'开启 · 偶尔',often:'开启 · 频繁',off:'关闭'})+
               '<small>开启背景动效后，自动模式每天都有装饰。浏览时有机会接到礼物，点开查看祝福。减少动态效果时暂停。</small>'+
-              select('点击特效 · 独立开关','tapStyle',c.tapStyle||'off',{off:'关闭',spark:'开启 · 碎星',wave:'开启 · 涟漪',flower:'开启 · 花瓣',heart:'开启 · 爱心'}),
+              select('点击特效 · 独立开关','tapStyle',c.tapStyle||'off',{off:'关闭',prism:'棱镜彩带',halo:'水光双环',spark:'开启 · 碎星',wave:'开启 · 涟漪',flower:'开启 · 花瓣',heart:'开启 · 爱心'}),
           ),
         ) +
           `<div class="grid">${stub(headline('快捷入口') + order('shortcuts', c.shortcuts)) + stub(headline('常用工具') + order('tools', c.tools)) + stub(headline('首页卡片顺序（B1、B2、杂志）') + order('cards', c.cards))}</div>` +

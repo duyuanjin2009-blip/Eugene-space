@@ -207,6 +207,7 @@ function pet(){
  el.ondblclick=()=>{el.remove();sessionStorage.hidePet5='1'}
 }
 export function refresh(k,id){
+ if(!S.gate||S.admin)import('./six.js').then(m=>m.hooks(k,id)).catch(e=>console.warn(e.message))
  document.querySelectorAll('.pet5,.release5').forEach(e=>e.remove())
  if(window!==window.parent||S.gate&&!S.admin)return
  const bar=$('#short40')

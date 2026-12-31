@@ -1,8 +1,17 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v5.1.7_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v6.0.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v6.0.0_Beta_Ultra
+
+- [会员中心](https://duyuanjin2009.site/#six/me)可编辑头像、主页与隐私，查看任务积分、收件地址、站内通知和个人图库。公共图床和私人图库分开。私人照片上传时会生成 WebP 副本。
+- [社区文章](https://duyuanjin2009.site/#six/community)支持草稿和 Markdown 预览。站长在[审核中心](https://duyuanjin2009.site/#six/review)处理投稿、申诉和兑换订单。AI 只提供审核意见。
+- [内测与服务](https://duyuanjin2009.site/#six/panel)可配置开放范围、积分、抽奖、兑换和授权服务。微信、QQ、GitHub 使用回调 /api/v6/auth/return。短信使用 Twilio Verify。上线前需在相应平台登记并设置凭证。红包和实物由管理员人工发放。
+- 地球和回到顶部各有一个圆钮。15 种界面语言覆盖范围不同，支持自定义词典和公开文章按需翻译。游戏页面接收来自本页游戏框架的 {type:'eugene:score', score:整数} 事件，仅供娱乐排行。
+- 运营日报按北京时间汇总。另按每卷 40 条列出已记录事件，包含登录方式、账号标识、设备与业务详情。仅发送给经配置的日报收件人。
+- 数据沿用现有 D1 和 R2。新功能的键使用 six: 前缀。无需清空数据库或重建存储桶。
 
 ### v5.1.7_Ultra
 

@@ -88,7 +88,7 @@ export const stations = {
     'diagnose',
   ],
   人工智能: ['work40', 'assistant', 'studio', 'workshop', 'search40'],
-  社区与账号: [
+  社区与账号: ['six/me','six/community','six/friends',
     'rooms',
     'messages',
     'guest',
@@ -100,7 +100,7 @@ export const stations = {
   ],
 }
 export const staff = {
-  工作台:['admin','recent','admin/overview'],
+  工作台:['six/panel','six/review','admin','recent','admin/overview'],
   外观设计:['lab40','layout','admin/profile','social40','draw40','admin/appearance','support'],
   内容与应用:['create40','publish','posts','library','admin/content','admin/games','admin/web','admin/projects','memo40','memory','admin/photos','admin/music','admin/cinema','videos','load40','media40','storage','admin/files','gallery','shares','games40','kits'],
   'AI 中心':['work40','auto40','search40','bots40','admin/assistant','studio','workshop','clone'],
@@ -109,7 +109,7 @@ export const staff = {
   数据与监控:['pulse','events40','rank','seo','diagnose','cost'],
   系统设置:['admin/security','auth40','export40','backup','admin/system','control','languages','records'],
 }
-const adminTitle = {
+const adminTitle = {'six/panel':'内测与服务配置','six/review':'社区审核与订单',
   event: '活动管理',
   photos: '相册',
   notice: '公告',
@@ -213,7 +213,7 @@ export function convenience(root) {
         ...(localStorage.esPrivate==='1'?[]:JSON.parse(localStorage.last40 || '[]')),
       ]),
     ]
-      .filter((k) => names[k] && on(k))
+      .filter((k) => names[k] && on(k) && Object.values(stations).flat().includes(k))
       .slice(0, 7)
       .map((k) => go(k))
       .join('') +
@@ -222,7 +222,7 @@ export function convenience(root) {
     const q = input.value.trim().toLowerCase()
     $('.stack', root).innerHTML =
       groups(stations, q) +
-        (S.admin ? groups(staff, q) : '') +
+        (S.admin && !root.closest('.drawer40') ? groups(staff, q) : '') +
         (!q
           ? '<a class="soft" href="https://status.duyuanjin2009.site" target="_blank" rel="noopener">服务状态 ↗</a>'
           : '') || '<small>未找到入口</small>'
@@ -254,6 +254,8 @@ export function convenience(root) {
   update()
 }
 export const fontPresets={
+  han:['思源黑体 · 多语言中文','"Noto Sans CJK SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif'],
+  elegant:['思源宋体 · 长文阅读','"Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif'],
   round:['建站计时 · 圆润','NunitoClock,MaruClock,ui-rounded,system-ui'],
   clean:['简洁黑体','system-ui,"PingFang SC","Microsoft YaHei",sans-serif'],
   serif:['杂志宋体','Georgia,"Songti SC",SimSun,serif'],

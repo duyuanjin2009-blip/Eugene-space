@@ -178,6 +178,13 @@ async function render() {
   }
   if(S.c.maintenance&&!S.admin&&!['admin','diagnose','preferences'].includes(k)){app.innerHTML='<main class="container ready"><section class="box stack"><h1>维护中</h1><p>'+esc(S.c.maintenance)+'</p>'+link('diagnose','网站诊断')+link('admin','管理登录')+'</section></main>';return}
   if(Object.hasOwn(titles,k))await page40(k,id,wrap)
+  else if(k==='six'){
+    const m=await import('./six.js')
+    if(S.page!==k)return
+    wrap(m.titles[id]||'会员中心','<div class="stack" id="six"></div>',id==='panel'?'admin':'account')
+    $('.container').classList.add('ready')
+    await m.show(id)
+  }
   else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     wrap('搜索管理中心','<div id="seo35" class="stack"></div>','admin')
     $('.container').classList.add('ready')

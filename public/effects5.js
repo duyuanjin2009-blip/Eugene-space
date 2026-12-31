@@ -56,7 +56,14 @@ document.addEventListener('click',e=>{
  aura.ariaHidden='true'
  aura.style.cssText='position:fixed;pointer-events:none;z-index:10001;left:'+e.clientX+'px;top:'+e.clientY+'px;width:0;height:0'
  document.body.append(aura)
- if(tap==='wave'){
+ if(tap==='halo'||tap==='prism'){
+   for(let i=0;i<(tap==='halo'?2:12);i++){
+    const p=document.createElement('i'),a=i*Math.PI/6
+    p.style.cssText='position:absolute;'+(tap==='halo'?'inset:-16px;border:2px solid #39daca;border-radius:50%':'width:4px;height:9px;border-radius:2px;background:hsl('+i*30+' 80% 66%)')
+    aura.append(p)
+    p.animate([{transform:'scale(.2)'},{transform:tap==='halo'?'scale('+(1.5+i)+')':'translate('+Math.cos(a)*42+'px,'+Math.sin(a)*42+'px) rotate('+i*70+'deg)',opacity:0}],{duration:510,fill:'forwards'})
+   }
+ }else if(tap==='wave'){
    const wave=document.createElement('span')
    wave.style.cssText='position:absolute;inset:-20px;border-radius:50%;border:2px solid var(--accent,#36c8af)'
    aura.append(wave);wave.animate([{transform:'scale(.25)'},{transform:'scale(1.6)',opacity:0}],500)

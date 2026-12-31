@@ -1,3 +1,4 @@
+import {locales,words} from './locale6.js'
 import {S} from './ui.js'
 export const en=Object.fromEntries(`首页|Home
 作品|Work
@@ -180,8 +181,8 @@ AI 创作台|AI Studio
 回到顶部|Back to top`.split('\n').map(l=>l.split('|')))
 export function lang(){
  const pref=localStorage.esLang||'zh-CN'
- if(['zh-CN','zh-TW','en'].includes(pref))return pref
- return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)?'zh-TW':/^en/i.test(navigator.language)?'en':'zh-CN'
+ if(pref!=='auto'&&Object.hasOwn(locales,pref))return pref
+ return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)?'zh-TW':(Object.hasOwn(locales,navigator.language.split('-')[0])?navigator.language.split('-')[0]:'zh-CN')
 }
 let observer
 // Keep the source text without retaining removed pages or replacing form controls.
@@ -201,12 +202,16 @@ export async function localize(){
  observer?.disconnect()
  const l=lang()
  document.documentElement.lang=l
+ document.documentElement.dir=l==='ar'?'rtl':'ltr'
+ const dict=words(l)
+ if(l!=='zh-CN')try{const r=await fetch('/api/v6/translate?lang='+encodeURIComponent(l));if(r.ok)Object.assign(dict,await r.json())}catch{}
+ if(l!==lang())return
  let convert
  if(l==='zh-TW')try{convert=(await import('./vendor/traditional.js')).Converter({from:'cn',to:'tw'})}catch{}
  S.translate=t=>{
    if(!t||typeof t!=='string')return t
    const k=t.trim()
-   const translation=S.c?.words?.[l]?.[k]||(l==='en'?en[k]:convert?.(k))
+   const translation=S.c?.words?.[l]?.[k]||dict[k]||convert?.(k)||(l!=='zh-CN'?en[k]:'')
    return typeof translation==='string'&&translation?t.replace(k,()=>translation):t
  }
 

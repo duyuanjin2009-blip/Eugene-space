@@ -87,11 +87,12 @@ export function chosen() {
 }
 export const brand = () =>
   link('home', `<img src="${esc(safe(S.c.symbol)||"/symbol.svg")}" alt="">${esc(S.c.brand)}`, 'brand')
+import {face} from './avatar6.js'
 export function accountEntry(){
   const m=S.member
   if(S.admin)return btn('adminMenu','<span class="accountAvatar" aria-hidden="true">管</span><span class="accountName">管理员</span>','accountEntry signed admin516','管理员 · 账号菜单')
   if(!m)return '<a href="#account" class="accountEntry" aria-label="登录 / 注册">'+icon('account')+'<span>登录<span class="joinLabel"> / 注册</span></span></a>'
-  return btn('memberMenu','<span class="accountAvatar">'+esc(m.avatar||[...m.nick][0])+'</span><span class="accountName">'+esc(m.nick)+'</span>','accountEntry signed','账号菜单 · '+m.nick)
+  return btn('memberMenu','<span class="accountAvatar">'+face(m)+'</span><span class="accountName">'+esc(m.nick)+'</span>','accountEntry signed','账号菜单 · '+m.nick)
 }
 export function header(inner = false) {
   return `<header class="top">${brand()}<nav>${[
@@ -142,7 +143,7 @@ export function foot() {
       '</nav>'
     )
   const links=friendFoot(S.c,S.page)
-  return links+`${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
+  return links+'<footer class="cf6"><span id="stats6"></span><a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer" translate="no"><img width="26" height="26" src="/cf6.svg" alt="">Powered by Cloudflare</a></footer>'+`${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
     .filter(on)
     .map((k, i) => {
       const html =

@@ -10,7 +10,7 @@ import {
   q,
   read,
   conf,
-  drain,
+  dailyPages,drain,
   deliver,
   fire,
   signal,
@@ -555,6 +555,11 @@ export async function tick(e, hourly, ask) {
         } catch {
           await signal(e, 'failure', '报告生成失败，已保留统计结果')
         }
+    }
+    if(k==='daily'){
+      const n=list.filter(x=>!periodic.includes(x.kind)).reduce((a,x)=>a+x.n,0)
+      body+='\n逐条事件 '+n+' 条'+(n?' · 明细分 '+Math.ceil(n/40)+' 封发送，含登录与业务记录':'')
+      await dailyPages(e,c,start,end)
     }
     await signal(e, k, body, '', k + ':' + time(end))
   }

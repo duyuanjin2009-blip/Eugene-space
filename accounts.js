@@ -1,3 +1,4 @@
+import {loginReward} from './six.js'
 import {queueReview} from './review5.js'
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
 import { fire, conf } from './events.js'
@@ -78,7 +79,7 @@ const profile = (u) => ({
   newsletter: u.newsletter !== false,
   email: u.email || '',
   avatar: u.avatar || '',
-  photo:u.photo||'',
+  photo:u.photo||'',picture:u.picture,useGoogle:u.useGoogle,
   bio: u.bio || '',
   role: u.role,
   created: u.created,
@@ -159,7 +160,7 @@ export function accountService(x) {
     )
     check(r.meta.changes, '信息已变动，请刷新后重试', 409)
   }
-  const track = async (kind, uid = '') => {
+  const track = async (kind, uid = '', extra='') => {
     const k =
       { 登录: 'signin', 注册: 'signup', 密码找回: 'reset', 注销: 'deleteUser' }[
         kind
@@ -173,7 +174,7 @@ export function accountService(x) {
             : /配置/.test(kind)
               ? 'security'
               : 'profile')
-    fire(ctx, env, k, cleanLabel(kind)+(uid?' · 用户 '+cleanLabel(uid).slice(0,8):'')+'\n'+noticeDetail(req,{ok:true,status:200},'account/'+k))
+    fire(ctx, env, k, cleanLabel(kind)+(uid?' · 用户 '+cleanLabel(uid):'')+extra+'\n'+noticeDetail(req,{ok:true,status:200},'account/'+k))
     return put('event33:' + now + ':' + uuid(), { kind, uid, at: now })
   }
   const current = () => userSession(x)
@@ -388,7 +389,7 @@ export function accountService(x) {
       403,
     )
   }
-  async function createSession(c, u, remember, recovery) {
+  async function createSession(c, u, remember, recovery,method='密码') {
     if (u.status === 'pending') return json({ pending: true, recovery })
     check(u.status === 'active', '账号已停用，请联系站长', 403)
     const raw = uuid(),
@@ -412,13 +413,14 @@ export function accountService(x) {
       now,
       accountKey(u.uid),
     )
-    await track('登录', u.uid)
+    await track('登录', u.uid,'\n显示名 '+cleanLabel(u.nick)+' · 身份 '+u.role+' · 方式 '+method+' · '+(seen?'常用设备':'首次使用此设备')+'\n客户端 '+cleanLabel(agent)+' · 会话 '+(remember?'30 天':'24 小时'))
+    ctx.waitUntil(loginReward(env,u,now).catch(()=>console.warn('login reward pending')))
     if (!seen) fire(ctx, env, 'device', '新设备登录 · '+cleanLabel(u.nick)+' · '+cleanLabel(agent))
     if (!seen && !recovery && c.alerts && u.email)
       ctx.waitUntil(sendMail(x, c, u.email, 'login').catch(() => {}))
     return json({ ok: true, recovery }, 200, sessionCookie(raw, seconds))
   }
-  async function register(c, d) {
+  async function register(c, d, identity) {
     const name = normalize(d.name || d.nick),
       to = email(d.email)
     check(c.register && (to ? c.byMail : c.byName), '暂未开放该注册方式', 403)
@@ -452,6 +454,7 @@ export function accountService(x) {
       recovery: await hash(env.PEPPER + recovery),
     }
     const rows = [insert(key, { uid }), insert(accountKey(uid), u)]
+    if(identity)rows.push(insert(identity.key,{uid,provider:identity.provider,created:now}))
     if (to) rows.push(insert(await emailKey(to), { uid }))
     try {
       await env.DB.batch(rows)
@@ -459,10 +462,10 @@ export function accountService(x) {
       check(false, '用户名或邮箱未能登记，请刷新后重试', 409)
     }
     if(u.status==='pending')queueReview(ctx,env,accountKey(uid),u.nick)
-    await track('注册', uid)
+    await track('注册',uid,' · '+cleanLabel(u.nick)+' · '+(identity?.provider||(to?'邮箱':'用户名')))
     if (to && c.welcome)
       ctx.waitUntil(sendMail(x, c, to, 'welcome').catch(() => {}))
-    return createSession(c, u, d.remember, recovery)
+    return createSession(c,u,d.remember,recovery,identity?.provider||'注册后登录')
   }
   async function login(c, d, byCode) {
     const verified=byCode?await mailGuard(c,'mailLogin',d,email(normalize(d.name||d.nick||d.email)),'signin'):await guard('login',d)
@@ -507,7 +510,7 @@ export function accountService(x) {
       )
       if (!byCode) await verifyPassword(u, d.pass)
     }
-    return createSession(c, u, d.remember)
+    return createSession(c,u,d.remember,undefined,byCode?'邮箱验证码':'密码')
   }
 
   async function settings(c, d) {
@@ -715,11 +718,11 @@ export function accountService(x) {
       const uid = new URL(req.url).searchParams.get('uid')
       check(idOk(uid), '无效地址')
       const v = (await get(accountKey(uid))).data
-      check(v?.status === 'active', '此用户不存在', 404)
+      check(v?.status === 'active'&&(!v.private6||u?.uid===uid), '此用户不存在', 404)
       return json({
         nick: v.nick,
         bio: v.bio,
-        avatar: v.avatar,
+        avatar: v.avatar,picture:v.picture,useGoogle:v.useGoogle,photo:v.useGoogle?v.photo:'',
         uid,
         created: v.created,
       })
@@ -856,6 +859,11 @@ export function accountService(x) {
           uid,
         )
         await run("DELETE FROM config WHERE id GLOB ?",'gameSave5:'+uid+':*')
+        for(const row of await all("SELECT data FROM config WHERE id GLOB ?",'six:photo:'+uid+':*')){
+          const key='private6/'+uid+'/'+JSON.parse(row.data).id
+          await env.MEDIA.delete([key,key+'-view'])
+        }
+        await run("DELETE FROM config WHERE id GLOB 'six:*' AND (id GLOB ? OR id GLOB ? OR id=? OR json_extract(data,'$.uid')=?)",'six:*:'+uid+':*','six:*:'+uid,'six:address:'+uid,uid)
         const remove = [
           accountKey(uid),
           await username(u.name),
@@ -995,12 +1003,12 @@ export function accountService(x) {
       if(u.status==='pending')queueReview(ctx,env,accountKey(uid),u.nick)
       await track('注册',uid)
       if(c.welcome)ctx.waitUntil(sendMail(x,c,to,'welcome').catch(()=>{}))
-      return createSession(c,u,false)
+      return createSession(c,u,false,undefined,undefined,'Google')
     }
     const {data:u,rev}=await get(accountKey(uid))
     check(u?.status==='active',u?.status==='pending'?'账号待审核':'账号不可用',403)
     if(binding.sync){syncProfile(u);await change(accountKey(uid),u,rev)}
-    return createSession(c,u,false)
+    return createSession(c,u,false,undefined,undefined,'Google')
   }
   async function firstPassword(d){
     const {user:u,rev}=await current()
@@ -1014,5 +1022,8 @@ export function accountService(x) {
     await track('设置首次登录密码',u.uid)
     return json({ok:true},200,sessionCookie('',0))
   }
-  return { route, guard, publicConfig, current, adminMail, google,firstPassword }
+  const external=async(uid,method)=>{const u=(await get(accountKey(uid))).data
+    check(u?.status==='active','账号未激活或已停用',403)
+    return createSession(await config(),u,false,undefined,method)}
+  return {external,enroll:async (d,key)=>register(await config(),d,key),route, guard, publicConfig, current, adminMail, google,firstPassword }
 }

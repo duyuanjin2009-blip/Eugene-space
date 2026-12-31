@@ -103,6 +103,17 @@ async function start() {
     if (item.id === 'orbit') return location.replace('/orbit.html')
     return problem('缺少作品入口')
   }
+  if(!trialMode&&item.type==='games'){
+    if(!S.member&&!S.admin&&!sessionStorage.sixGuest){
+      const bar=document.createElement('aside')
+      bar.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;display:flex;align-items:center;gap:12px;z-index:10000;background:#172b31ee;color:#fff;padding:8px 15px;border-radius:24px;font:14px system-ui'
+      bar.innerHTML='<a style="color:#80ebcf" target="_blank" rel="noopener" href="/#account">登录同步进度与成绩</a><button style="border:0;padding:10px;background:none;color:inherit">继续试玩</button>'
+      document.body.append(bar);bar.lastChild.onclick=()=>{sessionStorage.sixGuest=1;bar.remove()}
+      setTimeout(()=>bar.remove(),7000)
+    }else if(S.member)addEventListener('message',e=>{
+      if(e.source===frame.contentWindow&&(e.data?.type==='eugene:score'||(id==='slick'&&e.data?.game==='slick'))&&Number.isSafeInteger(e.data.score))api('v6/rank',{id,score:e.data.score}).catch(()=>{})
+    })
+  }
   document.title = brandedTitle(item.title + ' · ' + S.c.brand)
   if (!item.package && id !== 'slick') {
     if (safe(item.url)) return location.replace(safe(item.url))

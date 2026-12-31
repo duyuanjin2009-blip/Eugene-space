@@ -623,7 +623,7 @@ export async function open(container, k, id) {
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
-        ? '<div class="hero40"><b>RELEASE</b><h2>v5.1.7_Ultra</h2>知识库权限、虚拟桌面、视频库、阅读批注和 Google 授权复核</div>'
+        ? '<div class="hero40"><b>RELEASE</b><h2>v6.0.0_Beta_Ultra</h2>会员成长、社区投稿、快捷登录与运营日报</div>'
         : '') +
       f('查找记录','historyQuery','','search','placeholder="标题、版本、平台或分类"')+
       sel('筛选', 'filter', '', {

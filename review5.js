@@ -6,7 +6,7 @@ const read=async(env,id)=>JSON.parse((await query(env,'SELECT data FROM config W
 const mask=text=>String(text||'').replace(/https?:\/\/[^\s]+/gi,'[网址]')
  .replace(/[^\s@]+@[^\s@]+/g,'[邮箱]').replace(/(?:\d{1,3}\.){3}\d{1,3}/g,'[地址]')
  .replace(/(?:\+?\d[ -]?){7,}/g,'[号码]').replace(/[a-z0-9_-]{22,}/ig,'[隐藏]')
-const kinds={board:'评论或留言',friendReq:'友链申请',submit33:'投稿',u33:'注册昵称',room:'聊天举报'}
+const kinds={six:'社区文章',board:'评论或留言',friendReq:'友链申请',submit33:'投稿',u33:'注册昵称',room:'聊天举报'}
 const choices={pass:'建议通过',hold:'人工复核',reject:'建议拒绝'}
 async function options(env){
  const cfg=await read(env,'review5'),ai=await read(env,'ai')

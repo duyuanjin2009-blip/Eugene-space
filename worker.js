@@ -1,3 +1,4 @@
+import {six} from './six.js'
 import {eventFields,mode as eventMode} from './public/event-fields.js'
 import {gameState} from './game-state.js'
 import {queueReview,reviewAdmin} from './review5.js'
@@ -693,6 +694,7 @@ async function route(req, env, ctx) {
   if(path==='game-state')return gameState({accounts,isAdmin,get,req,q,post,run,all,throttle,parse,check,json,visible,now})
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
+  if(path.startsWith('v6/'))return six({accounts,req,env,path,post,q,ctx,now,one,all,run,get,stmt,isAdmin,throttle,check,json,parse,clean,uuid,visitor,inc,hash,protect,verify,visible})
   if(path==='friend'||path.startsWith('friend/'))return friends({req,env,path,post,now,all,run,get,isAdmin,throttle,check,json,parse,clean,verify,inc,hash,ctx})
   if(path==='observe'&&post)return recordVisit({env,req,ctx,check,json,parse,hash,isAdmin,accounts,throttle})
   if(!post&&['webmaster/google','webmaster/bing'].includes(path))return landing()
@@ -764,7 +766,7 @@ async function route(req, env, ctx) {
       ),
       admin,
       key: env.TS_KEY,
-      member: await accounts.current().then(({user})=>user?{uid:user.uid,nick:user.nick,avatar:user.avatar}:null),
+      member: await accounts.current().then(({user})=>user?{uid:user.uid,nick:user.nick,avatar:user.avatar,picture:user.picture,useGoogle:user.useGoogle,photo:user.photo}:null),
       ai: !!ai.providers.length && (admin ? ai.owner : ai.guest),
       models: admin?ai.providers.map(p=>p.model):[],
       vision: ai.vision && (admin || ai.guestVision),

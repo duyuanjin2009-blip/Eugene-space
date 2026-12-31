@@ -146,6 +146,11 @@ export async function drain(e, job = '') {
       continue
     }
     try {
+      if(r.kind==='daily' && r.job.startsWith('journal:')){
+        await deliver(e,cfg,r.recipient,await journal(e,c,r))
+        await set('accepted','明细已受理')
+        continue
+      }
       const v = (
         await q(
           e,
@@ -303,4 +308,25 @@ export function outcome(ctx, e, req, r) {
   else if (!post && key === 'admin/backup') fire(ctx, e, 'backup', '已生成备份')
   else if (!post && key === 'admin/snapshot')
     fire(ctx, e, 'restore', '已读取历史快照，是否恢复以保存记录为准')
+}
+
+// Jobs hold only immutable event ranges. Retrying a send never creates another event.
+export async function dailyPages(e,c,start,end){
+ if(!c.enabled)return
+ const targets=recipients(c,'daily')
+ if(!targets.length)return
+ const tasks=targets.map(addr=>q(e,
+ "INSERT OR IGNORE INTO queue354(job,kind,recipient,due) SELECT 'journal:'||?||':'||part||':'||min(id)||':'||max(id)||':'||count(*)||':'||count(*) OVER(),'daily',?,?+part FROM (SELECT id,CAST((row_number() OVER(ORDER BY id)-1)/40 AS INTEGER) part FROM events354 WHERE at>=? AND at<? AND kind NOT IN ('daily','weekly','monthly')) GROUP BY part",
+ start,addr,Date.now()+50,start,end))
+ await e.DB.batch(tasks)
+}
+async function journal(e,c,r){
+ const [,start,part,lo,hi,count,pages]=r.job.split(':').map(Number)
+ const day=fmt(start).split(' ')[0]
+ const rows=(await q(e,"SELECT a.id,a.at,a.kind,a.body,v.masked FROM events354 a LEFT JOIN visits354 v ON a.visit=v.id WHERE a.id BETWEEN ? AND ? AND a.at>=? AND a.at<? AND a.kind NOT IN ('daily','weekly','monthly') ORDER BY a.id",lo,hi,start,start+86400000).all()).results
+ const heading=day+' · 明细 '+(part+1)+'/'+pages+' · '+rows.length+' 条'
+ const lines=rows.map((a,i)=>'序号 '+(part*40+i+1)+' · '+fmt(a.at)+' · '+(labels[a.kind]||a.kind)+' #'+a.id+(a.masked?' · '+a.masked:'')+'\n'+(a.body||'未记录附加信息'))
+ const msg=format(c,'daily',[heading,rows.length!==count?'部分记录已清理':'北京时间 · 按写入顺序排列',...lines].join('\n\n'),start)
+ msg.title+=' · '+heading
+ return msg
 }
