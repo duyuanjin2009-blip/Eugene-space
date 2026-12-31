@@ -8,10 +8,29 @@
 
 - [会员中心](https://duyuanjin2009.site/#six/me)可编辑头像、主页与隐私，查看任务积分、收件地址、站内通知和个人图库。公共图床和私人图库分开。私人照片上传时会生成 WebP 副本。
 - [社区文章](https://duyuanjin2009.site/#six/community)支持草稿和 Markdown 预览。站长在[审核中心](https://duyuanjin2009.site/#six/review)处理投稿、申诉和兑换订单。AI 只提供审核意见。
-- [内测与服务](https://duyuanjin2009.site/#six/panel)可配置开放范围、积分、抽奖、兑换和授权服务。微信、QQ、GitHub 使用回调 /api/v6/auth/return。短信使用 Twilio Verify。上线前需在相应平台登记并设置凭证。红包和实物由管理员人工发放。
+- [内测与服务](https://duyuanjin2009.site/#six/panel)可配置开放范围、积分、抽奖、兑换和授权服务。微信、QQ、GitHub 使用回调 /api/v6/auth/return。短信可切换 Unimatrix、Twilio Verify、Vonage Verify v2 或自有网关。上线前需在相应平台登记并设置凭证。红包和实物由管理员人工发放。
 - 地球和回到顶部各有一个圆钮。15 种界面语言覆盖范围不同，支持自定义词典和公开文章按需翻译。游戏页面接收来自本页游戏框架的 {type:'eugene:score', score:整数} 事件，仅供娱乐排行。
 - 运营日报按北京时间汇总。另按每卷 40 条列出已记录事件，包含登录方式、账号标识、设备与业务详情。仅发送给经配置的日报收件人。
 - 数据沿用现有 D1 和 R2。新功能的键使用 six: 前缀。无需清空数据库或重建存储桶。
+
+#### 短信与区号
+
+在 [内测与服务](https://duyuanjin2009.site/#six/panel) 开放快捷登录，并在「第三方服务 → 手机短信」选择平台、填写凭证、勾选启用并保存。面向首次访问用户时，快捷登录需设为开放。服务商分别保存配置，切换后需重新取码。国际号码可直接粘贴，也可搜索国家、地区和区号后填写当地号码。先检查服务商目的地权限、额度与资费。发送失败也计入每日尝试上限。
+
+- Unimatrix 支持中国大陆和全球接入点。简易模式填 AccessKey ID，HMAC 模式另填 AccessKey Secret。使用平台生成的 4–8 位数字验证码，5 分钟有效。向 +86 发送前请先在服务商申请签名并填入后台。详见 [发送](https://cn.unimtx.com/docs/api/send-otp) 和 [验证](https://cn.unimtx.com/docs/api/verify-otp)。
+- Twilio Verify 使用 Account SID、Auth Token、Verify Service SID。Vonage Verify v2 使用 API Key、API Secret 和品牌名。
+- 自有网关使用 HTTPS POST、JSON 和独立 Bearer 令牌。使用自有 workers.dev 子域名，其他主机需先在 Worker 环境变量 SMS_GATEWAY_HOSTS 逐个填写完整域名，以逗号分隔。网关需要对接实际服务商，校验令牌、手机号、用途、有效期、重试次数并确保单次消费。禁止让不可信网关决定登录结果。
+
+| 动作 | 请求示例 | 网关成功响应 |
+| --- | --- | --- |
+| 发送 | `{"action":"send","to":"+12025550123","intent":"login"}` | `{"ok":true,"requestId":"example-1"}` |
+| 校验 | `{"action":"verify","to":"+12025550123","intent":"login","requestId":"example-1","code":"123456"}` | `{"ok":true,"valid":true,"requestId":"example-1"}` |
+
+绑定时 intent 为 bind。编号只允许 1–128 位字母、数字、下划线或连字符。网关需要校验每次请求，失败返回非成功状态或 ok 为 false。短信仅用于普通用户。
+
+#### 全站 AI 翻译
+
+在 [翻译中心](https://duyuanjin2009.site/#six/translations) 选择开放范围、设置每日请求上限并保存。默认关闭。需先在 AI 接口管理中启用站长模型，使用首个配置完整的兼容接口。选择非简体中文语言时，优先使用人工词典和已有译文，后台按批次补译缺失的界面文字和公开内容。地球按钮中的 AI 开关只影响当前设备。正文保留格式，代码、私聊和表单值不送往模型。额度按北京时间每日刷新，译文缓存 30 天。外部模型可能收费。修改前端文案后运行 `node collect-terms6.mjs` 重新生成允许翻译的静态词条。
 
 ### v5.1.7_Ultra
 

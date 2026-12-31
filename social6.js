@@ -1,3 +1,4 @@
+import { sendOrVerify, normalizePhone } from './sms6.js'
 import { protect } from './seal.js'
 const targets = {
   github: [
@@ -167,7 +168,8 @@ export async function connect6(x) {
       await issue({ state }),
     )
   }
-  const secret = await protect(env, cfg.secret, true)
+  const secret =
+    provider === 'sms' ? null : await protect(env, cfg.secret, true)
   const call = async (url, opts = {}) => {
     const response = await fetch(url, {
       redirect: 'error',
@@ -179,15 +181,24 @@ export async function connect6(x) {
   }
   let sub
   if (provider === 'sms') {
-    const phone = clean(d.phone, 20)
+    const phone = normalizePhone(d.phone, d.country, check)
     check(
-      /^\+[1-9]\d{6,14}$/.test(phone) && /^VA[a-z0-9]+$/i.test(cfg.service),
+      /^\+[1-9]\d{6,14}$/.test(phone) &&
+        ((cfg.gateway && cfg.gateway !== 'twilio') ||
+          /^VA[a-z0-9]+$/i.test(cfg.service)),
       '请输入带国家区号的手机号并检查 Verify 服务',
     )
     const send = action === 'send',
       number = await hash(env.PEPPER + phone)
     check(send || action === 'verify', '验证码请求无效')
+    const code = String(d.otp || '').trim()
+    const uni = cfg.gateway === 'unimatrix'
+    const intent = uid ? 'bind' : 'login'
     if (send) {
+      check(
+        !uni || !phone.startsWith('+86') || cfg.unimatrix.signature,
+        '站点尚未设置中国大陆短信签名',
+      )
       await accounts.guard('send', d)
       await throttle('sms6', 3, 900000)
       const today = Math.floor((now + 28800000) / 86400000)
@@ -209,24 +220,42 @@ export async function connect6(x) {
       }
     } else
       check(
-        valid && current.number === number && current.uid === (uid || ''),
+        valid &&
+          current.provider === 'sms' &&
+          current.number === number &&
+          current.uid === (uid || '') &&
+          current.gatewayRev === cfg.changed,
         '请先获取验证码',
       )
-    const res = await call(
-      'https://verify.twilio.com/v2/Services/' +
-        cfg.service +
-        (send ? '/Verifications' : '/VerificationCheck'),
-      {
-        method: 'POST',
-        headers: { Authorization: 'Basic ' + btoa(cfg.app + ':' + secret) },
-        body: new URLSearchParams({
-          To: phone,
-          ...(send ? { Channel: 'sms' } : { Code: clean(d.otp, 20) }),
-        }),
-      },
+    if (!send) {
+      check(
+        uni
+          ? /^\d{4,8}$/.test(code) && code.length === cfg.unimatrix.digits
+          : /^[a-zA-Z0-9]{4,10}$/.test(code),
+        '请检查验证码位数',
+      )
+      await throttle('verify6:' + token, 5, 600000)
+    }
+    const requestId = await sendOrVerify(
+      x,
+      cfg,
+      phone,
+      send,
+      code,
+      intent,
+      current?.requestId,
     )
-    if (send) return json({ sent: true }, 200, await issue({ number }))
-    check(res.status === 'approved', '验证码不正确')
+    if (send)
+      return json(
+        { sent: true, phone, digits: uni ? cfg.unimatrix.digits : undefined },
+        200,
+        await issue({
+          number,
+          requestId,
+          gatewayRev: cfg.changed,
+          until: now + (uni ? 300000 : 600000),
+        }),
+      )
     await consume()
     sub = number
   } else {

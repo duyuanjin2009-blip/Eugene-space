@@ -64,6 +64,33 @@ export function quickActions() {
     )
     .join('')
   const options = [...panel.querySelectorAll('div button')]
+  const ai = document.createElement('button')
+  ai.type = 'button'
+  ai.className = 'autoAI6'
+  panel.querySelector('small').after(ai)
+  function updateAI() {
+    ai.hidden = !S.allowAI6 || lang() === 'zh-CN'
+    const enabled = localStorage.autoAI6 !== 'off'
+    ai.setAttribute('aria-pressed', String(enabled))
+    const state = S.aiTranslation6
+    ai.textContent =
+      'AI · ' +
+      (enabled
+        ? state === 'working'
+          ? '…'
+          : state === 'unavailable'
+            ? '↻ Retry'
+            : '✓ ON'
+        : 'OFF')
+  }
+  ai.onclick = async () => {
+    if (S.aiTranslation6 !== 'unavailable')
+      localStorage.autoAI6 = localStorage.autoAI6 === 'off' ? 'on' : 'off'
+    await localize()
+    updateAI()
+  }
+  window.addEventListener('translateStatus6', updateAI)
+  updateAI()
   function paint() {
     const [title, top, language, auto, close] = labels[lang()] || labels.en
     bar.setAttribute('aria-label', title)
@@ -74,6 +101,8 @@ export function quickActions() {
     up.setAttribute('aria-label', up.title)
     up.querySelector('span').hidden = true
     panel.querySelector('small').textContent = language
+    ai.setAttribute('aria-label', 'AI · ' + language)
+    updateAI()
     panel.querySelector('div').setAttribute('aria-label', language)
     options.at(-1).textContent = auto
     options.forEach((el, i) =>

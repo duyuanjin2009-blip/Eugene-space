@@ -1,6 +1,7 @@
-import {locales,words} from './locale6.js'
-import {S} from './ui.js'
-export const en=Object.fromEntries(`首页|Home
+import { locales, words } from './locale6.js'
+import { S } from './ui.js'
+export const en = Object.fromEntries(
+  `首页|Home
 作品|Work
 作品集|Portfolio
 项目库|Projects
@@ -178,58 +179,244 @@ AI 创作台|AI Studio
 报名资料|Registration details
 搜索管理中心|Search console
 返回首页|Back to home
-回到顶部|Back to top`.split('\n').map(l=>l.split('|')))
-export function lang(){
- const pref=localStorage.esLang||'zh-CN'
- if(pref!=='auto'&&Object.hasOwn(locales,pref))return pref
- return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)?'zh-TW':(Object.hasOwn(locales,navigator.language.split('-')[0])?navigator.language.split('-')[0]:'zh-CN')
+回到顶部|Back to top`
+    .split('\n')
+    .map((l) => l.split('|')),
+)
+export function lang() {
+  const pref = localStorage.esLang || 'zh-CN'
+  if (pref !== 'auto' && Object.hasOwn(locales, pref)) return pref
+  return /^zh-(tw|hk|mo|hant)/i.test(navigator.language)
+    ? 'zh-TW'
+    : Object.hasOwn(locales, navigator.language.split('-')[0])
+      ? navigator.language.split('-')[0]
+      : 'zh-CN'
 }
-let observer
-// Keep the source text without retaining removed pages or replacing form controls.
-const source=new WeakMap()
-function replace(node,key,value,write){
- let fields=source.get(node)
- const last=fields?.get(key)
- const original=last?.shown===value?last.original:value
- const shown=S.translate(original)
- if(shown!==value)write(shown)
- if(shown!==original){
-   if(!fields)source.set(node,fields=new Map())
-   fields.set(key,{original,shown})
- }else fields?.delete(key)
+let observer,
+  epoch = 0,
+  controller
+const source = new WeakMap()
+const skip =
+  'textarea,script,style,pre,code,kbd,samp,math,.katex,.mermaid,[contenteditable=true],[translate=no],svg,option:not([value]),[data-no-translate]'
+const noAI =
+  '.payload4,.messenger article,.chat6 article,.phoneHint6,.turn,#messages,[data-private],.private6'
+const labels = /\p{Script=Han}/u
+export async function localize() {
+  const current = ++epoch
+  controller?.abort()
+  controller = new AbortController()
+  const signal = controller.signal
+  observer?.disconnect()
+  const l = lang()
+  document.documentElement.lang = l
+  document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'
+  const dict = Object.assign(Object.create(null), words(l))
+  let convert, terms
+  const status = (key) => {
+    if (current !== epoch) return
+    S.aiTranslation6 = key
+    dispatchEvent(new Event('translateStatus6'))
+  }
+  status('')
+  if (l !== 'zh-CN')
+    try {
+      const r = await fetch(
+        '/api/v6/translate?site=1&lang=' + encodeURIComponent(l),
+        { signal, cache: 'no-store' },
+      )
+      if (r.ok) {
+        const v = await r.json()
+        Object.assign(dict, v.words || v)
+        if (v.auto && localStorage.autoAI6 !== 'off')
+          terms = (await import('./terms6.js')).terms
+        if (current === epoch) S.allowAI6 = !!v.auto
+      }
+    } catch {}
+  if (l === 'zh-TW')
+    try {
+      convert = (await import('./vendor/traditional.js')).Converter({
+        from: 'cn',
+        to: 'tw',
+      })
+    } catch {}
+  if (current !== epoch || l !== lang()) return
+  if (l === 'zh-CN') S.allowAI6 = false
+  const translations = new Map(),
+    seen = new Set(),
+    queue = new Set()
+  let running = false,
+    timer,
+    failure = false,
+    site,
+    fields
+  function publicText(text, el) {
+    if (!el || el.closest(noAI) || /https?:|@|\d{7}/.test(text)) return false
+    if (terms.has(text)) return true
+    if (el.closest('[data-public-article] article,[data-public-article] h2'))
+      return true
+    if (!S.c) return false
+    if (site !== S.c) {
+      site = S.c
+      fields = new Set([
+        site.tagline,
+        site.bio,
+        site.footerNote,
+        site.welcome?.status,
+        site.edition?.activity?.title,
+      ])
+      for (const a of site.items || [])
+        if (!a.password && !a.draft && !a.hidden && !a.private)
+          for (const k of [
+            'title',
+            'summary',
+            'desc',
+            'description',
+            'category',
+            'subtitle',
+          ])
+            if (a[k]) fields.add(a[k].trim?.())
+    }
+    if (fields.has(text) || el.closest('.bubble6')) return true
+    return (
+      S.page === 'item' &&
+      el.closest('article,.rich,.copy') &&
+      text.length >= 2 &&
+      site.items?.some(
+        (a) =>
+          !a.draft &&
+          !a.password &&
+          !a.private &&
+          !a.hidden &&
+          typeof a.body === 'string' &&
+          a.body.includes(text),
+      )
+    )
+  }
+  async function flush() {
+    if (current !== epoch || running || !queue.size || failure) return
+    running = true
+    status('working')
+    try {
+      while (queue.size && current === epoch) {
+        const texts = []
+        let total = 0
+        for (const key of queue) {
+          if (texts.length >= 36 || total + key.length > 3200) break
+          total += key.length
+          texts.push(key)
+          queue.delete(key)
+        }
+        const article = document.querySelector('[data-public-article]')?.dataset
+          .publicArticle
+        const res = await fetch('/api/v6/translate', {
+          method: 'POST',
+          signal,
+          cache: 'no-store',
+          headers: { 'X-Space': '1', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang: l, texts, article }),
+        })
+        if (!res.ok) throw Error('translation')
+        const data = await res.json()
+        if (current !== epoch || l !== lang()) return
+        for (const k of texts)
+          if (typeof data.words?.[k] === 'string')
+            translations.set(k, data.words[k])
+        visit(document.body)
+      }
+      status('ready')
+    } catch {
+      failure = true
+      status('unavailable')
+    } finally {
+      running = false
+    }
+  }
+  function translate(t, el) {
+    if (!t || typeof t !== 'string') return t
+    const k = t.trim()
+    if (!k || l === 'zh-CN') return t
+    const direct = S.c?.words?.[l]?.[k] || dict[k] || (l === 'en' && en[k])
+    if (direct && typeof direct === 'string') return t.replace(k, () => direct)
+    if (terms && labels.test(k) && !el?.closest(noAI)) {
+      let text = k
+      const digits = []
+      const pattern = k
+        .replace(/\d+(?:[.,]\d+)*/g, (v) => '{' + (digits.push(v) - 1) + '}')
+        .replace(/\s+/g, ' ')
+      if (digits.length && terms.has(pattern)) text = pattern
+      if (translations.has(text)) {
+        const result = translations
+          .get(text)
+          .replace(/\{(\d+)\}/g, (v, i) => digits[i] ?? v)
+        return t.replace(k, () => result)
+      }
+      if (
+        !failure &&
+        text.length <= 1800 &&
+        !seen.has(text) &&
+        publicText(text, el)
+      ) {
+        seen.add(text)
+        queue.add(text)
+        if (!timer && !running)
+          timer = setTimeout(() => {
+            timer = null
+            flush()
+          }, 160)
+      }
+    }
+    const fallback = convert?.(k) || en[k]
+    return typeof fallback === 'string' && fallback
+      ? t.replace(k, () => fallback)
+      : t
+  }
+  S.translate = (t) => translate(t)
+  function replace(node, key, value, write) {
+    let fields = source.get(node)
+    const last = fields?.get(key)
+    const original = last?.shown === value ? last.original : value
+    const el = node.nodeType === 3 ? node.parentElement : node
+    const shown = translate(original, el)
+    if (shown !== value) write(shown)
+    if (shown !== original) {
+      if (!fields) source.set(node, (fields = new Map()))
+      fields.set(key, { original, shown })
+    } else fields?.delete(key)
+  }
+  const attrs = ['placeholder', 'aria-label', 'title', 'alt']
+  function visit(node) {
+    if (node.nodeType === 3) {
+      if (!node.parentElement || node.parentElement.closest(skip)) return
+      replace(node, 'text', node.data, (t) => {
+        node.data = t
+      })
+    } else if (node.nodeType === 1) {
+      if (node.closest(skip)) return
+      for (const attr of attrs)
+        if (node.hasAttribute(attr))
+          replace(node, attr, node.getAttribute(attr), (v) =>
+            node.setAttribute(attr, v),
+          )
+      for (const child of node.childNodes) visit(child)
+    }
+  }
+  visit(document.body)
+  status(terms ? 'ready' : '')
+  if (l === 'zh-CN') return
+  observer = new MutationObserver((changes) =>
+    changes.forEach((x) =>
+      x.type === 'childList' ? x.addedNodes.forEach(visit) : visit(x.target),
+    ),
+  )
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: attrs,
+  })
 }
-export async function localize(){
- observer?.disconnect()
- const l=lang()
- document.documentElement.lang=l
- document.documentElement.dir=l==='ar'?'rtl':'ltr'
- const dict=words(l)
- if(l!=='zh-CN')try{const r=await fetch('/api/v6/translate?lang='+encodeURIComponent(l));if(r.ok)Object.assign(dict,await r.json())}catch{}
- if(l!==lang())return
- let convert
- if(l==='zh-TW')try{convert=(await import('./vendor/traditional.js')).Converter({from:'cn',to:'tw'})}catch{}
- S.translate=t=>{
-   if(!t||typeof t!=='string')return t
-   const k=t.trim()
-   const translation=S.c?.words?.[l]?.[k]||dict[k]||convert?.(k)||(l!=='zh-CN'?en[k]:'')
-   return typeof translation==='string'&&translation?t.replace(k,()=>translation):t
- }
 
- const visit=node=>{
-   if(node.nodeType===3){
-     if(!node.parentElement||node.parentElement.closest('textarea,script,style,pre,code,.rich,[contenteditable=true],[translate=no],svg,option:not([value])'))return
-     replace(node,'text',node.data,t=>{node.data=t})
-   }else if(node.nodeType===1){
-     if(node.closest('[translate=no],script,style,pre,code,.rich,svg,[contenteditable=true]'))return
-     for(const attr of ['placeholder','aria-label','title'])if(node.hasAttribute(attr))replace(node,attr,node.getAttribute(attr),v=>node.setAttribute(attr,v))
-     for(const child of node.childNodes)visit(child)
-   }
- }
- visit(document.body)
- if(l==='zh-CN')return
- observer=new MutationObserver(changes=>changes.forEach(x=>x.type==='characterData'?visit(x.target):x.addedNodes.forEach(visit)))
- observer.observe(document.body,{subtree:true,childList:true,characterData:true})
-}
-export function translated(x){
- return {...x,...x.i18n?.[document.documentElement.lang]}
+export function translated(x) {
+  return { ...x, ...x.i18n?.[document.documentElement.lang] }
 }

@@ -155,6 +155,7 @@ async function prune(e, c) {
       'UPDATE visits354 SET ip=NULL WHERE ip IS NOT NULL AND at<?',
       Date.now() - 30 * day,
     ),
+    q(e, "DELETE FROM config WHERE id GLOB 'six:auto:*' AND json_extract(data,'$.until')<=?", Date.now()),
     q(e, "DELETE FROM config WHERE id GLOB 'six:proof:*' AND json_extract(data,'$.until')<=?", Date.now()),
     q(e, 'DELETE FROM visits354 WHERE at<?', cut),
     q(e, 'DELETE FROM events354 WHERE at<?', cut),

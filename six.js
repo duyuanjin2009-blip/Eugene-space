@@ -1,3 +1,5 @@
+import { siteTranslation } from './translate6.js'
+import { smsStatus, saveSMS } from './sms6.js'
 import { fire, read, q as sql } from './events.js'
 import { protect } from './seal.js'
 import { connect6 } from './social6.js'
@@ -13,6 +15,8 @@ const defaults = {
   social: 'off',
   chat: 'all',
   translate: 'off',
+  siteTranslate: 'off',
+  translationQuota: 100,
   watermark: true,
   bubble: '参加活动，有惊喜！',
   frequency: 'day',
@@ -133,10 +137,15 @@ export async function six(x) {
   const ok = () => json({ ok: true }),
     allow = (k) => permitted(c, k, u)
   const flags = Object.fromEntries(
-    ['members', 'shop', 'lottery', 'social', 'chat', 'translate'].map((k) => [
-      k,
-      allow(k),
-    ]),
+    [
+      'members',
+      'shop',
+      'lottery',
+      'social',
+      'chat',
+      'translate',
+      'siteTranslate',
+    ].map((k) => [k, allow(k)]),
   )
   const need = (k) => check(flags[k], '此内测暂未对当前账号开放', 403),
     identity = () => check(uid, '请先登录用户账号', 401)
@@ -179,7 +188,12 @@ export async function six(x) {
         settings: {
           ...c,
           ...Object.fromEntries(
-            vendors.map((k) => [k, { ...c[k], secret: !!c[k]?.secret }]),
+            vendors.map((k) => [
+              k,
+              k === 'sms'
+                ? smsStatus(c.sms)
+                : { ...c[k], secret: !!c[k]?.secret },
+            ]),
           ),
         },
         rev: settings.rev,
@@ -188,7 +202,14 @@ export async function six(x) {
       })
     for (const k of Object.keys(flags))
       if (['off', 'all', 'list'].includes(d[k])) c[k] = d[k]
-    for (const k of ['login', 'checkin', 'article', 'profile', 'smsQuota'])
+    for (const k of [
+      'login',
+      'checkin',
+      'article',
+      'profile',
+      'smsQuota',
+      'translationQuota',
+    ])
       if (k in d) {
         check(
           Number.isInteger(+d[k]) && +d[k] >= 0 && +d[k] <= 10000,
@@ -196,6 +217,7 @@ export async function six(x) {
         )
         c[k] = +d[k]
       }
+    if (d.clearTranslations) c.translationEpoch = now
     if ('bubble' in d) {
       c.bubble = clean(d.bubble, 50)
       c.watermark = !!d.watermark
@@ -204,13 +226,14 @@ export async function six(x) {
     }
     for (const k of vendors)
       if (d.vendor === k) {
+        if (k === 'sms') {
+          c.sms = await saveSMS(x, c.sms, d)
+          continue
+        }
         const secret = d.secret
           ? await protect(env, clean(d.secret, 500))
           : c[k]?.secret
-        check(
-          !d.enabled || (secret && d.app && (k !== 'sms' || d.service)),
-          '请填写完整的服务凭证',
-        )
+        check(!d.enabled || (secret && d.app), '请填写完整的服务凭证')
         c[k] = {
           secret,
           enabled: !!d.enabled,
@@ -227,7 +250,23 @@ export async function six(x) {
     const lang = clean(post ? d.lang : q.get('lang'), 8)
     check(countries.includes(lang), '请选择语言')
     const key = 'six:words:' + lang
-    if (!post) return json((await get(key)).data || {})
+    if (!post) {
+      const words = (await get(key)).data || {}
+      if (!q.has('site')) return json(words)
+      const ai = flags.siteTranslate ? (await get('ai')).data : null
+      return json({
+        words,
+        auto:
+          flags.siteTranslate &&
+          c.translationQuota > 0 &&
+          ai?.owner !== false &&
+          !!ai?.providers?.some((p) => p.base && p.key && p.model),
+      })
+    }
+    if (d.texts) {
+      need('siteTranslate')
+      return siteTranslation(x, d, lang, c, log)
+    }
     if (admin && d.words) {
       const words = JSON.parse(d.words)
       check(

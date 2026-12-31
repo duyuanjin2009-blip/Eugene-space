@@ -160,9 +160,17 @@ const cards = (a, edit = false) =>
     ),
   )
 const via = (p) => '<a class="soft" href="#' + e(p[0]) + '">' + e(p[1]) + '</a>'
-let infoPromise, cachedMember, cachedAdmin, expiresAt = 0
+let infoPromise,
+  cachedMember,
+  cachedAdmin,
+  expiresAt = 0
 const info = () => {
-  if (!infoPromise || cachedMember !== S.member || cachedAdmin !== S.admin || Date.now() >= expiresAt) {
+  if (
+    !infoPromise ||
+    cachedMember !== S.member ||
+    cachedAdmin !== S.admin ||
+    Date.now() >= expiresAt
+  ) {
     cachedMember = S.member
     cachedAdmin = S.admin
     expiresAt = Date.now() + 60000
@@ -275,7 +283,9 @@ const dismissedTips = new WeakMap()
 export async function promoTip(root, promo, event, action) {
   const { bubble, frequency } = await info()
   if (!bubble || !promo.isConnected || promo.querySelector('.bubble6')) return
-  const key = 'tip6:' + JSON.stringify([event.title, event.href, event.start, bubble, frequency])
+  const key =
+    'tip6:' +
+    JSON.stringify([event.title, event.href, event.start, bubble, frequency])
   const day = () => String(Math.floor((Date.now() + 28800000) / 86400000))
   if (dismissedTips.get(root) === key) return
   if (frequency !== 'always') {
@@ -293,11 +303,14 @@ export async function promoTip(root, promo, event, action) {
   close.type = 'button'
   close.className = 'closeTip6'
   close.setAttribute('aria-label', '关闭活动提示')
-  close.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>'
+  close.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>'
   close.onclick = () => {
     dismissedTips.set(root, key)
     if (frequency !== 'always') {
-      try { localStorage.setItem(key, frequency === 'day' ? day() : 'once') } catch {}
+      try {
+        localStorage.setItem(key, frequency === 'day' ? day() : 'once')
+      } catch {}
     }
     tip.remove()
     action.focus({ preventScroll: true })
@@ -424,6 +437,7 @@ export async function show(k = 'me') {
               : '') +
             '<article></article>',
         )
+      if (p.status === 'published') r.dataset.publicArticle = p.id
       await markdown($('article', r), p.body)
       if (a.flags.translate && lang() !== 'zh-CN') translate(r, id)
       return
@@ -1010,6 +1024,56 @@ function ledgerView(logs) {
     ),
   )
 }
+async function phoneSelector(root) {
+  const { getCountries, getCountryCallingCode, parsePhoneNumberFromString } =
+    await import('./vendor/phone6.js')
+  const f = $('form[data-sixform=send]', root)
+  if (!f) return
+  const { country, phone, filterRegion } = f.elements
+  const langId = lang()
+  const regionNames = new Intl.DisplayNames([langId], { type: 'region' })
+  const english = new Intl.DisplayNames(['en'], { type: 'region' })
+  const regions = getCountries()
+    .map((k) => ({
+      k,
+      code: '+' + getCountryCallingCode(k),
+      label: regionNames.of(k),
+      en: english.of(k),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, langId))
+  let chosen =
+    localStorage.region6 || new Intl.Locale(navigator.language).region || 'CN'
+  if (!regions.some((v) => v.k === chosen)) chosen = 'CN'
+  const hint = $('.phoneHint6', f)
+  function preview() {
+    const n = parsePhoneNumberFromString(
+      phone.value.normalize('NFKC').trim().replace(/^00/, '+'),
+      { defaultCountry: country.value, extract: false },
+    )
+    hint.textContent = n?.isPossible() ? n.formatInternational() : ''
+  }
+  function paint() {
+    const q = filterRegion.value.trim().toLowerCase()
+    const list = regions.filter((x) =>
+      [x.label, x.en, x.k, x.code].some((s) => s.toLowerCase().includes(q)),
+    )
+    country.replaceChildren(
+      ...list.map((x) => new Option(x.label + '  ' + x.code, x.k)),
+    )
+    if (list.some((x) => x.k === chosen)) country.value = chosen
+    country.disabled = !list.length
+    f.querySelector('button[type=submit]').disabled = !list.length
+    if (!list.length) country.add(new Option('未找到匹配地区', ''))
+    preview()
+  }
+  country.onchange = () => {
+    chosen = country.value
+    preview()
+  }
+  filterRegion.oninput = paint
+  phone.oninput = preview
+  paint()
+}
 async function connect({ k, r, act, forms, a, jump, refresh }) {
   if (k === 'cancel') {
     r.innerHTML = card('未获得授权', link('connect', '重新选择'))
@@ -1130,37 +1194,62 @@ async function connect({ k, r, act, forms, a, jump, refresh }) {
         ) +
         row(bound.map((v) => btn('unlink:' + v, '解绑 ' + names[v])).join('')) +
         '<div class="stack entry6">' +
-        (a.uid || !a.providers.some(v => v !== 'sms') ? '' : guard('login')) +
+        (a.uid || !a.providers.some((v) => v !== 'sms') ? '' : guard('login')) +
         '</div>',
     )
     act.start = async (provider) => {
       if (provider === 'sms' && sms) {
         $('.entry6', r).innerHTML = form(
           'send',
-          field('phone', '含国际区号，例如 +86', '', 'tel', 'required') +
+          field(
+            'filterRegion',
+            '搜索国家、地区或区号',
+            '',
+            'search',
+            'autocomplete=off placeholder="中国 / United Kingdom / +86"',
+          ) +
+            '<label>国家或地区<select name="country" required translate="no"><option value="">…</option></select></label>' +
+            field(
+              'phone',
+              '手机号码',
+              '',
+              'tel',
+              'autocomplete=tel inputmode=tel dir=ltr required',
+            ) +
+            '<small class="phoneHint6" dir="ltr" translate="no"></small>' +
+            small('可输入本地号码，也可以粘贴带 + 区号的完整号码。') +
             guard('send'),
           '发送验证码',
         )
         challenges()
+        await phoneSelector(r)
         return
       }
       const v = await request('auth/start', { provider, token: token() })
       location.assign(v.url)
     }
     forms.send = async (d) => {
-      await request('auth/send', { ...d, provider: 'sms' })
-      $('.entry6', r).innerHTML = form(
-        'verify',
-        field('phone', '手机号', d.phone, 'tel', 'readonly') +
-          field(
-            'otp',
-            '短信验证码',
-            '',
-            'text',
-            'autocomplete="one-time-code" required',
-          ),
-        '验证',
-      )
+      const res = await request('auth/send', {
+        phone: d.phone,
+        country: d.country,
+        token: d.token || token(),
+        provider: 'sms',
+      })
+      localStorage.region6 = d.country
+      $('.entry6', r).innerHTML =
+        form(
+          'verify',
+          field('phone', '手机号', res.phone, 'tel', 'readonly dir=ltr') +
+            field(
+              'otp',
+              res.digits ? res.digits + ' 位短信验证码' : '短信验证码',
+              '',
+              'text',
+              'autocomplete="one-time-code" dir=ltr required ' +
+                (res.digits ? 'inputmode=numeric maxlength=' + res.digits : ''),
+            ),
+          '验证',
+        ) + btn('start:sms', '更换号码或重新发送')
     }
     forms.verify = async (d) => {
       const v = await request('auth/verify', { ...d, provider: 'sms' })
@@ -1182,6 +1271,7 @@ async function management({ k, r, act, forms, refresh }) {
   if (k === 'translations') {
     r.innerHTML =
       adminNav +
+      '<section id="aiTranslation6" class="box stack unit6"></section>' +
       card(
         '界面词典',
         form(
@@ -1207,7 +1297,35 @@ async function management({ k, r, act, forms, refresh }) {
           '保存词典',
         ) + via(['languages', '编辑站点与文章译文']),
       )
-    const f = $('form', r)
+    const { settings, rev } = await request('settings')
+    $('#aiTranslation6', r).innerHTML =
+      '<h2>全站 AI 自动翻译</h2>' +
+      small(
+        '访客选择其他语言后，优先使用人工译文和内置词典，缺少的界面文字和公开内容由站点 AI 接口补译。仅发送公开文本，不翻译私聊、表单输入和代码。',
+      ) +
+      form(
+        'globalTranslate',
+        select('siteTranslate', '使用范围', modes, settings.siteTranslate) +
+          field(
+            'translationQuota',
+            '每日模型调用上限 · 全站共享，0 暂停',
+            settings.translationQuota,
+            'number',
+            'required min=0 max=10000',
+          ) +
+          tick('clearTranslations', '保存后重新生成缓存译文') +
+          small(
+            '每批最多 36 段，缓存 30 天。指定 UID 名单沿用内测与服务设置。',
+          ),
+      ) +
+      row(via(['bots40', '配置 AI 接口']) + link('panel'))
+    forms.globalTranslate = async (d) => {
+      await request('settings', { ...d, rev })
+      await localize()
+      toast('已保存全站翻译设置')
+      await refresh()
+    }
+    const f = $('form[data-sixform=dict]', r)
     const load = async () => {
       const lang = f.elements.lang.value,
         d = await request('translate?lang=' + lang)
@@ -1321,8 +1439,77 @@ async function management({ k, r, act, forms, refresh }) {
     lottery: '抽奖活动',
     social: '快捷登录',
     chat: '好友与私聊',
-    translate: '文章 AI 翻译',
+    translate: '文章 AI 翻译 · 手动',
   }
+  const sms = c.sms,
+    uni = sms.unimatrix || {},
+    von = sms.vonage || {},
+    relay = sms.relay || {}
+  const credential = (name, label, saved) =>
+    field(
+      name,
+      label + (saved ? ' · 已保存，留空保留' : ''),
+      '',
+      'password',
+      'autocomplete=new-password',
+    )
+  const smsPanel =
+    select(
+      'gateway',
+      '短信服务商',
+      {
+        unimatrix: 'Unimatrix 合一矩阵',
+        twilio: 'Twilio Verify',
+        vonage: 'Vonage Verify v2',
+        relay: '自有 HTTPS 网关',
+      },
+      sms.gateway || 'twilio',
+    ) +
+    small(
+      '使用已选服务商。切换后需重新获取验证码，原平台凭证保留。请同时开放快捷登录。',
+    ) +
+    '<fieldset class="stack" data-gateway="unimatrix">' +
+    select(
+      'region',
+      '接入点',
+      { cn: '中国大陆 · api-cn.unimtx.com', global: '全球 · api.unimtx.com' },
+      uni.region || 'cn',
+    ) +
+    select(
+      'auth',
+      '鉴权方式',
+      { simple: '简易模式', hmac: 'HMAC-SHA256' },
+      uni.signed ? 'hmac' : 'simple',
+    ) +
+    credential('accessId', 'AccessKey ID', uni.hasId) +
+    credential('accessSecret', 'AccessKey Secret · HMAC 必填', uni.hasKey) +
+    small('更换 ID 时请一并更新 Secret。向 +86 发送时需要已获批签名。') +
+    field('signature', '短信签名', uni.signature) +
+    field(
+      'digits',
+      '验证码位数',
+      uni.digits || 6,
+      'number',
+      'min=4 max=8 step=1',
+    ) +
+    '</fieldset>' +
+    '<fieldset class="stack" data-gateway="twilio">' +
+    field('app', 'Account SID', sms.app) +
+    credential('secret', 'Auth Token', sms.secret) +
+    field('service', 'Verify Service SID', sms.service) +
+    '</fieldset>' +
+    '<fieldset class="stack" data-gateway="vonage">' +
+    field('vonageApp', 'API Key', von.app) +
+    credential('vonageKey', 'API Secret', von.hasKey) +
+    field('brand', '品牌名', von.brand, 'text', 'maxlength=18') +
+    '</fieldset>' +
+    '<fieldset class="stack" data-gateway="relay">' +
+    field('endpoint', '网关 HTTPS 地址', relay.endpoint, 'url') +
+    credential('relayKey', 'Bearer Token', relay.hasKey) +
+    small(
+      '使用自有 workers.dev 网关或 SMS_GATEWAY_HOSTS 指定的域名。更换地址后需重新填写令牌。接口格式见仓库 README。',
+    ) +
+    '</fieldset>'
   const vendors = Object.entries(names)
     .map(
       ([v, label]) =>
@@ -1333,21 +1520,17 @@ async function management({ k, r, act, forms, refresh }) {
         '</summary>' +
         form(
           v,
-          field(
-            'app',
-            v === 'sms' ? 'Account SID' : 'App ID / Client ID',
-            c[v].app,
-          ) +
-            field(
-              'secret',
-              c[v].secret ? '密钥已保存 · 留空不修改' : 'Secret / Auth Token',
-              '',
-              'password',
-              'autocomplete=new-password',
-            ) +
-            (v === 'sms'
-              ? field('service', 'Twilio Verify Service SID', c[v].service)
-              : small('授权回调 ' + location.origin + '/api/v6/auth/return')) +
+          (v === 'sms'
+            ? smsPanel
+            : field('app', 'App ID / Client ID', c[v].app) +
+              field(
+                'secret',
+                c[v].secret ? '密钥已保存 · 留空不修改' : 'Secret / Auth Token',
+                '',
+                'password',
+                'autocomplete=new-password',
+              ) +
+              small('授权回调 ' + location.origin + '/api/v6/auth/return')) +
             tick('enabled', '启用', c[v].enabled),
         ) +
         '</details>',
@@ -1416,34 +1599,35 @@ async function management({ k, r, act, forms, refresh }) {
     adminNav +
     card(
       '功能开放与奖励',
-      form(
-        'flags',
-        grid(
-          Object.entries(sections)
-            .map(([k, label]) => select(k, label, modes, c[k]))
-            .join(''),
-        ) +
-          field('invitees', '内测用户 UID · 逗号分隔', c.invitees, 'area') +
+      row(link('translations', '全站 AI 翻译设置')) +
+        form(
+          'flags',
           grid(
-            Object.entries({
-              login: '登录',
-              checkin: '签到',
-              article: '投稿通过',
-              profile: '完善资料',
-              smsQuota: '每日短信总上限',
-            })
-              .map(([k, l]) => field(k, l, c[k], 'number', 'min=0 max=10000'))
+            Object.entries(sections)
+              .map(([k, label]) => select(k, label, modes, c[k]))
               .join(''),
           ) +
-          field('bubble', '活动提示 · 留空关闭', c.bubble) +
-          select(
-            'frequency',
-            '提示频率',
-            { day: '每天提醒', once: '关闭后不再显示', always: '每次访问' },
-            c.frequency,
-          ) +
-          tick('watermark', '私人图库允许添加水印', c.watermark),
-      ),
+            field('invitees', '内测用户 UID · 逗号分隔', c.invitees, 'area') +
+            grid(
+              Object.entries({
+                login: '登录',
+                checkin: '签到',
+                article: '投稿通过',
+                profile: '完善资料',
+                smsQuota: '每日短信总上限',
+              })
+                .map(([k, l]) => field(k, l, c[k], 'number', 'min=0 max=10000'))
+                .join(''),
+            ) +
+            field('bubble', '活动提示 · 留空关闭', c.bubble) +
+            select(
+              'frequency',
+              '提示频率',
+              { day: '每天提醒', once: '关闭后不再显示', always: '每次访问' },
+              c.frequency,
+            ) +
+            tick('watermark', '私人图库允许添加水印', c.watermark),
+        ),
     ) +
     grid(
       card('积分商品', allGoods.map((v) => catalog(v, false)).join('')) +
@@ -1463,6 +1647,12 @@ async function management({ k, r, act, forms, refresh }) {
           .join(''),
       ) + vendors,
     )
+  const gateway = $('select[name=gateway]', r)
+  gateway.onchange = () => {
+    for (const box of r.querySelectorAll('[data-gateway]'))
+      box.disabled = box.hidden = box.dataset.gateway !== gateway.value
+  }
+  gateway.onchange()
   forms.flags = async (d) => {
     await request('settings', { ...d, rev })
     toast('设置已保存')

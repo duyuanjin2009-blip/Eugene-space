@@ -335,3 +335,10 @@ body:has(#welcome .float40:not([hidden])):has(#quick517) .pet5:not(.left5){botto
  #welcome .dialset .clock40{white-space:normal;overflow-wrap:anywhere}
  #welcome:has(.dialset) .w-links{max-width:calc(100% - 88px)}
 }
+#quick517 #actions517 .autoAI6[hidden],#six [data-gateway][hidden]{display:none}
+#six [data-gateway]{min-inline-size:0;max-width:100%;padding:14px;margin:0;border:1px solid var(--line);border-radius:16px}
+#six .phoneHint6{font:650 16px/1.5 NunitoClock,system-ui;color:var(--accent)}
+#six form[data-sixform=send] select{width:100%;text-overflow:ellipsis}
+#quick517 #actions517 .autoAI6{font-size:13px;min-height:38px;border:1px solid var(--line)}
+#quick517 #actions517{overscroll-behavior:contain}
+#six form[data-sixform=verify] input{font-variant-numeric:tabular-nums;letter-spacing:.06em}
