@@ -20,6 +20,7 @@ import {
 } from './ui.js'
 export const titles = {
   atlas: '全站入口',
+  puppy:'小狗之家',maker:'硬件创客中心',years:'网站时光机',plus:'工具工坊',garden:'我的个性主页',u:'个人空间',games61:'游戏挑战',club:'社区广场',copilot:'智能管家',ops61:'运营与功能管理',
   support: '赞赏支持',
   recent: '网站动态',
   forms: '表单中心',
@@ -49,16 +50,17 @@ export const titles = {
   channel40: '版本档案',
   auth40: 'Google 授权与绑定', videos:'视频库', journal5:'更新记录', cabinet5:'个人展柜',
 }
-Object.assign(names, titles)
+Object.assign(names, titles,{'six/translations':'翻译管理','six/connect/sms':'手机验证码登录与绑定','six/connect':'微信、QQ 与 GitHub','six/panel/sms':'短信服务设置','users/register':'注册设置','users/guard':'人机验证'})
 export const stations = {
+  账号与验证: ['account','six/connect/sms','six/connect'],
+  会员与装扮: ['six/me','garden','puppy','look40','preferences','inbox40'],
   首页与个人: [
+    'years',
     'home',
     'about',
     'recent','journal5','cabinet5',
-    'event',
     'support',
-    'inbox40',
-    'atlas',
+
   ],
   内容与创作: [
     'blog',
@@ -71,43 +73,42 @@ export const stations = {
   ],
   软件与工程: [
     'projects',
-    'hardware',
+    'hardware','maker',
     'models',
     'firmware',
     'web',
     'experiments',
   ],
-  娱乐与活动: ['games', 'rank', 'videos', 'music', 'cinema', 'memory', 'forms', 'event'],
+  游戏与排行: ['games','games61','rank'],
+  影音与活动: ['videos','music','cinema','memory','forms','event'],
   资源与工具: [
     'files',
     'gallery',
-    'tools',
+    'tools','plus',
     'kits',
     'desk',
     'links',
 
   ],
-  人工智能: ['assistant', 'studio', 'workshop'],
-  社区与账号: ['six/me','six/community','six/friends',
+  人工智能: ['copilot','assistant', 'studio', 'workshop'],
+  社区与交流: ['club','six/community','six/friends',
     'rooms',
     'messages',
     'guest',
     'friends',
-    'account',
     'mine',
-    'look40',
-    'preferences',
   ],
 }
 export const staff = {
-  工作台:['six/panel','six/review','admin','recent','admin/overview'],
+  账号与验证管理:['six/panel/sms','auth40','users/register','users/guard','mailadmin','users','admin/security'],
+  工作台:['ops61','six/panel','six/review','admin','recent','admin/overview'],
   外观设计:['lab40','layout','admin/profile','social40','draw40','admin/appearance','support'],
   内容与应用:['create40','publish','posts','library','admin/content','admin/games','admin/web','admin/projects','memo40','memory','admin/photos','admin/music','admin/cinema','videos','load40','media40','storage','admin/files','gallery','shares','games40','kits'],
   'AI 中心':['work40','auto40','search40','bots40','admin/assistant','studio','workshop','clone'],
-  用户与社区:['users','friendAdmin','admin/messages','rooms','look40'],
-  运营与消息:['admin/popups','admin/notice','mailadmin','admin/event','form40','forms','links40','event','admin/links','updates'],
+  用户与社区:['six/translations','friendAdmin','admin/messages','rooms','look40'],
+  运营与消息:['admin/popups','admin/notice','admin/event','form40','forms','links40','event','admin/links','updates'],
   数据与监控:['pulse','events40','rank','seo','diagnose','cost'],
-  系统设置:['admin/security','auth40','export40','backup','admin/system','control','languages','records'],
+  系统设置:['export40','backup','admin/system','control','languages','records'],
 }
 const adminTitle = {'six/panel':'内测与服务配置','six/review':'社区审核与订单',
   event: '活动管理',
@@ -182,7 +183,7 @@ export async function settings(update) {
 }
 export const files = async (f, folder = '站点素材', access = 'public') =>
   fileUrl(await (await import('./importer.js')).upload(f, { folder, access }))
-export const hints40={'admin/files':'上传 网盘 文件','gallery':'上传 图片 图床','admin/games':'上传 游戏包','admin/web':'上传 网页','create40':'写文章 发博客 固件 发布','lab40':'时钟 时间 桌面 左上角 菜单','draw40':'手写 字体','social40':'微信 联系方式 QQ 赞赏','export40':'恢复 备份 维护','bots40':'API 密钥 模型','events40':'访客 记录 日志','pulse':'通知 邮箱 邮件','memo40':'纪念册 相册 模板','load40':'离线 转存 下载','links40':'短链','admin/profile':'Logo 头像 简介'}
+export const hints40={'six/panel/sms':'手机验证码 sms 短信服务 商户 通道 twilio unimatrix vonage','six/connect/sms':'手机号码 登录 区号 验证码 sms 绑定','account':'密码 邮箱验证码 注册 找回','maker':'串口 烧录 esp32 ota 固件','garden':'头像框 签名 主页 等级 成就','plus':'图片 文档 批量 压缩 拼图 裁剪 取色 EXIF GIF 音视频 录屏 截帧 音量 开发 JSON 正则 表格 简历 时间戳 单词卡 错题 密码 文件加密 脱敏 测速 电阻 电池 进制 课程表','puppy':'宠物 喂食 洗澡 狗狗','copilot':'AI OCR 语音 文档识别 记忆 摘要','ops61':'功能开关 灰度 测试 运营 后台','users':'普通测试账号 分配 用户管理','admin/files':'上传 网盘 文件','gallery':'上传 图片 图床','admin/games':'上传 游戏包','admin/web':'上传 网页','create40':'写文章 发博客 固件 发布','lab40':'时钟 时间 桌面 左上角 菜单','draw40':'手写 字体','social40':'微信 联系方式 QQ 赞赏','export40':'恢复 备份 维护','bots40':'API 密钥 模型','events40':'访客 记录 日志','pulse':'通知 邮箱 邮件','memo40':'纪念册 相册 模板','load40':'离线 转存 下载','links40':'短链','admin/profile':'Logo 头像 简介'}
 export const groups = (lists, filter = '') =>
   Object.entries(lists)
     .map(([t, a]) => {
@@ -476,6 +477,7 @@ export function shell(k) {
       '<div class="stack">' +
         (S.admin?'<button class="soft" type="button" data-act="adminMenu">管理员 · 已登录</button>':go('account', S.member?.nick || '账号与登录')) +
         '<div class="flow">' +
+        go('atlas','全部功能')+go('six/connect/sms',S.member?'绑定手机':'手机验证码登录')+(S.admin?go('six/panel/sms','短信服务设置'):'')+
         go('home') +
         go('about') +
         go('support') +
@@ -523,6 +525,14 @@ export function shell(k) {
   }
 }
 export async function page(k, id, wrap) {
+  if(['puppy','maker','years','plus','garden','u','games61','club','copilot','ops61'].includes(k)){
+    wrap(names[k],'<div id="space61" class="stack"></div>','atlas')
+    $('.container').classList.add('ready')
+    const root=$('#space61')
+    const mod=await import('./space61.js')
+    if(root.isConnected)await mod.open61(root,k,id)
+    return
+  }
   if(['videos','journal5','cabinet5'].includes(k)){
     wrap(names[k],'<div id="page40" class="stack"></div>','home');$('.container').classList.add('ready')
     return (await import('./collections.js')).collection($('#page40'),k,id)

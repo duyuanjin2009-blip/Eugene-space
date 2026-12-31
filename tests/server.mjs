@@ -139,9 +139,10 @@ const store = new Map(),
       return { body: v, size: v.byteLength }
     },
   }
+const port=Number(process.env.TEST_PORT)||(process.env.ACCOUNT_TEST?8899:8888)
 const server = createServer(async (req, res) => {
   try {
-    const u = new URL(req.url, process.env.ACCOUNT_TEST?'http://localhost:8899':'http://localhost:8888')
+    const u = new URL(req.url, 'http://localhost:'+port)
     if (u.pathname.startsWith('/__preview/')) {
       const mod = await import('../showcase.js')
       const r = await mod.default.fetch(
@@ -224,4 +225,4 @@ const server = createServer(async (req, res) => {
 })
 export { DB, db, MEDIA }
 if (process.env.IN_MEMORY_ONLY !== '1')
-  server.listen(process.env.ACCOUNT_TEST?8899:8888, '127.0.0.1', () => console.log('ready'))
+  server.listen(port, '127.0.0.1', () => console.log('ready'))

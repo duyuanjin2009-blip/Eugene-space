@@ -239,7 +239,7 @@ export async function hooks(k, id) {
     await localize()
     dispatchEvent(new Event('locale6'))
   }
-  if (k === 'account' && !a.uid && a.providers.length)
+  if (k === 'mine' && !a.uid && a.providers.length)
     block(
       link('connect', a.providers.map((v) => names[v]).join(' / ') + ' 登录'),
     )
@@ -1192,7 +1192,7 @@ async function connect({ k, r, act, forms, a, jump, refresh }) {
     }
   } else {
     r.innerHTML = card(
-      a.uid ? '绑定与解绑' : '选择登录方式',
+      location.hash==='#six/connect/sms'?(a.uid?'手机绑定 · 短信验证码':'手机验证码登录'):a.uid ? '绑定与解绑' : '选择登录方式',
       small('Beta · 已有账号请先登录再绑定，避免创建第二个账号。') +
         row(
           via(['account', '账号与 Google 登录']) +
@@ -1278,6 +1278,10 @@ async function connect({ k, r, act, forms, a, jump, refresh }) {
         await refresh()
       }
     }
+  }
+  if (location.hash === '#six/connect/sms' && !ready) {
+    if (sms) return act.start('sms')
+    $('.entry6',r).insertAdjacentHTML('afterbegin', '<p role="status">当前未开放手机短信验证。可返回账号页，使用密码或其他已启用的方式。</p>'+via(['account','返回账号登录'])+(a.admin?link('panel/sms','配置短信服务'):''))
   }
   challenges()
 }
@@ -1667,6 +1671,12 @@ async function management({ k, r, act, forms, refresh }) {
       box.disabled = box.hidden = box.dataset.gateway !== gateway.value
   }
   gateway.onchange()
+  if(location.hash==='#six/panel/sms'){
+    const section=gateway.closest('details')
+    for(let d=section;d;d=d.parentElement.closest('details'))d.open=true
+    section.querySelector('summary').insertAdjacentHTML('afterend','<p>先在开放范围中启用快捷登录，再选择服务商并保存。访客登录需对所有人开放。</p>')
+    requestAnimationFrame(()=>section.scrollIntoView({block:'start'}))
+  }
   forms.flags = async (d) => {
     await request('settings', { ...d, rev })
     toast('设置已保存')

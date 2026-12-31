@@ -14,11 +14,12 @@ import {
   sheet,
   modal,
   field,
-  toast,
+  toast, api,
   phone,
 } from './ui.js'
 import { tile, player, weather, themeButton, accountEntry } from './home.js'
 const available = [
+  'puppy','garden','years','maker','plus','club','games61','copilot',
   'works',
   'projects',
   'assistant',
@@ -130,7 +131,8 @@ export function desktop() {
     pref = JSON.parse(localStorage[store] || '{}')
   } catch {}
   const save = () => (localStorage[store] = JSON.stringify(pref))
-  const keys = available.filter((k) => on(k) && (S.admin || !ownerApps.has(k)))
+  const catalog = available.filter((k) => on(k) && (S.admin || !ownerApps.has(k)))
+  const keys=catalog.filter(k=>!pref.hidden?.includes(k))
   let order = [...new Set([...(pref.order || []), ...keys])].filter((k) =>
     keys.includes(k),
   )
@@ -198,6 +200,7 @@ export function desktop() {
   const size=()=> Math.max(3,Math.min(6,+pref.cols|| (innerWidth>=600?6:4)))
   const syncGrid=()=>os.style.setProperty('--columns',size())
   syncGrid()
+  os.classList.toggle('live61', !!pref.motion)
   os.classList.toggle('has-wall', !!safe(pref.wall || S.c.background))
   os.style.setProperty(
     '--wall',
@@ -486,10 +489,25 @@ export function desktop() {
     const card = q('.windowpane')
     if (card) card.hidden = true
   }
+  let activeAt=Date.now(), audio
+  for(const ev of ['pointerdown','keydown','wheel','touchstart'])os.addEventListener(ev,()=>activeAt=Date.now(),{passive:true})
+  function store61(){
+    modal('应用商店','<p>添加到本机桌面或移除图标。移除后数据会保留。</p><div class="stack">'+catalog.map(v=>'<div class="spread">'+esc(names[v]||v)+button('install:'+v,keys.includes(v)?'移除':'添加',keys.includes(v)?'soft':'primary')+'</div>').join('')+'</div>')
+  }
+  async function sync61(upload){
+    if(!S.member)return toast('请先登录普通会员账号')
+    const path='space61?op=desk&device='+(mobile?'phone':'pc')
+    const {rev,data}=await api(path)
+    if(!upload&&!data)return toast('该设备类型暂无云端布局')
+    if(!confirm(upload?'用本机布局覆盖同类设备云端设置？壁纸链接也会同步。':'用云端布局替换本机设置并关闭桌面窗口？'))return
+    if(upload)await api(path,{op:'desk',layout:pref,rev})
+    else{pref=data;save();sheet.close();desktop()}
+    toast('桌面已同步')
+  }
   function settings() {
     modal(
       '桌面设置',
-      `<div class="stack"><small>当前为${mobile ? '手机' : '电脑'}桌面，偏好保存在本机。长按或右键图标可以整理。</small><div class="flow">${[
+      `<div class="stack"><small>当前为${mobile ? '手机' : '电脑'}桌面，偏好保存在本机。长按或右键图标可以整理。</small><div class="flow">${button('shop61','应用商店','primary')+button('push61','上传布局','soft')+button('pull61','下载布局','soft')+['motion','sound','idle'].map((k,i)=>button('option:'+k,['动态壁纸','轻触音效','闲置 5 分钟遮挡'][i]+(pref[k]?' · 开':' · 关'),'soft')).join('')}</div><div class="flow">${[
         ['', '自动'],
         ['mobile', '手机'],
         ['pc', '电脑'],
@@ -515,6 +533,27 @@ export function desktop() {
       dragged = false
       return
     }
+    if(pref.sound&&window.AudioContext){
+      audio ||= new AudioContext()
+      const o=audio.createOscillator(),g=audio.createGain()
+      g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.05)
+      o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.05)
+    }
+    if(a==='shop61')store61()
+    if(a==='install'&&catalog.includes(k)){
+      const i=keys.indexOf(k)
+      if(i>=0){
+        if(keys.length<=1)return toast('请保留一个应用')
+        keys.splice(i,1);order=order.filter(v=>v!==k)
+      }else{keys.push(k);order.push(k)}
+      pref.hidden=catalog.filter(v=>!keys.includes(v))
+      pref.order=order;save();pages();store61()
+    }
+    if(a==='option'&&['idle','motion','sound'].includes(k)){
+      pref[k]=!pref[k];save();activeAt=Date.now()
+      os.classList.toggle('live61',!!pref.motion);settings()
+    }
+    if(a==='push61'||a==='pull61')sync61(a==='push61').catch(e=>toast(e.message))
     if (a === 'open') launch(k)
     if (a === 'page')
       q('.ospages').scrollTo({
@@ -536,7 +575,7 @@ export function desktop() {
     }
     if(a==='unlock5')sheet.close()
     if (a==='control') {
-      modal('控制中心','<div class="quick ctrlOS">'+btn('theme','切换日夜','soft')+button('settings','壁纸与布局','soft')+button('open:clock','时间与天气','soft')+button('open:inbox40','通知中心','soft')+button('open:music','音乐','soft')+button('tasks','最近任务','soft')+button('board5','日历与待办','soft')+button('lock5','遮挡桌面','soft')+'</div>'+(mobile?'':'<h3>虚拟桌面</h3><div class="flow">'+[1,2,3,4].map(n=>button('switch5:'+n,'桌面 '+n+(n===workspace?' · 当前':''),n===workspace?'primary':'soft')).join('')+'</div>'))
+      modal('控制中心','<div class="quick ctrlOS">'+btn('theme','切换日夜','soft')+button('shop61','应用商店','soft')+button('settings','壁纸与云同步','soft')+button('open:clock','时间与天气','soft')+button('open:inbox40','通知中心','soft')+button('open:music','音乐','soft')+button('tasks','最近任务','soft')+button('board5','日历与待办','soft')+button('lock5','遮挡桌面','soft')+'</div>'+(mobile?'':'<h3>虚拟桌面</h3><div class="flow">'+[1,2,3,4].map(n=>button('switch5:'+n,'桌面 '+n+(n===workspace?' · 当前':''),n===workspace?'primary':'soft')).join('')+'</div>'))
     }
     if (a === 'tasks' || a === 'start') {
       const tasks = a === 'tasks'
@@ -682,7 +721,13 @@ export function desktop() {
   pages()
   weather()
   const timer = setInterval(() => {
-    if (!os.isConnected) clearInterval(timer)
-    else tick()
+    if (!os.isConnected){clearInterval(timer);audio?.close()}
+    else{
+      tick()
+      if(pref.idle&&!sheet.open&&Date.now()-activeAt>=300000&&!document.activeElement?.matches('iframe')){
+        activeAt=Date.now();hideAll()
+        modal('休息一下','<h2>'+new Date().toLocaleTimeString()+'</h2><p>屏幕遮挡期间账号保持登录。</p>'+button('unlock5','继续','primary'))
+      }
+    }
   }, 15000)
 }

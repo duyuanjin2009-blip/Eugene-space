@@ -1,3 +1,4 @@
+import {detail as context61} from './details40.js'
 import { siteTranslation } from './translate6.js'
 import { smsStatus, saveSMS } from './sms6.js'
 import { fire, read, q as sql } from './events.js'
@@ -130,7 +131,7 @@ export async function six(x) {
       k,
       cleanLabel(txt) +
         ' · ' +
-        (uid ? cleanLabel(u.nick) + ' / ' + uid : admin ? '站长' : '访客'),
+        (uid ? cleanLabel(u.nick) + ' / ' + uid : admin ? '站长' : '访客')+'\n'+context61(req,{ok:true,status:200},'v6/'+action),
     )
   const id = clean(post ? d.id : q.get('id'), 80)
   check(!id || /^[a-z0-9_.:-]+$/i.test(id), '编号无效')
@@ -347,11 +348,15 @@ export async function six(x) {
       return ok()
     }
     const span = Number(q.get('span'))
+    if(q.get('span')==='friends'){
+     identity()
+     return json(await all("SELECT json_extract(u.data,'$.nick') nick,max(json_extract(s.data,'$.score')) score FROM config s JOIN config u ON u.id='u33:'||json_extract(s.data,'$.uid') LEFT JOIN config f ON f.id=?||json_extract(s.data,'$.uid') WHERE s.id GLOB ? AND json_extract(u.data,'$.status')='active' AND coalesce(json_extract(u.data,'$.hideScore'),0)=0 AND (json_extract(f.data,'$.state')='friend' OR u.id=?) GROUP BY u.id ORDER BY score DESC LIMIT 50",'six:peer:'+uid+':',prefix+'*','u33:'+uid))
+    }
     return json(
       await all(
         "SELECT json_extract(u.data,'$.nick') nick,max(json_extract(s.data,'$.score')) score FROM config s JOIN config u ON u.id='u33:'||json_extract(s.data,'$.uid') WHERE s.id GLOB ? AND json_extract(s.data,'$.at')>=? AND json_extract(u.data,'$.status')='active' AND coalesce(json_extract(u.data,'$.hideScore'),0)=0 GROUP BY u.id ORDER BY score DESC,u.id LIMIT 50",
         prefix + '*',
-        [1, 7].includes(span) ? (day(now) - span + 1) * 86400000 - 28800000 : 0,
+        [1, 7, 30, 90].includes(span) ? (day(now) - span + 1) * 86400000 - 28800000 : 0,
       ),
     )
   }
@@ -597,6 +602,7 @@ export async function six(x) {
     }
     check(a.title && (!d.submit || a.body.trim()), '请补全标题和正文')
     await put(key, a, old.rev)
+    if(old.data)ctx.waitUntil(run('INSERT OR REPLACE INTO config(id,data) VALUES(?,?)','61:revision:'+uid+':'+a.id+':'+(old.rev%5),JSON.stringify({at:old.data.at,title:old.data.title,body:old.data.body})).catch(()=>{}))
     if (d.submit) queueReview(ctx, env, key, a.title + '\n' + a.body)
     log((d.submit ? '提交审核 ' : '保存草稿 ') + a.title)
     return json({ id: a.id })

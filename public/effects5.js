@@ -85,12 +85,12 @@ const scenes={
 }
 const wishes={
  fireworks:['新年快乐！愿你想做的事，都有好开头。','接住了第一束烟花，许个愿吧！'],
- newyear:['小河马送你一盏灯，祝你新春顺意。','接福啦！新的一年，常有好事发生。'],
+ newyear:['小狗送你一盏灯，祝你新春顺意。','接福啦！新的一年，常有好事发生。'],
  moon:['捡到一枚小月亮，愿你常和喜欢的人团聚。'],heart:['喜欢的事，今天就去做吧。'],
  lantern:['愿你抬头见灯，回头见人。'],dragon:['端午安康！送你一只带着竹叶香的小粽子。'],
  christmas:['圣诞快乐！礼盒里装着一场小雪。'],spring:['春天捎来一封花信，祝你今天有好消息。'],
  summer:['你捉到了一只萤火虫！'],autumn:['这一片叶子，送给正在努力的你。'],
- winter:['小河马送来了一杯热可可。'],stars:['你接住了一颗星星。']
+ winter:['小狗送来了一杯热可可。'],stars:['你接住了一颗星星。']
 }
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 let timer,egg,config,dayKey

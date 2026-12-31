@@ -32,7 +32,7 @@ const mf = new Miniflare({
     {
       ...common,
       name: 'rooms',
-      script: fs.readFileSync('rooms.js', 'utf8'),
+      script: buildSync({entryPoints:['rooms.js'],bundle:true,format:'esm',external:['cloudflare:sockets'],write:false}).outputFiles[0].text,
       durableObjects: { ROOMS: { className: 'OrbitRoom', useSQLite: true } },
     },
   ],

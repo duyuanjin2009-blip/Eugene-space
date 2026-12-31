@@ -1,3 +1,4 @@
+import {issueMember} from './test-member.js'
 import {loginReward} from './six.js'
 import {queueReview} from './review5.js'
 import {detail as noticeDetail,describe,describeInput,fileInfo,cleanLabel} from './details40.js'
@@ -633,6 +634,19 @@ export function accountService(x) {
       })
     }
     const d = await parse(req, 32000)
+    if(action==='manage'&&d.op==='testMember'){
+      await throttle('issueMember',5)
+      const ref=await issueMember(env,hash,password)
+      const user=(await get(accountKey(ref.uid))).data
+      check(user?.role==='member'&&user.status==='active','测试用户已变更，请在用户管理中核对',409)
+      const ticket=await get('qa61:delivery')
+      if(!ticket.data||ticket.data.expires<=now||user.epoch!==1)return json({name:ref.name})
+      const pass=await protect(env,ticket.data.secret,true)
+      const r=await run("DELETE FROM config WHERE id='qa61:delivery' AND rev=?",ticket.rev)
+      if(!r.meta.changes)return json({name:ref.name})
+      await track('管理 · 领取测试账号',ref.uid)
+      return json({name:ref.name,pass})
+    }
     if (action === 'settings') return settings(c, d)
     if (action === 'test') {
       check(c.primary, '请先保存发信配置')
@@ -864,6 +878,10 @@ export function accountService(x) {
           await env.MEDIA.delete([key,key+'-view'])
         }
         await run("DELETE FROM config WHERE id GLOB 'six:*' AND (id GLOB ? OR id GLOB ? OR id=? OR json_extract(data,'$.uid')=?)",'six:*:'+uid+':*','six:*:'+uid,'six:address:'+uid,uid)
+        // Remove member-owned 6.1 data and release the profile address on account deletion.
+        await run("DELETE FROM config WHERE id GLOB '61:*' AND (id GLOB ? OR id GLOB ? OR ((id GLOB '61:comment:*' OR id GLOB '61:slug:*') AND json_extract(data,'$.uid')=?))",'61:*:'+uid+':*','61:*:'+uid,uid)
+        if ((await get('qa61:member')).data?.uid===uid)
+          await run("DELETE FROM config WHERE id IN ('qa61:member','qa61:delivery')")
         const remove = [
           accountKey(uid),
           await username(u.name),

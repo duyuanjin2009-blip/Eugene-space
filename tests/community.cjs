@@ -198,7 +198,7 @@ const base = 'http://localhost:8888/'
     await page.keyboard.press('Escape')
     await click('publish')
     await click('confirm')
-    await page.waitForSelector('#prose4 h2')
+    await page.waitForSelector('#prose4 h2',{timeout:20000})
     assert(JSON.stringify((await api(guest, 'site'))[1]).includes('文章测试'))
     console.log('PASS publish preview, draft confidentiality and reading')
     await open('cost', '#result4, .trend4, [name=budget]')

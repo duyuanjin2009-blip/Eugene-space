@@ -1,8 +1,29 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v6.0.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v6.1.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v6.1.0_Beta_Ultra
+
+在[全站入口](https://duyuanjin2009.site/#atlas)按分类浏览，也能搜索「验证码」「串口」「压缩」等关键词。手机横屏时签名、时钟和链接会随可用高度调整。
+
+| 使用场景 | 入口和说明 |
+| --- | --- |
+| 登录和绑定 | [手机验证码](https://duyuanjin2009.site/#six/connect/sms) · [密码和邮箱](https://duyuanjin2009.site/#account) · [第三方登录](https://duyuanjin2009.site/#six/connect)。未启用时展示原因和返回入口 |
+| 个性主页 | [编辑主页](https://duyuanjin2009.site/#garden)可设签名、昵称颜色、头像框、背景、作品和可见范围。专属地址首次保存后固定。原账号隐私保护优先 |
+| 小狗与时光机 | [小狗之家](https://duyuanjin2009.site/#puppy)可喂食、洗澡、改名和换装。[网站时光机](https://duyuanjin2009.site/#years)可比较三种历史首页、查看历程和纪念日 |
+| 桌面 | [桌面](https://duyuanjin2009.site/#desk)控制中心可添加或移除应用、设置动效与音效。登录会员后按手机、电脑分别手动上传或下载布局。屏幕遮挡不会退出账号 |
+| 交流与挑战 | [社区广场](https://duyuanjin2009.site/#club)支持话题、关注、投稿版本、投票和引用回复。[游戏挑战](https://duyuanjin2009.site/#games61)包含每日推荐、成绩比较、分组和评分。新评论审核后公开。手柄、联机能力取决于具体游戏 |
+| 文件和硬件 | [智能管家](https://duyuanjin2009.site/#copilot)提供文档提取、语音、偏好和图片分析。发送前检查预览。图片需支持视觉的模型，双模型比较仅管理员可用。[工具工坊](https://duyuanjin2009.site/#plus)按类别提供本地工具。[创客中心](https://duyuanjin2009.site/#maker)提供设备档案、串口与 OTA 查询 |
+| 站务 | [功能管理](https://duyuanjin2009.site/#ops61)可配置范围、预览身份、处理举报和开启每日配置快照。[短信服务设置](https://duyuanjin2009.site/#six/panel/sms)直达服务商表单。[邮件渠道](https://duyuanjin2009.site/#mailadmin)与[提醒规则](https://duyuanjin2009.site/#pulse)分开管理 |
+| 访问测试 | 管理员在[用户管理](https://duyuanjin2009.site/#users)领取一个独立普通账号，使用另一个浏览器会话登录。初始密码只显示一次，未领取的密文有效期七天。账号本身需在测试完毕后由管理员停用 |
+
+宠物、装扮、收藏分组、关注、学习笔记、记忆和纪念日使用本地存储。开启隐私模式时不持久保存这些新增记录。邮件沿用收件人、事件开关和 IP 遮罩策略，按事件提供时间、请求结果、步骤、设备、变更项、批次和处理建议。每批最多列出最近 100 条，长内容截断。日报明细按每卷 40 条分页。
+
+串口和烧录需要支持 Web Serial 的浏览器。仅处理已核对摘要的单个 ESP32 应用镜像，烧录前还需确认目标芯片、应用分区、偏移和备份。不能用作全量刷机或刷写加密设备。视频转换输出无声 WebM，音频片段输出 WAV。自动配置快照不包含 R2 文件、账号、密钥或独立存储的正文，不能代替完整备份。
+
+复测使用 Node 22.13 以上版本。执行 `npm ci`、`npm run build`、`npm test`，另用 `npm run test:61` 检查本次新增接口和移动端流程。脚本 `scripts/puppy.py` 使用 Blender 4.3 离线渲染 WebP，日常构建无须安装 Blender。
 
 ### 搜索与收录
 

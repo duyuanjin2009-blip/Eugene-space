@@ -1,3 +1,5 @@
+import {features61,archive61} from './features61.js'
+import {memberTask} from './test-member.js'
 import {six} from './six.js'
 import {eventFields,mode as eventMode} from './public/event-fields.js'
 import {gameState} from './game-state.js'
@@ -574,6 +576,8 @@ async function route(req, env, ctx) {
   const gate=JSON.parse((await env.DB.prepare("SELECT data FROM config WHERE id='gate40'").first())?.data||'null')
   const closed=gate?.live&&(!gate.start||gate.start<=Date.now())&&(!gate.end||gate.end>Date.now())
   if(!closed&&!url.pathname.startsWith('/api/')){
+    if(/^\/u\/[a-z0-9_-]{3,32}\/?$/i.test(url.pathname))
+      return Response.redirect(url.origin+'/#u/'+url.pathname.split('/')[2].toLowerCase(),302)
     if(['/slick/','/slick','/orbit'].includes(url.pathname))return Response.redirect(url.origin+(url.pathname==='/orbit'?'/orbit.html':'/slick/index.html')+url.search,302)
     if(/^\/s\/[A-Za-z0-9_-]{2,64}$/.test(url.pathname))return Response.redirect(url.origin+'/#go40/'+url.pathname.slice(3),302)
     return discover(req,env,ctx)
@@ -691,6 +695,7 @@ async function route(req, env, ctx) {
     if(!['auth','login','next/googleStatus','next/googleStart','next/googleCallback'].includes(path))return json({error:'网站维护中'},503)
   }
   if(!url.pathname.startsWith('/api/'))return discover(req,env,ctx)
+  if(path==='space61')return features61({get,one,run,all,parse,post,accounts,env,req,json,check,now,q,isAdmin,clean,throttle,uuid,ctx})
   if(path==='game-state')return gameState({accounts,isAdmin,get,req,q,post,run,all,throttle,parse,check,json,visible,now})
   if(path==='pulse')return pulse({env,req,post,parse,check,json,isAdmin,hash,ctx})
   if(path!=='login'&&path!=='auth'&&!path.startsWith('admin/')&&await denied(env,req,ctx)&&!await isAdmin())return json({error:'访问受限'},403)
@@ -2486,6 +2491,8 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    if(event.cron==='*/5 * * * *')ctx.waitUntil(memberTask(env,hash,password))
+    if(event.cron==='17 * * * *'&&new Date(event.scheduledTime).getUTCHours()===16)ctx.waitUntil(archive61(env))
     ctx.waitUntil(pump40(env))
     ctx.waitUntil(tick(env,event.cron.startsWith('17'),ask))
     if(event.cron==="*/5 * * * *") {ctx.waitUntil(drainSearch(env,protect)); return pump(env,protect)}

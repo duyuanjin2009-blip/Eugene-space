@@ -23,7 +23,7 @@ export const groups = {
     remove: '删除评论',
     like: '评论点赞',
     feedback: '访客反馈',
-    report: '聊天室举报',
+    report: '聊天与评论举报',
     chat: '聊天室发言',
     roomAdmin: '聊天室管理',
     contribute: '新投稿',

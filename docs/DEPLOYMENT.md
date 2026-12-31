@@ -31,7 +31,7 @@ npm run build
 
 创建 R2 桶并保持私有访问。HTML 游戏内容通过 Worker 权限路由返回。D1 的文件索引和 R2 对象要一起备份迁移。
 
-在 Workers 创建 `eugene-space` 模块 Worker，将 `worker.js` 设为入口并部署 `public/` 静态资源。配置 Assets 的 worker-first 路由 `/api/*`、`/admin`、`/admin/`。其余静态资源交给 Assets。不要通过 Pages 项目上传目录来代替本项目的 Worker。
+在 Workers 创建 `eugene-space` 模块 Worker，将 `worker.js` 设为入口并部署 `public/` 静态资源。配置 Assets 的 worker-first 路由 `/api/*`、`/admin`、`/admin/`、`/u/*`。其余静态资源交给 Assets。不要通过 Pages 项目上传目录来代替本项目的 Worker。
 
 | Binding | 类型 | 用途 |
 |---|---|---|

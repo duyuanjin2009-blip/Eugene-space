@@ -465,7 +465,7 @@ export async function manage(root, page, id) {
         row(
           field('搜索用户名、昵称、邮箱或 UID', 'query', '', 'search') +
             select('状态', 'status', '', { '': '全部', ...states }) +
-            b('export', '导出筛选结果'),
+            b('export', '导出筛选结果') + b('testMember', '领取普通测试账号'),
         ) +
         '<div id="users33"></div>',
     )
@@ -528,6 +528,13 @@ export async function manage(root, page, id) {
     bind(main, async (a, i) => {
       if (a === 'export')
         return saveFile(JSON.stringify(visible, null, 2), 'Eugene-members.json')
+      if(a==='testMember'){
+        if(!confirm('领取独立普通用户的登录资料？初始密码只显示一次，请在私密环境查看。'))return
+        const x=await call('manage',{op:'testMember'})
+        modal('访问测试 · 普通会员','<div class="stack"><p>请用独立无痕窗口访问账号登录页，避免沿用本站管理员会话。</p><b>用户名 '+esc(x.name)+'</b>'+(x.pass?'<p>初始密码仅本次可见</p><code style="overflow-wrap:anywhere">'+esc(x.pass)+'</code>':'<p>密码已领取或已过期。如有需要，请在用户管理中重设密码。</p>')+'</div>')
+        sheet.addEventListener('close',()=>{sheet.replaceChildren();refresh()},{once:true})
+        return
+      }
       const u = visible[i]
       const act = async (d) => {
         await call('manage', { ...d, uid: u.uid, op: a })

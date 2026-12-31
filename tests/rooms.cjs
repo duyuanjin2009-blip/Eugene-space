@@ -5,11 +5,11 @@ const mf = new Miniflare({
     {
       name: 'demo',
       modules: true,
-      script:
+      script: require('esbuild').buildSync({bundle:true,format:'esm',external:['cloudflare:sockets'],write:false,stdin:{resolveDir:process.cwd(),contents:
         require('fs')
           .readFileSync('rooms.js', 'utf8')
           .split('export default')[0] +
-        "export default {fetch(r,e){return e.ROOMS.get(e.ROOMS.idFromName('demo')).fetch(r)}}",
+        "export default {fetch(r,e){return e.ROOMS.get(e.ROOMS.idFromName('demo')).fetch(r)}}"}}).outputFiles[0].text,
       durableObjects: { ROOMS: { className: 'OrbitRoom', useSQLite: true } },
       r2Buckets: ['MEDIA'],
       compatibilityDate: '2026-04-01',

@@ -160,9 +160,22 @@ export async function launchGame(frame,item,src,trial=false){
   if(!persist())return say('本机存储空间不足')
   status();schedule()
  }
- const flush=()=>{if(document.hidden)sync()}
+ let activeAt=document.hidden?0:Date.now()
+ const countTime=()=>{
+  if(activeAt&&started&&localStorage.esPrivate!=='1'&&read(key).channel===channel){
+   const y=new Date(activeAt+28800000).getUTCFullYear()
+   state.durations||={}
+   state.durations[y]=(state.durations[y]||0)+Math.max(0,Date.now()-activeAt)
+   persist()
+  }
+  activeAt=document.hidden?0:Date.now()
+ }
+ const flush=()=>{countTime();if(document.hidden)sync()}
+ window.addEventListener('pagehide',countTime)
  const watch=new MutationObserver(()=>{
   if(frame.isConnected)return
+  countTime()
+  window.removeEventListener('pagehide',countTime)
   dead=true;watch.disconnect();clearTimeout(timer);sync()
   window.removeEventListener('message',receive)
   document.removeEventListener('visibilitychange',flush)

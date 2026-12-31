@@ -237,7 +237,10 @@ function check(ok, label) {
     await p.goto(base + '/#play/slick')
     await p.waitForSelector('iframe.gameframe')
     check(
-      (await p.locator('.gameframe').getAttribute('src')) === '/slick/',
+      await p.locator('.gameframe').evaluate(frame=>{
+        const url = new URL(frame.src)
+        return url.origin===location.origin && url.pathname==='/slick/' && !url.search && url.hash.startsWith('#esSave5=')
+      }),
       'legacy play route',
     )
     const { gameDocument } = await import('../public/package-rules.js')

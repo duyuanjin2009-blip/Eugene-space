@@ -46,7 +46,7 @@ const authTitle = {
   login: '密码登录',
   register: '用户名注册',
   signup: '邮箱注册',
-  signin: '验证码登录',
+  signin: '邮箱验证码登录',
   reset: '找回密码',
   recovery: '恢复码找回',
   bind: '绑定或更换邮箱',
@@ -156,11 +156,12 @@ function auth(root, o, mode = 'login', sent = '', returnRoom = false, flow='') {
     (mode === 'bind'
       ? b('back', '返回账号')
       : row(
+          '<a class="soft sms61" href="#six/connect/sms">手机验证码登录</a>' +
           choices
             .map((k) =>
               b('tab:' + k, authTitle[k], k === mode ? 'primary' : 'soft'),
             )
-            .join('') + '<a href="#admin" class="soft adminAccess">管理员登录</a>',
+            .join('') + '<a class="soft" href="#six/connect">微信、QQ 与 GitHub</a><a href="#admin" class="soft adminAccess">管理员登录</a>',
         )) +
     (sent
       ? '<small>邮件服务已受理验证码。请检查收件箱与垃圾邮件。</small>'
@@ -345,7 +346,7 @@ export async function accountPage(root, k, id) {
     ) +
     card(
       '账号与安全',
-      '<p>' +
+      row('<a class="soft sms61" href="#six/connect/sms">绑定手机 · 短信验证码</a><a class="soft" href="#six/connect">第三方账号</a><a class="soft" href="#garden">个性主页</a>')+'<p>' +
         esc(u.email || '暂未绑定邮箱') +
         '</p>' +
         row(

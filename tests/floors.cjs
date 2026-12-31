@@ -87,6 +87,7 @@ const assert = require('node:assert/strict')
         await jump.tap()
       } else await jump.click()
       await p.waitForTimeout(890)
+      await p.waitForFunction(() => Math.abs(document.querySelector('.floor37').getBoundingClientRect().y - 18) < 5, null, {timeout: 5000})
       assert.ok(
         Math.abs((await p.locator('.floor37').first().boundingBox()).y - 18) <
           5,

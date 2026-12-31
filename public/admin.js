@@ -192,6 +192,7 @@ function overview() {
       )
       .join('') || empty('暂无访问记录')
   return rows(
+    '<section class="box stack"><h2>账号与验证</h2><div class="flow">'+link('six/panel/sms','短信服务设置','primary')+link('users','用户与测试账号','soft')+link('users/guard','人机验证','soft')+link('mailadmin','邮件服务','soft')+link('six/panel','第三方登录','soft')+link('ops61','运营与功能管理','soft')+'</div></section>'+
     '<div class="flow">'+['cost','backup','posts','journal','rooms','clone'].map(k=>link(k,names[k],'soft')).join('')+'</div>'+
     `<div class="grid">${
       count(

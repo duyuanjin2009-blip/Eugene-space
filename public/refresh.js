@@ -4,6 +4,10 @@ import {S,esc,api,modal,sheet,list,link,toast,safe,blobDownload} from './ui.js'
 import {go,staff,menuName,hints40,cfg} from './edition.js'
 const $=(q,r=document)=>r.querySelector(q)
 const fields=[
+ ['six/panel/sms','gateway','账号与验证 · 手机验证码 / 短信服务商 / SMS'],
+ ['six/panel','social','账号与验证 · 开放快捷登录'],
+ ['users','query','用户与权限 · 普通测试账号'],
+ ['pulse','to','邮件提醒 · 收件人、事件和频率'],
  ['lab40','clock','时钟 · 显示方式 / clock / sz / shizhong'],
  ['lab40','clockPlace','时钟 · 显示位置'],['lab40','dialStyle','时钟 · 表盘样式'],
  ['lab40','serverZone','时钟 · 服务器时间'],['lab40','zoneCustom','时钟 · 自定义时区'],
@@ -165,8 +169,8 @@ async function poster(x){
 function pet(){
  const el=document.createElement('button'),img=new Image()
  el.type='button';el.className='pet5'
- el.setAttribute('aria-label','小河马，轻触互动，双击收起，拖动换边')
- const path='/pet/'+({winter:'winter',christmas:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
+ el.setAttribute('aria-label','小狗，轻触互动，长按进入小狗之家，双击收起，拖动换边')
+ const path='/pet/puppy/'+({winter:'winter',christmas:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
  img.alt='';img.src=path+'0.webp';img.draggable=false
  el.append(img);document.body.append(el)
  const dock=(left,y)=>{
@@ -176,15 +180,17 @@ function pet(){
  }
  const pos=local('hippoDock5',{})
  dock(pos.left,pos.y)
- let timer,drag,moved,reset
+ let timer,drag,moved,reset,hold
  const wake=()=>{
-   clearTimeout(timer);el.classList.remove('sleep5')
-   timer=setTimeout(()=>{if(!drag&&!el.matches(':focus-visible'))el.classList.add('sleep5')},5200)
+   clearTimeout(timer);if(el.classList.contains('sleep5'))img.src=path+'0.webp';el.classList.remove('sleep5')
+   timer=setTimeout(()=>{if(el.isConnected&&!drag&&!el.matches(':focus-visible')){el.classList.add('sleep5');img.src=path+'2.webp'}},5200)
  }
  wake();el.onpointerenter=el.onfocus=el.onblur=wake
  el.onpointerdown=e=>{
    if(!e.isPrimary)return
    wake();el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];moved=false
+   clearTimeout(hold)
+   hold=setTimeout(()=>{if(drag&&!moved&&el.isConnected){drag=null;location.hash='puppy'}},680)
  }
  el.onpointermove=e=>{
    if(!drag||!e.isPrimary)return
@@ -192,6 +198,7 @@ function pet(){
    if(moved)dock(e.clientX<innerWidth/2,e.clientY-el.offsetHeight/2)
  }
  el.onpointerup=e=>{
+   clearTimeout(hold)
    if(moved&&drag)save('hippoDock5',{left:e.clientX<innerWidth/2,y:e.clientY-el.offsetHeight/2})
    drag=null;wake()
  }
@@ -227,6 +234,8 @@ export function refresh(k,id){
    }
  }
  if(S.focus5&&S.focus5[0].split('/')[0]===k){focusField(S.focus5[1]);S.focus5=null}
+ const entry={games:'games61',firmware:'maker',hardware:'maker',tools:'plus',kits:'plus',account:'garden',assistant:'copilot',updates:'years',six:id==='community'?'club':id==='me'?'garden':''}[k]
+ if(entry&&$('#app .section-title'))$('#app .section-title').insertAdjacentHTML('afterend','<div class="flow">'+go(entry)+'</div>')
  if(k==='games')leaderboard(bar||$('#app main')?.firstElementChild||$('#app'))
  if(k==='item'){
    const x=S.c.items.find(v=>v.id===id)
@@ -239,8 +248,8 @@ export function refresh(k,id){
  if(!['desk','play','messages','rooms','admin','account','publish','studio','assistant'].includes(k)){
    const footer=document.createElement('footer')
    footer.className='release5'
-   footer.innerHTML=go('journal5','更新记录')+go('videos')+go('cabinet5')
+   footer.innerHTML=go('atlas','全部功能')+go('six/connect/sms',S.member?'绑定手机':'手机验证码登录')+go('puppy')+go('garden')+go('journal5','更新记录')+go('videos')+go('cabinet5')
    ;($('#app main')||$('#app')).append(footer)
-   if(cfg().hippo5!==false&&!sessionStorage.hidePet5)pet()
+   if(!['puppy','account','atlas','six','ops61','users','garden','plus','maker','copilot'].includes(k)&&cfg().hippo5!==false&&!sessionStorage.hidePet5&&localStorage.dogHide61!=='yes')pet()
  }
 }

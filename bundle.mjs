@@ -6,6 +6,8 @@ const outdir='public/vendor'
 rmSync(outdir,{recursive:true,force:true})
 mkdirSync('tmp/entries',{recursive:true})
 const extras={
+ media61:"export {GIFEncoder,quantize,applyPalette} from 'gifenc';export {default as exifr} from 'exifr'",
+ flash61:"export {ESPLoader, Transport} from 'esptool-js'",
  handtype:"export {Font,Glyph,Path} from 'opentype.js'",
  convertmd:"export {default as Turndown} from 'turndown';export {gfm} from 'turndown-plugin-gfm'",
  pinyin:"export {pinyin} from 'pinyin-pro'",

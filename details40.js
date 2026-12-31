@@ -143,8 +143,11 @@ export function detail(req, r, key) {
           : /Linux/.test(agent)
             ? 'Linux'
             : '其他设备'
+  const browser = /MicroMessenger/i.test(agent)?'微信':/Edg/i.test(agent)?'Edge':/Firefox|FxiOS/i.test(agent)?'Firefox':/Chrome|CriOS/i.test(agent)?'Chrome':/Safari/i.test(agent)?'Safari':'未知浏览器'
+  const ray = req.headers.get('cf-ray')
+  const country=req.cf?.country
   return [
-    notes.get(req) ||
+    key.startsWith('v6/') ? '' : notes.get(req) ||
       (n
         ? fileInfo({
             name: n,
@@ -165,6 +168,9 @@ export function detail(req, r, key) {
       dev +
       ' · ' +
       (actions[key.split('/')[1]] || key),
+    '请求　'+req.method+' · '+cleanLabel(key)+' · '+browser,
+    country && '地区　'+cleanLabel(country),
+    ray && /^[a-f0-9]{10,32}-[A-Z]{3}$/i.test(ray) && '追踪编号　'+ray,
     '结果　' + (r.ok ? '成功' : '未完成') + ' · HTTP ' + r.status,
   ]
     .filter(Boolean)

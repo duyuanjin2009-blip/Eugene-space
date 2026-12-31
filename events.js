@@ -71,6 +71,11 @@ export const fire = (ctx, e, ...args) =>
     signal(e, ...args).catch(() => console.error('event queue', args[0])),
   )
 export function format(c, k, text, at) {
+  const action = ['login','signin','denied','security','brute','device','reset','challenge','bind'].includes(k)?'核对时间与设备。若非本人操作，请在安全中心撤销会话并检查登录方式。':
+    ['failure','api','db','outage','slow','rate','limit','timeout'].includes(k)?'在服务监控中核对故障时间和状态码，关联同一时段的用量、错误及部署。':
+    ['review','contribute','comment','report','guest'].includes(k)?'登录审核中心查看原始记录与处理进度。':
+    ['create','edit','publish','hide','deleteItem'].includes(k)?'在内容管理核对可见范围、发布计划和版本，必要时查看历史快照。':
+    '进入事件记录，按事件类型与北京时间筛选，核对关联操作。'
   const template=c.templates[k] || c.template || settings.template
   const desc=[template,!template.includes('{{时间}}')?'{{时间}}':'',!template.includes('{{详情}}')?'{{详情}}':''].filter(Boolean).join('\n')
   return {
@@ -82,7 +87,7 @@ export function format(c, k, text, at) {
           (_, v) =>
             ({ 事件: labels[k], 时间: fmt(at) + ' 北京时间', 详情: text })[v],
         ),
-      ) + '\n<a href="https://duyuanjin2009.site/#events40">查看事件详情 →</a>',
+      ) + '\n\n处理建议　'+action+'\n事件分类　'+safe(labels[k]||k)+' · '+safe(alertLevel(k))+'\n<a href="https://duyuanjin2009.site/#events40">查看事件详情 →</a>',
   }
 }
 export async function deliver(e, mail, to, msg, secret = protect) {
@@ -154,7 +159,7 @@ export async function drain(e, job = '') {
       const v = (
         await q(
           e,
-          'SELECT a.at,a.body,v.ip,v.masked,count(*) OVER() n,min(a.at) OVER() first FROM events354 a LEFT JOIN visits354 v ON v.id=a.visit WHERE a.job=? ORDER BY a.at DESC LIMIT 20',
+          'SELECT a.id,a.at,a.body,v.ip,v.masked,v.seconds,v.closed,v.kind,count(*) OVER() n,min(a.at) OVER() first FROM events354 a LEFT JOIN visits354 v ON v.id=a.visit WHERE a.job=? ORDER BY a.at DESC,a.id DESC LIMIT 100',
           r.job,
         ).all()
       ).results
@@ -168,7 +173,9 @@ export async function drain(e, job = '') {
           c.raw && c.fullMail && t.ip
             ? await protect(e, JSON.parse(t.ip), true)
             : t.masked
-        detail.push(fmt(t.at) + '　' + t.body + (ip ? ' · IP ' + ip : ''))
+        detail.push(['事件 #'+t.id+' · '+fmt(t.at)+' 北京时间',t.body,
+          t.kind&&'会话　'+cleanLabel(t.kind)+' · '+(t.closed?'已结束':'记录中')+' · 已停留 '+Number(t.seconds||0)+' 秒',
+          ip&&'网络　'+ip].filter(Boolean).join('\n'))
       }
       const text =
         (v[0].n > 1
@@ -182,7 +189,12 @@ export async function drain(e, job = '') {
             v.length +
             ' 条\n'
           : '') + detail.join('\n')
-      await deliver(e, cfg, r.recipient, format(c, r.kind, text, v[0].at))
+      const body='投递批次 #'+r.id+' · 第 '+(r.tries+1)+' 次尝试 · 排队 '+Math.max(0,Math.round((now-v[0].at)/1000))+' 秒\n'+
+        '批次开始 '+fmt(v[0].first)+' · 最近事件 '+fmt(v[0].at)+' · 北京时间\n'+
+        (text.length>28000?text.slice(0,28000)+'…\n邮件过长，完整记录可从后台查看。':text)
+      const message=format(c,r.kind,body,v[0].at)
+      message.title+=' · '+v[0].n+' 条 · #'+r.id
+      await deliver(e,cfg,r.recipient,message)
       await set('accepted', '服务商已受理')
     } catch (err) {
       await set(
@@ -206,7 +218,10 @@ export function changes(ctx, e, old, next) {
       a.publishAt&&'发布 '+describeTime(a.publishAt),a.endAt&&'下架 '+describeTime(a.endAt),
       a.attachments?.length&&'附件 '+a.attachments.map(x=>cleanLabel(x?.name)).join('、'),
       diff.length&&'修改 '+diff.map(k=>fields[k]).join('、'),diff.includes('version')&&'原版本 '+cleanLabel(b.version),
-      '编号 '+cleanLabel(a.id)].filter(Boolean).join(' · ')
+      '编号 '+cleanLabel(a.id),b&&diff.length&&'\n'+diff.map(k=>{
+        const show=value=>k==='body'||k==='subtitle'?(value||'').length+' 字':k==='attachments'?(value||[]).length+' 个':k==='cover'||k==='url'||k==='download'?value?'已设置':'未设置':k==='publishAt'||k==='endAt'?describeTime(value)||'未设置':typeof value==='boolean'?value?'是':'否':cleanLabel(value)||'空'
+        return fields[k]+'　'+show(b[k])+' → '+show(a[k])
+      }).join('\n')].filter(Boolean).join(' · ')
     if(!b)batch.push(['create',txt])
     else if(diff.length||b.updated!==a.updated)batch.push(['edit',(b.title!==a.title?cleanLabel(b.title)+' → ':'')+txt])
     if ((!b && !a.draft) || (b && !!a.draft !== !!b.draft)) {
@@ -247,18 +262,25 @@ export function outcome(ctx, e, req, r) {
     post = req.method === 'POST'
   if (!r || !new URL(req.url).pathname.startsWith('/api/')) return
   if (r.status >= 500)
-    fire(ctx, e, 'api', 'HTTP ' + r.status + ' · ' + path.split('/')[0])
+    fire(ctx, e, 'api', noticeDetail(req,r,path.split('/')[0]))
   if (!r.ok) {
     if(post&&['admin/upload','account/upload','gallery/upload','admin/multipart'].includes(path))fire(ctx,e,'upload',noticeDetail(req,r,path))
+    if(post&&['v6/auth/send','v6/auth/verify','v6/auth/start','v6/auth/join'].includes(path))fire(ctx,e,'denied','快捷验证未完成\n'+noticeDetail(req,r,path))
     if (path === 'assist' && r.status === 429)
       fire(ctx, e, 'limit', '请求限额或频率限制')
     if (['account/login', 'account/signin', 'login'].includes(path) && post) {
-      fire(ctx, e, 'denied', '登录未通过 · HTTP ' + r.status)
+      fire(ctx, e, 'denied', '登录未通过\n'+noticeDetail(req,r,path))
       if (r.status === 429) fire(ctx, e, 'brute', '登录频率达到限制')
     }
     return
   }
   const routes = {
+    'v6/settings':'settings',
+    'v6/auth':'security',
+    'v6/address':'profile',
+    'v6/buy':'event',
+    'v6/spin':'draw',
+    'v6/friends':'profile',
     'account/contribute': 'contribute',
     'account/moderate': 'review',
     'account/upload': 'upload',
@@ -296,6 +318,11 @@ export function outcome(ctx, e, req, r) {
     fire(ctx, e, 'login', '管理员会话已建立\n'+noticeDetail(req,r,key))
   else if (key==='admin/multipart')return
   else if(key==='admin/part'&&new URL(req.url).searchParams.has('finish'))fire(ctx,e,'upload',noticeDetail(req,r,key))
+  else if (post && key==='v6/auth') {
+    const stage=path.split('/')[2]
+    const steps={send:'短信验证码发送流程',verify:'短信验证',start:'开始第三方授权',unlink:'解除绑定',finish:'完成授权',join:'注册或绑定'}
+    if(['send','verify','start','unlink','finish','join'].includes(stage))fire(ctx,e,'security','快捷登录 · '+steps[stage]+'\n'+noticeDetail(req,r,'v6/auth/'+stage))
+  }
   else if (post && routes[key]) fire(ctx, e, routes[key], noticeDetail(req,r,key))
   else if (post && key === 'v3/open')
     fire(ctx, e, 'event', noticeDetail(req,r,key))
