@@ -182,7 +182,7 @@ export const manifest={
   "review5.js": "95e67bf9edb6e970a8ef7f508066522a4ee9e261",
   "rooms.js": "50ad74857d27d12aeba3fd7441df6f578efba537",
   "seal.js": "4eb50f337bdb9ee80e6e61584bfd8f05f101ef38",
-  "search-admin.js": "d37ae854f90560fe48d88897ef5382eaa0d3067c",
+  "search-admin.js": "58b642eeb1759aa7b3f95379d39247dae3333a23",
   "security.js": "5085b64ffe157c2f0209b3cd9e24d2a74bf0fd02",
   "shell35.js": "035b47ad0f260903aaef2bb6e10aae5488c41697",
   "showcase.js": "19e8aae271fbae7af919992d4f6d488736d59f00",

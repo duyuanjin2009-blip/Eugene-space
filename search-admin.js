@@ -194,7 +194,8 @@ async function processSearch(env, protect, force = false, only = '', channel = '
   }
   const changed=[...new Set(Object.values(delta).flat())]
   if(!changed.length){
-    if(!channel&&!only)await put(env,'seo35:next',{at:at+hour})
+    const future=providers.filter(k=>enabled[k]&&retryAt[k]>at).map(k=>retryAt[k])
+    if(!channel&&!only)await put(env,'seo35:next',{at:Math.min(at+hour,...future)})
     return {...old,n:0,skipped,attempted:[]}
   }
   const report={at,n:changed.length,accepted,log:old.log||[],retryAt,failures,pending,quota:old.quota}
@@ -273,6 +274,7 @@ async function processSearch(env, protect, force = false, only = '', channel = '
       failures[k]=(failures[k]??(old.receipts?.[k]?.result?.includes('429')?1:0))+1
       const delay=backoff(report[k],failures[k])
       if(delay)retryAt[k]=at+delay
+      else if(k!=='baidu')retryAt[k]=at+Math.min(hour,15*60000*failures[k])
     }
     pending[k]=countPending(k)
     if(pending[k]&&!report[k].error&&!only&&!feed)retryAt[k]=at+15*60000

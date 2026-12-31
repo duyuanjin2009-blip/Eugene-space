@@ -78,4 +78,3 @@ await assert.rejects(query({op:'bingProbe',path:'/games/draft'}))
 await put(env,'u33:u',{status:'disabled'})
 assert.equal((await get('/community/published')).status,404)
 console.log('PASS Bing quota, receipt, lock, no repeats, 429, single URL, public visibility, community, structured data')
-
