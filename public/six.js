@@ -1,5 +1,7 @@
 import { S, api, esc as e, toast, list, blobDownload } from './ui.js'
+import {palette,expressed} from './emotes61.js'
 import { face } from './avatar6.js'
+import {avatarPresets,isAvatarImage} from './avatar-data.js'
 import { markdown } from './rich.js'
 import { challenges } from './pages.js'
 import { lang, localize, en } from './languages.js?v=517'
@@ -12,7 +14,7 @@ export const titles = {
   address: '收件地址',
   friends: '好友中心',
   photos: '私人图库',
-  profile: '编辑主页',
+  profile: '头像与隐私',
   notices: '通知与申诉',
   connect: '快捷登录',
   finish: '授权确认',
@@ -725,13 +727,15 @@ export async function show(k = 'me') {
             'profile',
             '<div class="face6">' +
               face(p) +
-              '</div><div class="presets6">' +
+              '</div>' +
+              row(btn('initial','使用昵称首字') + via(['account','选择图案头像'])) +
+              '<div class="presets6">' +
               Array.from(
-                { length: 8 },
+                { length: avatarPresets.length },
                 (_, i) =>
                   '<button type="button" data-six="preset:' +
                   i +
-                  '" aria-label="头像 ' +
+                  '" aria-label="小狗头像 ' +
                   (i + 1) +
                   '">' +
                   face({ picture: 'preset' + i }) +
@@ -763,47 +767,88 @@ export async function show(k = 'me') {
         canvas = $('canvas', r),
         display = $('.face6', r),
         sliders = $('.sliders6', r)
-      let picture = p.picture,
-        google = !!p.photo
-      const set = (v, g) => {
-        picture = v
-        google = g
-        display.innerHTML = face({ picture: v, photo: g ? p.google : '' })
+      let picture = p.picture || '', avatar = p.avatar || '', google = !!p.useGoogle
+      let pending = false, selection = 0, image
+      const mark = () => {
+        for(const b of r.querySelectorAll('.presets6 button')){
+          b.setAttribute('aria-pressed',String(picture === 'preset'+b.dataset.six.split(':')[1]))
+        }
+      }
+      const resetCrop = () => {
+        image?.close()
+        image = null
+        sliders.oninput = null
         canvas.hidden = sliders.hidden = true
         display.hidden = false
+        pending = false
+        f.elements.photo.value = ''
+        $('output', f).textContent = ''
       }
+      const set = (v, g) => {
+        selection++
+        resetCrop()
+        picture = v
+        google = g
+        avatar = ''
+        display.innerHTML = face({nick:p.nick, picture, photo:p.google, useGoogle:google})
+        mark()
+      }
+      mark()
+      act.initial = () => set('',false)
       act.preset = (i) => set('preset' + i, false)
       act.google = () => set('', true)
       f.elements.photo.onchange = async () => {
-        const img = await createImageBitmap(f.elements.photo.files[0])
-        display.hidden = true
-        canvas.hidden = sliders.hidden = false
-        const draw = () => {
-          const v = f.elements,
-            size = (Math.min(img.width, img.height) * 100) / v.r0.value
-          canvas
-            .getContext('2d')
-            .drawImage(
-              img,
-              ((img.width - size) * v.r1.value) / 100,
-              ((img.height - size) * v.r2.value) / 100,
-              size,
-              size,
-              0,
-              0,
-              192,
-              192,
-            )
-          picture = canvas.toDataURL('image/webp', 0.8)
+        const file = f.elements.photo.files[0]
+        if(!file)return
+        const current = ++selection
+        pending = true
+        $('output', f).textContent = '正在读取头像…'
+        try{
+          if(file.size>15*1024*1024)throw Error('请选择 15 MB 以内的图片')
+          const bitmap = await createImageBitmap(file)
+          if(current!==selection||!f.isConnected){bitmap.close();return}
+          image?.close()
+          image=bitmap
+          display.hidden = true
+          canvas.hidden = sliders.hidden = false
+          const v=f.elements
+          v.r0.value=100;v.r1.value=v.r2.value=50
+          const draw = () => {
+            const size = Math.min(image.width, image.height) * 100 / v.r0.value
+            const ctx=canvas.getContext('2d')
+            ctx.fillStyle='#fff'
+            ctx.fillRect(0,0,192,192)
+            ctx.drawImage(image, (image.width-size)*v.r1.value/100, (image.height-size)*v.r2.value/100, size,size,0,0,192,192)
+          }
+          sliders.oninput=draw
+          draw()
+          picture = avatar = ''
           google = false
+          mark()
+          $('output',f).textContent = '调整裁剪后，请点击保存。'
+        }catch(err){
+          if(current===selection)$('output',f).textContent = err.message || '无法读取图片，请换一张'
+        }finally{
+          if(current===selection){pending=false;f.elements.photo.value=''}
         }
-        sliders.oninput = draw
-        draw()
       }
       forms.profile = async (d) => {
-        await request('profile', { ...d, photo: undefined, picture, google })
-        localStorage.esMemberChanged = Date.now()
-        location.replace('#six/me')
+        if(pending)throw Error('请等图片读取完成后再保存')
+        if(image){
+          // Safari may return PNG when asked for WebP. Try JPEG as a fallback.
+          for(const type of ['image/webp','image/jpeg']){
+            for(const quality of [.85,.72,.55,.38]){
+              picture=canvas.toDataURL(type,quality)
+              if(isAvatarImage(picture))break
+            }
+            if(isAvatarImage(picture))break
+          }
+          if(!isAvatarImage(picture))throw Error('头像编码失败，请更换图片后重试')
+        }
+        await request('profile', { ...d, photo: undefined, picture, google, avatar })
+        image?.close()
+        try{localStorage.esMemberChanged = Date.now()}catch{}
+        history.replaceState(null,'','#six/me')
         location.reload()
       }
       return
@@ -1777,7 +1822,7 @@ async function friends({ k, id, a, r, act, forms, refresh }) {
     form(
       'send',
       '<div id="quote6"></div><textarea rows="2" placeholder="输入消息" name="text" maxlength="2000" aria-label="消息"></textarea>' +
-        row(btn('emoji', '☺') + file('image', '图片')),
+        row(btn('emoji', '表情') + file('image', '图片'))+'<div class="faces61" hidden>'+palette('data-six="symbol"')+'</div>',
       '发送',
     ) +
     '</section>'
@@ -1805,11 +1850,11 @@ async function friends({ k, id, a, r, act, forms, refresh }) {
           '">' +
           small(date(v.at)) +
           '<div>' +
-          (v.quote ? '<blockquote>' + e(v.quote) + '</blockquote>' : '') +
+          (v.quote ? '<blockquote>' + expressed(v.quote) + '</blockquote>' : '') +
           (v.image
             ? '<img alt="图片" loading="lazy" src="' + e(v.image) + '">'
             : '') +
-          e(v.text) +
+          expressed(v.text) +
           '</div>' +
           (v.recalled
             ? ''
@@ -1829,9 +1874,15 @@ async function friends({ k, id, a, r, act, forms, refresh }) {
     $('#quote6').textContent = quote
     f.elements.text.focus()
   }
-  act.emoji = () => {
-    f.elements.text.value += '😊'
-    f.elements.text.focus()
+  const tray=$('.faces61',f)
+  act.emoji=()=>{tray.hidden=!tray.hidden}
+  tray.onclick=ev=>{
+    const symbol=ev.target.closest('[data-symbol]')?.dataset.symbol
+    if(!symbol)return
+    const input=f.elements.text
+    input.setRangeText(symbol,input.selectionStart,input.selectionEnd,'end')
+    tray.hidden=true
+    input.focus()
   }
   act.recall = (recall) => load({ recall })
   forms.send = async (d) => {

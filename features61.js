@@ -1,3 +1,4 @@
+import { avatarFields } from './public/avatar-data.js'
 import { fire } from './events.js'
 import { detail } from './details40.js'
 import { protect } from './seal.js'
@@ -336,7 +337,7 @@ export async function features61(x) {
       rev: record.rev,
       private: !!u.private6,
       nick: u.nick,
-      picture: u.picture,
+      ...avatarFields(u),
       stats,
       articles,
       friends,

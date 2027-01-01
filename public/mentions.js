@@ -1,3 +1,5 @@
+import {expressed,badge} from './emotes61.js'
+import {initial} from './avatar-data.js'
 import { esc } from './ui.js'
 
 export function mentionText(m, me) {
@@ -7,7 +9,7 @@ export function mentionText(m, me) {
     const end = at + nick.length + 1
     if (at < start || m.text.slice(at, end) !== '@' + nick) continue
     html +=
-      esc(m.text.slice(start, at)) +
+      expressed(m.text.slice(start, at)) +
       '<mark class="at4 ' +
       (me === uid ? 'mine4' : '') +
       '">' +
@@ -15,7 +17,7 @@ export function mentionText(m, me) {
       '</mark>'
     start = end
   }
-  return html + esc((m.text || '').slice(start))
+  return html + expressed((m.text || '').slice(start))
 }
 export function picker(input, source) {
   const panel = document.createElement('div')
@@ -115,7 +117,7 @@ export function picker(input, source) {
             '" data-i="' +
             i +
             '"><span>' +
-            esc(m.avatar || [...m.nick][0]) +
+            (badge(m.avatar) || esc(initial(m.nick))) +
             '</span><b>' +
             esc(m.nick) +
             '</b><small>' +

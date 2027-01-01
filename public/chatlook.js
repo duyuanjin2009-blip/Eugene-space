@@ -1,4 +1,5 @@
 import { S, esc, toast, copy, modal, sheet } from './ui.js'
+import {palette} from './emotes61.js'
 import { glyph } from './symbols40.js'
 const icons = {
   face: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 9v1m8-1v1m-8 4q4 6 8 0',
@@ -91,11 +92,7 @@ export function dress(main, human) {
   )
   const faces = $('.imFaces'),
     bar = $('.imTools')
-  faces.innerHTML =
-    '😀 😂 🥹 🤣 😊 🥳 🥰 😘 🤔 😎 🫡 😭 🥲 🙃 😅 🤩 🤗 🫠 😴 😮 😇 😏 🤝 🙏 👍 👌 👏 💪 🤞 🫶 ❤️ 💔 🌹 🎉 🎂 ☕ 🍉 🍀 🎁 💡 🚀 🐱 🌙 ⭐'
-      .split(' ')
-      .map((x) => '<button type="button" data-im="emoji">' + x + '</button>')
-      .join('')
+  faces.innerHTML = palette('data-im="emoji"')
   const grip = document.createElement('button')
   grip.className = 'imGrip'
   grip.type = 'button'
@@ -257,7 +254,7 @@ export function dress(main, human) {
         '_blank',
         'noopener,popup,width=1080,height=780',
       )
-    if (a === 'emoji') return insert(b.textContent)
+    if (a === 'emoji') return insert(b.dataset.symbol)
     if (a === 'smile') {
       plus.hidden = true
       faces.hidden = !faces.hidden

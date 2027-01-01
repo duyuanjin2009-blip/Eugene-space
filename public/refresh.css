@@ -484,3 +484,31 @@ body:has(#space61 form:focus-within,.accountAuth:focus-within,#six form:focus-wi
 @media(min-width:761px) and (max-width:1120px){
  .B2 .tune .track{white-space:normal;overflow-wrap:anywhere;font-size:24rem;line-height:1.14}
 }
+.memberFace61{display:grid;grid-template:100% / 100%;place-items:center;inline-size:100%;block-size:100%;border-radius:inherit;overflow:hidden;container-type:inline-size;background:linear-gradient(140deg,#19776c,#28547d);color:white;font-weight:700;line-height:1;flex:none}
+.memberFace61>img{display:block;width:100%;height:100%;object-fit:cover;background:#ffefd9}
+.memberFace61>img+span{display:none}
+.memberFace61>span{font-size:1em;font-size:50cqi;white-space:nowrap}
+#six .face6[hidden],#six canvas[hidden],#six .sliders6[hidden]{display:none}
+#six .presets6 [aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+#six .presets6 button{display:grid;place-items:center;grid-template-columns:100%;grid-template-rows:100%}
+/* Avatar medallions and chat expressions share the same orbital artwork. */
+#app .badges61{margin:0;padding:10px 0;border:0;min-inline-size:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px 4px}
+#app .badges61 legend{color:var(--muted);font-size:13px;margin-bottom:4px}
+#app .badges61 label{position:relative;display:grid;justify-items:center;align-content:start;gap:7px;cursor:pointer;line-height:1.25}
+#app .badges61 input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#app .badges61 label>span{display:block;width:50px;height:50px;border-radius:50%;outline:1px solid var(--line);outline-offset:2px}
+#app .badges61 label>small{font-size:12px;text-align:center}
+#app .badges61 input:checked+span{outline:2px solid var(--accent);box-shadow:0 0 16px #41c8ce45}
+#app .badges61 input:checked~small{color:var(--accent);font-weight:700}
+#app .badges61 input:focus-visible+span{outline:3px double currentColor}
+.memberFace61>span:has(svg){display:block;width:100%;height:100%}
+body svg.orbitArt61,#app svg.orbitArt61,#sheet svg.orbitArt61{display:block;width:100%;height:100%;max-width:100%;max-height:100%;fill:none;stroke:none;pointer-events:none;flex:none}
+body .faces61:not([hidden]),body .messenger .imFaces:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px;padding:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 95%,#6780de);border-radius:18px;overflow:auto;overscroll-behavior:contain;max-height:min(300px,35dvh)}
+#app .faces61[hidden]{display:none}
+#app .imFaces button[data-symbol],body .faces61 button[data-symbol]{display:grid;place-items:center;grid-template:100% / 100%;width:100%;height:46px;padding:1px;background:transparent;border:0;border-radius:12px;cursor:pointer}
+#app .imFaces button[data-symbol]:is(:hover,:focus-visible),body .faces61 button[data-symbol]:is(:hover,:focus-visible){background:#80bfea38}
+#app .emote61{display:inline-block;position:relative;width:1.9em;height:1.9em;vertical-align:-.55em;line-height:1}
+#app .emote61>span{position:absolute;opacity:0;inset:0;font-size:1em}
+#app .avatar4:has(.memberFace61){padding:0}
+body:has(.imFaces:not([hidden]),.faces61:not([hidden])) :is(#quick517,.pet5){visibility:hidden;pointer-events:none}
+#app .emote61:only-child{width:2.6em;height:2.6em}

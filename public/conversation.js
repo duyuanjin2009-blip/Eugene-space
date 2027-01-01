@@ -1,4 +1,7 @@
 import {dress} from './chatlook.js'
+import {palette,expressed,badge} from './emotes61.js'
+import {initial} from './avatar-data.js'
+import {face} from './avatar6.js'
 import {picker,mentionText} from './mentions.js'
 import {
   $,
@@ -141,8 +144,8 @@ function shell(root, human) {
 const thread = (id, n, sub, active, at, unread) =>
   `<button type="button" class="thread4 ${active ? 'selected' : ''}" data-do="open:${esc(id)}"><span>${esc([...n][0])}</span><div><strong>${esc(n)}</strong><small>${esc(sub)}</small></div><em>${at?esc(time(at)):''}${unread?'<b>'+unread+'</b>':''}</em></button>`
 const stamp=(items,i)=>i&&items[i].at-items[i-1].at<300000?'':'<div class="imStamp">'+esc(time(items[i].at))+'</div>'
-const bubble = (mine, n, t, i, html) =>
-  `<article class="bubble4 ${mine ? 'out4' : ''}"><div class="avatar4">${esc([...n][0])}</div><div><small><span class="imAuthor">${esc(n)}</span><time class="imWhen"> · ${time(t)}</time> <button data-menu type="button" aria-label="消息操作" data-do="menu:${i}">•••</button></small><div class="payload4">${html}</div></div></article>`
+const bubble = (mine, n, t, i, html, avatar) =>
+  `<article class="bubble4 ${mine ? 'out4' : ''}"><div class="avatar4">${mine && S.member ? face(S.member) : badge(avatar) || esc(initial(n))}</div><div><small><span class="imAuthor">${esc(n)}</span><time class="imWhen"> · ${time(t)}</time> <button data-menu type="button" aria-label="消息操作" data-do="menu:${i}">•••</button></small><div class="payload4">${html}</div></div></article>`
 const speak = (t) => {
   speechSynthesis.cancel()
   speechSynthesis.speak(new SpeechSynthesisUtterance(t))
@@ -256,7 +259,8 @@ export async function messages(root) {
         '</strong><p>输入问题开始对话，点 ＋ 可添加文档。</p></div>'
     $$('.body4', log).forEach((el, i) => {
       const m = chat.rows[i]
-      if (m.user || m.error) el.textContent = m.text
+      if (m.user) el.innerHTML = expressed(m.text)
+      else if (m.error) el.textContent = m.text
       else markdown(el, m.text)
     })
     requestAnimationFrame(end)
@@ -804,7 +808,7 @@ export async function rooms(root, id) {
               (m.likes ? ' ♥ ' + m.likes : '')
           return stamp(sorted,i)+bubble(
             m.uid === me.uid,
-            (m.avatar||'')+m.nick +
+            m.nick +
               (m.admin
                 ? ' · 站主'
                 : m.mod
@@ -815,6 +819,7 @@ export async function rooms(root, id) {
             m.at,
             i,
             html,
+            m.avatar,
           )
         })
         .join('')
@@ -1020,14 +1025,11 @@ export async function rooms(root, id) {
     if (a === 'emoji') {
       modal(
         '表情',
-        row(
-          [...'😀😆😎🤣🎉❤️👍💡👏🚀🐱🍀🥳💬']
-            .map((v, i) => b('e:' + i, v))
-            .join(''),
-        ),
+        '<div class="faces61">'+palette('data-do="e"')+'</div>',
       )
       bind($('.sheetbody'), (_, i, btn) => {
-        input.value += btn.textContent
+        input.setRangeText(btn.dataset.symbol,input.selectionStart,input.selectionEnd,'end')
+        input.dispatchEvent(new Event('input',{bubbles:true}))
         sheet.close()
       })
     }

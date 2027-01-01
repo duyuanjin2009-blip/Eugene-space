@@ -1,0 +1,335 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <radialGradient id="ocean" cx=".35" cy=".18" r=".86"><stop stop-color="#4a7ca7"/><stop offset=".64" stop-color="#163968"/><stop offset="1" stop-color="#071939"/></radialGradient>
+    <radialGradient id="berry" cx=".35" cy=".18" r=".86"><stop stop-color="#ac678b"/><stop offset=".64" stop-color="#542f64"/><stop offset="1" stop-color="#190f35"/></radialGradient>
+    <radialGradient id="pine" cx=".35" cy=".18" r=".86"><stop stop-color="#489998"/><stop offset=".64" stop-color="#14616b"/><stop offset="1" stop-color="#072939"/></radialGradient>
+    <radialGradient id="indigo" cx=".35" cy=".18" r=".86"><stop stop-color="#777cc7"/><stop offset=".64" stop-color="#383c86"/><stop offset="1" stop-color="#171536"/></radialGradient>
+    <radialGradient id="lunar" cx=".35" cy=".18" r=".86"><stop stop-color="#fffeea"/><stop offset=".64" stop-color="#ffe4a6"/><stop offset="1" stop-color="#e69150"/></radialGradient>
+    <radialGradient id="sky" cx=".35" cy=".18" r=".86"><stop stop-color="#f7ffff"/><stop offset=".64" stop-color="#80eaff"/><stop offset="1" stop-color="#4084ed"/></radialGradient>
+    <radialGradient id="coral" cx=".35" cy=".18" r=".86"><stop stop-color="#ffe9c8"/><stop offset=".64" stop-color="#ff9869"/><stop offset="1" stop-color="#e14859"/></radialGradient>
+    <radialGradient id="snow" cx=".35" cy=".18" r=".86"><stop stop-color="#fff"/><stop offset=".64" stop-color="#e7f2ff"/><stop offset="1" stop-color="#99bbdd"/></radialGradient>
+    <radialGradient id="leaf" cx=".35" cy=".18" r=".86"><stop stop-color="#d0ffcc"/><stop offset=".64" stop-color="#6aebbf"/><stop offset="1" stop-color="#179a99"/></radialGradient>
+    <radialGradient id="violet" cx=".35" cy=".18" r=".86"><stop stop-color="#ffefff"/><stop offset=".64" stop-color="#cba7ff"/><stop offset="1" stop-color="#846ae7"/></radialGradient>
+    <radialGradient id="rose" cx=".35" cy=".18" r=".86"><stop stop-color="#fff0eb"/><stop offset=".64" stop-color="#ff7b99"/><stop offset="1" stop-color="#d23f71"/></radialGradient>
+    <radialGradient id="ice" cx=".35" cy=".18" r=".86"><stop stop-color="#fff"/><stop offset=".64" stop-color="#c0efff"/><stop offset="1" stop-color="#659ef1"/></radialGradient>
+    <radialGradient id="mint" cx=".35" cy=".18" r=".86"><stop stop-color="#ffffff"/><stop offset=".64" stop-color="#aff4e7"/><stop offset="1" stop-color="#48bbca"/></radialGradient>
+    <radialGradient id="blush" cx=".35" cy=".18" r=".86"><stop stop-color="#fff8fb"/><stop offset=".64" stop-color="#ffcfdb"/><stop offset="1" stop-color="#ee729f"/></radialGradient>
+    <radialGradient id="honey" cx=".35" cy=".18" r=".86"><stop stop-color="#fffff6"/><stop offset=".64" stop-color="#ffe4a6"/><stop offset="1" stop-color="#f29649"/></radialGradient>
+    <path id="spark" d="M0-9 Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9Z"/>
+    <path id="love" d="M0 12C-3 9-14 2-14-5C-14-14-4-16 0-9C5-16 14-14 14-5C14 2 3 9 0 12Z"/>
+    <g id="dust" fill="#e0f6ff">
+      <use xlink:href="#spark" transform="translate(22 28) scale(.54)"/>
+      <use xlink:href="#spark" transform="translate(76 66) scale(.44)"/>
+      <circle cx="36" cy="13" r="1.3"/><circle cx="69" cy="21" r="1.9"/><circle cx="12" cy="49" r="1"/><circle cx="81" cy="39" r="1.3"/><circle cx="27" cy="74" r="1.6"/><circle cx="58" cy="83" r="1.2"/>
+      <circle cx="48" cy="48" r="46.4" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.7"/>
+    </g>
+    <g id="eye"><ellipse cy="1" rx="4.1" ry="7" fill="#132947"/><circle cx="-1" cy="-2" r="1.55" fill="#fff"/></g>
+    <path id="smile" d="M-6 0Q0 8 6 0" stroke="#163454" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+    <g id="happy"><path d="M-8 0Q0 1 8 0Q6 12 0 12Q-6 12-8 0" fill="#192e50"/><path d="M-5 8Q0 4 5 8Q0 15-5 8" fill="#ff859b"/></g>
+    <g id="cheeks" fill="#fc8293" fill-opacity=".63"><ellipse cx="26" cy="52" rx="6" ry="3.3"/><ellipse cx="70" cy="52" rx="6" ry="3.3"/></g>
+    <path id="wink" d="M-6 2Q0-6 6 2" stroke="#163454" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path id="star" d="M48 15Q50 15 60 34L81 38Q84 39 68 55L70 77Q70 79 48 68Q26 79 26 77L28 55Q12 39 15 38L36 34Q46 15 48 15"/>
+    <path id="orbit" d="M10 57C-2 79 97 57 86 35" transform="rotate(-7 48 48)" fill="none" stroke-width="3.4" stroke-linecap="round"/>
+  </defs>
+  <symbol id="moon" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M62 18A31 31 0 1 0 76 68A29 29 0 0 1 62 18" fill="url(#lunar)"/><path d="M24 45Q24 34 36 27" stroke="#fffbe3" stroke-width="3" fill="none"/><use xlink:href="#spark" transform="translate(66 39) scale(1.25)" fill="#fff2b9"/><use xlink:href="#spark" transform="translate(51 28) scale(0.45)" fill="#fff"/>
+  </symbol>
+  <symbol id="badge1" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#indigo)"/><use xlink:href="#dust"/><path d="M62 18A31 31 0 1 0 76 68A29 29 0 0 1 62 18" fill="url(#lunar)"/><path d="M24 45Q24 34 36 27" stroke="#fffbe3" stroke-width="3" fill="none"/><use xlink:href="#spark" transform="translate(66 39) scale(1.25)" fill="#fff2b9"/><use xlink:href="#spark" transform="translate(51 28) scale(0.45)" fill="#fff"/>
+  </symbol>
+  <symbol id="tide" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M65 54Q73 55 76 42Q68 37 69 28Q80 28 81 35Q83 28 92 28Q91 39 82 43Q81 73 47 73Q16 73 14 51Q13 30 38 30Q56 30 65 54" fill="url(#sky)"/><path d="M15 53Q37 68 65 57Q44 86 21 66Q16 61 15 53" fill="url(#snow)"/><path d="M43 53Q60 54 54 67Q45 66 43 53M31 25Q19 19 27 15Q32 15 31 25M34 26Q34 11 42 15Q47 20 34 26" fill="#aef5ff"/><circle cx="30" cy="46" r="3" fill="#102344"/>
+  </symbol>
+  <symbol id="badge2" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#ocean)"/><use xlink:href="#dust"/><path d="M65 54Q73 55 76 42Q68 37 69 28Q80 28 81 35Q83 28 92 28Q91 39 82 43Q81 73 47 73Q16 73 14 51Q13 30 38 30Q56 30 65 54" fill="url(#sky)"/><path d="M15 53Q37 68 65 57Q44 86 21 66Q16 61 15 53" fill="url(#snow)"/><path d="M43 53Q60 54 54 67Q45 66 43 53M31 25Q19 19 27 15Q32 15 31 25M34 26Q34 11 42 15Q47 20 34 26" fill="#aef5ff"/><circle cx="30" cy="46" r="3" fill="#102344"/>
+  </symbol>
+  <symbol id="fox" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M18 20Q36 24 41 34Q48 33 55 34Q61 24 78 20L75 49Q81 71 48 78Q15 71 21 49Z" fill="url(#coral)"/><path d="M25 30L36 36L26 44ZM71 30L60 36L70 44Z" fill="#983a50"/><path d="M20 52Q37 51 48 65Q59 51 76 52Q80 71 48 79Q16 71 20 52" fill="url(#snow)"/><path d="M43 62Q48 59 53 62Q48 70 43 62" fill="#0e2240"/><use xlink:href="#eye" transform="translate(35 51) scale(0.56)" fill="#fff"/><use xlink:href="#eye" transform="translate(61 51) scale(0.56)" fill="#fff"/>
+  </symbol>
+  <symbol id="badge3" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#berry)"/><use xlink:href="#dust"/><path d="M18 20Q36 24 41 34Q48 33 55 34Q61 24 78 20L75 49Q81 71 48 78Q15 71 21 49Z" fill="url(#coral)"/><path d="M25 30L36 36L26 44ZM71 30L60 36L70 44Z" fill="#983a50"/><path d="M20 52Q37 51 48 65Q59 51 76 52Q80 71 48 79Q16 71 20 52" fill="url(#snow)"/><path d="M43 62Q48 59 53 62Q48 70 43 62" fill="#0e2240"/><use xlink:href="#eye" transform="translate(35 51) scale(0.56)" fill="#fff"/><use xlink:href="#eye" transform="translate(61 51) scale(0.56)" fill="#fff"/>
+  </symbol>
+  <symbol id="panda" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <g fill="#0c1d38" stroke="#5987ae" stroke-width="1.25"><circle cx="25" cy="29" r="12"/><circle cx="71" cy="29" r="12"/></g><ellipse cx="48" cy="51" rx="31" ry="27" fill="url(#snow)"/><g fill="#172943"><ellipse cx="33" cy="50" rx="8" ry="11" transform="rotate(25 33 50)"/><ellipse cx="63" cy="50" rx="8" ry="11" transform="rotate(-25 63 50)"/><ellipse cx="48" cy="57" rx="4" ry="2.8"/></g><g fill="#fff"><circle cx="35" cy="47" r="2.5"/><circle cx="61" cy="47" r="2.5"/></g><use xlink:href="#smile" transform="translate(48 62) scale(0.62)" fill="#fff"/>
+  </symbol>
+  <symbol id="badge4" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#pine)"/><use xlink:href="#dust"/><g fill="#0c1d38" stroke="#5987ae" stroke-width="1.25"><circle cx="25" cy="29" r="12"/><circle cx="71" cy="29" r="12"/></g><ellipse cx="48" cy="51" rx="31" ry="27" fill="url(#snow)"/><g fill="#172943"><ellipse cx="33" cy="50" rx="8" ry="11" transform="rotate(25 33 50)"/><ellipse cx="63" cy="50" rx="8" ry="11" transform="rotate(-25 63 50)"/><ellipse cx="48" cy="57" rx="4" ry="2.8"/></g><g fill="#fff"><circle cx="35" cy="47" r="2.5"/><circle cx="61" cy="47" r="2.5"/></g><use xlink:href="#smile" transform="translate(48 62) scale(0.62)" fill="#fff"/>
+  </symbol>
+  <symbol id="bud" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M48 71Q51 46 36 39M48 59L65 34" fill="none" stroke-width="4" stroke="#b7f7d8"/><path d="M46 49Q21 52 16 29Q42 21 46 49" fill="url(#leaf)"/><path d="M50 52Q42 21 77 18Q82 50 50 52" fill="url(#leaf)"/><path d="M22 71Q46 59 74 71Q49 85 22 71" fill="url(#sky)"/><path d="M47 69Q49 49 67 32" stroke="#d9ffe1" stroke-width="2" fill="none"/>
+  </symbol>
+  <symbol id="badge5" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#pine)"/><use xlink:href="#dust"/><path d="M48 71Q51 46 36 39M48 59L65 34" fill="none" stroke-width="4" stroke="#b7f7d8"/><path d="M46 49Q21 52 16 29Q42 21 46 49" fill="url(#leaf)"/><path d="M50 52Q42 21 77 18Q82 50 50 52" fill="url(#leaf)"/><path d="M22 71Q46 59 74 71Q49 85 22 71" fill="url(#sky)"/><path d="M47 69Q49 49 67 32" stroke="#d9ffe1" stroke-width="2" fill="none"/>
+  </symbol>
+  <symbol id="planet" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-22 48 48)"><circle cx="48" cy="48" r="27" fill="url(#violet)"/><path d="M24 36Q44 44 73 39M22 48Q43 54 71 49" stroke="#fff" stroke-opacity=".42" stroke-width="4" fill="none"/><path d="M19 39C-25 57 121 67 77 39" fill="none" stroke-width="5" stroke="#fbe0b1"/></g><use xlink:href="#spark" transform="translate(66 20) scale(0.85)" fill="#fff"/>
+  </symbol>
+  <symbol id="badge6" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#indigo)"/><use xlink:href="#dust"/><g transform="rotate(-22 48 48)"><circle cx="48" cy="48" r="27" fill="url(#violet)"/><path d="M24 36Q44 44 73 39M22 48Q43 54 71 49" stroke="#fff" stroke-opacity=".42" stroke-width="4" fill="none"/><path d="M19 39C-25 57 121 67 77 39" fill="none" stroke-width="5" stroke="#fbe0b1"/></g><use xlink:href="#spark" transform="translate(66 20) scale(0.85)" fill="#fff"/>
+  </symbol>
+  <symbol id="latte" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 44C84 37 83 63 64 60" fill="none" stroke="#fff3da" stroke-width="6"/><path d="M23 41H67Q68 71 45 71Q22 71 23 41" fill="url(#snow)"/><ellipse cx="45" cy="41" rx="22" ry="7" fill="#ab6445" stroke="#ffe4b6" stroke-width="3"/><path d="M40 30Q44 26 39 22T41 14M50 30Q55 26 51 21" fill="none" stroke="#c8edff" stroke-width="3"/><use xlink:href="#love" transform="translate(45 55) scale(0.42)" fill="#ea7884"/>
+  </symbol>
+  <symbol id="badge7" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#berry)"/><use xlink:href="#dust"/><path d="M64 44C84 37 83 63 64 60" fill="none" stroke="#fff3da" stroke-width="6"/><path d="M23 41H67Q68 71 45 71Q22 71 23 41" fill="url(#snow)"/><ellipse cx="45" cy="41" rx="22" ry="7" fill="#ab6445" stroke="#ffe4b6" stroke-width="3"/><path d="M40 30Q44 26 39 22T41 14M50 30Q55 26 51 21" fill="none" stroke="#c8edff" stroke-width="3"/><use xlink:href="#love" transform="translate(45 55) scale(0.42)" fill="#ea7884"/>
+  </symbol>
+  <symbol id="sound" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M20 56V46C20 10 76 10 76 46V56" fill="none" stroke="url(#violet)" stroke-width="7"/><g fill="url(#sky)"><rect x="15" y="45" width="16" height="28" rx="8"/><rect x="65" y="45" width="16" height="28" rx="8"/></g><path d="M40 50V59M48 42V67M56 49V58" stroke="#e2d7ff" stroke-width="4"/>
+  </symbol>
+  <symbol id="badge8" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#ocean)"/><use xlink:href="#dust"/><path d="M20 56V46C20 10 76 10 76 46V56" fill="none" stroke="url(#violet)" stroke-width="7"/><g fill="url(#sky)"><rect x="15" y="45" width="16" height="28" rx="8"/><rect x="65" y="45" width="16" height="28" rx="8"/></g><path d="M40 50V59M48 42V67M56 49V58" stroke="#e2d7ff" stroke-width="4"/>
+  </symbol>
+  <symbol id="luck" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(45 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(135 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(225 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(315 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><use xlink:href="#spark" transform="translate(48 48) scale(1)" fill="#fff9c9"/>
+  </symbol>
+  <symbol id="badge9" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#pine)"/><use xlink:href="#dust"/><g transform="rotate(45 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(135 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(225 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><g transform="rotate(315 48 48)"><use xlink:href="#love" transform="translate(48 32) scale(1.23)" fill="url(#leaf)"/></g><use xlink:href="#spark" transform="translate(48 48) scale(1)" fill="#fff9c9"/>
+  </symbol>
+  <symbol id="light" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#star" transform="translate(0 0) scale(1)" fill="url(#lunar)"/><path d="M48 18L42 44L17 39L37 34Z" fill="#fff7c9"/><use xlink:href="#spark" transform="translate(71 26) scale(0.8)" fill="#fff"/>
+  </symbol>
+  <symbol id="badge10" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="48" r="48" fill="url(#ocean)"/><use xlink:href="#dust"/><use xlink:href="#star" transform="translate(0 0) scale(1)" fill="url(#lunar)"/><path d="M48 18L42 44L17 39L37 34Z" fill="#fff7c9"/><use xlink:href="#spark" transform="translate(71 26) scale(0.8)" fill="#fff"/>
+  </symbol>
+  <symbol id="e0" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e1" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#mint)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/><path d="M17 44Q5 53 11 58T17 44M79 44Q91 53 85 58T79 44" fill="url(#sky)"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e2" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><g fill="#203255"><ellipse cx="34" cy="43" rx="7.5" ry="9"/><ellipse cx="62" cy="43" rx="7.5" ry="9"/></g><g fill="#fff"><circle cx="31" cy="39" r="3"/><circle cx="59" cy="39" r="3"/></g><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><path d="M73 13C52 42 94 42 73 13Z" fill="url(#sky)" stroke="#f6ffff" stroke-width="2"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e3" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M28 36L39 42L28 46M68 36L57 42L68 46" fill="none" stroke="#193354" stroke-width="4"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/><path d="M17 44Q5 53 11 58T17 44M79 44Q91 53 85 58T79 44" fill="url(#sky)"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e4" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e5" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><path d="M45 51Q56 53 46 56Q57 59 45 61" fill="none" stroke="#193354" stroke-width="3"/><path d="M16 31L23 5L42 22Z" fill="url(#violet)" stroke="#ffefd1" stroke-width="2"/><use xlink:href="#spark" transform="translate(23 6) scale(0.8)" fill="#ffce77"/><use xlink:href="#spark" transform="translate(78 24) scale(0.83)" fill="#ffcd5f"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e6" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M28 41Q34 48 40 41M56 41Q62 48 68 41" fill="none" stroke="#193354" stroke-width="4"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><use xlink:href="#love" transform="translate(17 26) scale(0.58)" fill="#ff7596"/><use xlink:href="#love" transform="translate(75 21) scale(0.52)" fill="#ff8590"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e7" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#mint)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><path d="M45 51Q56 53 46 56Q57 59 45 61" fill="none" stroke="#193354" stroke-width="3"/><use xlink:href="#love" transform="translate(69 58) scale(0.57)" fill="#fc6e89"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e8" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><path d="M24 34L36 30M43 56L52 54" fill="none" stroke="#193354" stroke-width="4"/><path d="M51 69L59 58M48 69L62 66" fill="none" stroke="#ffaf74" stroke-width="7"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e9" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M21 37H75Q74 53 63 53Q51 53 50 42H46Q45 53 33 53Q22 53 21 37" fill="#14284b"/><path d="M27 46L33 40M57 46L63 40" fill="none" stroke="#80caf5" stroke-width="2.5"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e10" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#mint)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><path d="M53 32L70 27L86 40" fill="none" stroke="#77c4d0" stroke-width="6"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e11" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M28 36L39 42L28 46M68 36L57 42L68 46" fill="none" stroke="#193354" stroke-width="4"/><ellipse cx="48" cy="56" rx="5.5" ry="7.5" fill="#142e4b"/><path d="M30 49L27 65M66 49L69 65" fill="none" stroke="#63baff" stroke-width="5"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e12" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><path d="M17 44Q5 53 11 58T17 44M79 44Q91 53 85 58T79 44" fill="url(#sky)"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e13" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><g transform="rotate(180 48 46)"><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/></g>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e14" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#mint)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/><path d="M73 13C52 42 94 42 73 13Z" fill="url(#sky)" stroke="#f6ffff" stroke-width="2"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e15" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#spark" transform="translate(33 42) scale(1.17)" fill="#1b4160"/><use xlink:href="#spark" transform="translate(63 42) scale(1.17)" fill="#1b4160"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/><use xlink:href="#spark" transform="translate(77 18) scale(0.86)" fill="#fcb44c"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e16" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><path d="M17 56L30 64M79 56L66 64" fill="none" stroke="#63afe3" stroke-width="8"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e17" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><path d="M38 55Q43 50 48 55T58 55" fill="none" stroke="#193354" stroke-width="4"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e18" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M28 41Q34 48 40 41M56 41Q62 48 68 41" fill="none" stroke="#193354" stroke-width="4"/><ellipse cx="48" cy="56" rx="5.5" ry="7.5" fill="#142e4b"/><path d="M68 18H79L68 30H79M82 6H91L82 14H91" fill="none" stroke="#76a8ee" stroke-width="3"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e19" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#eye" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#eye" transform="translate(62 42) scale(1)" fill="#fff"/><ellipse cx="48" cy="56" rx="5.5" ry="7.5" fill="#142e4b"/><path d="M29 31Q33 28 37 31M59 31Q63 28 67 31" fill="none" stroke="#284868" stroke-width="3"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e20" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#ice)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#wink" transform="translate(34 42) scale(1)" fill="#fff"/><use xlink:href="#wink" transform="translate(62 42) scale(1)" fill="#fff"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/><ellipse cx="48" cy="16" rx="24" ry="7" fill="none" stroke="#ffcb67" stroke-width="4"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e21" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#mint)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M26 43H39M56 43H69M44 54Q56 57 61 51" fill="none" stroke="#193354" stroke-width="4"/><path d="M25 36L36 34" fill="none" stroke="#193354" stroke-width="3"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e22" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#blush)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><use xlink:href="#love" transform="translate(33 43) scale(0.76)" fill="url(#rose)"/><use xlink:href="#love" transform="translate(63 43) scale(0.76)" fill="url(#rose)"/><use xlink:href="#smile" transform="translate(48 52) scale(1.08)" fill="#fff"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="e23" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="48" cy="46" r="34" fill="url(#honey)" stroke="#fcffff" stroke-opacity=".75" stroke-width="1.5"/>
+    <path d="M26 31Q36 17 53 19" fill="none" stroke="#fff" stroke-width="4.5" stroke-opacity=".83"/>
+    <use xlink:href="#cheeks"/><path d="M28 36L39 42L28 46M68 36L57 42L68 46" fill="none" stroke="#193354" stroke-width="4"/><use xlink:href="#happy" transform="translate(48 51) scale(1.22)" fill="#fff"/>
+    <use xlink:href="#orbit" stroke="#345a9f" opacity=".28"/><use xlink:href="#orbit" y="-1" stroke="#ffdf97"/>
+    <circle cx="16" cy="66" r="4.6" fill="#ffe7aa"/><circle cx="81" cy="30" r="2" fill="#fdf6d9"/>
+  </symbol>
+  <symbol id="heart" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#love" transform="translate(48 51) scale(2.4)" fill="url(#rose)"/><use xlink:href="#spark" transform="translate(31 33) scale(0.75)" fill="#fff"/>
+  </symbol>
+  <symbol id="broken" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#love" transform="translate(48 51) scale(2.4)" fill="url(#rose)"/><path d="M49 25L41 43L53 46L44 68" fill="none" stroke="#fff" stroke-width="5"/>
+  </symbol>
+  <symbol id="gift" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="21" y="37" width="54" height="40" rx="7" fill="url(#violet)"/><rect x="16" y="30" width="64" height="15" rx="4" fill="url(#blush)"/><path d="M48 33C18 34 26 4 43 19L48 30C67 0 77 32 48 33V76" fill="none" stroke="#ffdb8c" stroke-width="7"/>
+  </symbol>
+  <symbol id="rocket" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M31 51Q14 51 10 69L33 65L41 83Q60 78 56 65" fill="url(#coral)"/><path d="M25 52Q46 13 82 13Q82 48 43 70Z" fill="url(#snow)"/><path d="M58 18Q72 12 82 13L78 37Z" fill="url(#rose)"/><circle cx="55" cy="40" r="10" fill="url(#sky)" stroke="#457cd3" stroke-width="3"/><path d="M29 62Q12 67 12 84Q27 83 36 70" fill="url(#lunar)"/>
+  </symbol>
+  <symbol id="bulb" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M36 66C34 52 21 52 21 35A27 27 0 1 1 75 35C75 52 60 53 60 66Z" fill="url(#lunar)"/><path d="M48 62V42L38 33M48 42L58 33" fill="none" stroke="#ed9637" stroke-width="3"/><path d="M37 69H59M40 77H56" fill="none" stroke="#809cd0" stroke-width="5"/><use xlink:href="#spark" transform="translate(77 23) scale(1)" fill="#fff"/>
+  </symbol>
+  <symbol id="cake" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="15" y="44" width="66" height="32" rx="8" fill="url(#coral)"/><path d="M15 57V46Q15 36 24 36H72Q81 36 81 46V62Q74 73 68 56Q62 47 55 57Q48 73 42 57Q36 49 29 58Q21 68 15 57" fill="url(#blush)"/><path d="M48 37V25" fill="none" stroke="#70bbef" stroke-width="7"/><path d="M48 6C27 29 69 29 48 6" fill="url(#lunar)"/>
+  </symbol>
+  <symbol id="thumb" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="12" y="42" width="16" height="35" rx="5" fill="url(#sky)"/><path d="M32 43Q49 28 48 14C63 10 65 26 58 37H76Q87 38 82 50L75 70Q73 77 63 77H32Z" fill="url(#lunar)"/><use xlink:href="#spark" transform="translate(74 21) scale(0.9)" fill="#ffc766"/>
+  </symbol>
+  <symbol id="party" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12 83L29 32L64 67Z" fill="url(#lunar)"/><path d="M23 49L44 73M17 65L29 78" stroke="#ec7797" stroke-width="7"/><path d="M44 35Q39 22 53 15M63 50Q70 43 84 46" fill="none" stroke="#7cbeeb" stroke-width="5"/><use xlink:href="#spark" transform="translate(68 26) scale(1.5)" fill="#ffafc1"/><use xlink:href="#spark" transform="translate(76 63) scale(0.7)" fill="#feb75d"/>
+  </symbol>
+  <symbol id="cat" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M19 40L20 15L38 27H58L76 15L77 40Q91 75 48 78Q5 75 19 40" fill="url(#honey)"/><use xlink:href="#eye" transform="translate(33 46) scale(0.8)" fill="#fff"/><use xlink:href="#eye" transform="translate(63 46) scale(0.8)" fill="#fff"/><path d="M38 57Q43 63 48 57Q53 63 58 57M13 50L24 53M72 53L83 50" fill="none" stroke="#15375b" stroke-width="3"/>
+  </symbol>
+  <symbol id="thanks" viewBox="0 0 96 96">
+    <path fill="url(#lunar)" d="M16 64L28 46L40 13Q47 10 47 20V57L30 79ZM80 64L68 46L56 13Q49 10 49 20V57L66 79Z"/>
+    <path fill="url(#sky)" d="M19 52L40 70L27 87L6 68ZM77 52L56 70L69 87L90 68Z"/>
+    <use xlink:href="#spark" transform="translate(18 28)" fill="#ffcf72"/><use xlink:href="#spark" transform="translate(77 28)" fill="#ffcf72"/>
+  </symbol>
+  <symbol id="melon" viewBox="0 0 96 96">
+    <path d="M10 30H86A38 38 0 0 1 10 30" fill="url(#leaf)"/>
+    <path d="M18 30H78A30 30 0 0 1 18 30" fill="url(#rose)" stroke="#fff4cd" stroke-width="3"/>
+    <path d="M34 39L35 42M47 48V52M61 42L62 39" stroke="#632c54" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rosebud" viewBox="0 0 96 96">
+    <path d="M48 46Q49 76 39 86" stroke="#6acdad" stroke-width="5" fill="none"/>
+    <path d="M47 75Q55 53 76 58Q70 76 47 75M45 69Q17 66 16 53Q42 51 45 69" fill="url(#leaf)"/>
+    <path d="M23 18Q30 12 36 16Q51 1 66 16L76 15Q74 52 51 55Q23 55 23 18" fill="url(#rose)"/>
+    <path d="M27 17Q46 20 53 41M72 15Q54 20 52 37M38 14Q54 10 55 19" fill="none" stroke="#ffe4db" stroke-width="3"/>
+  </symbol>
+  <symbol id="bubble" viewBox="0 0 96 96">
+    <path d="M48 15C4 15 2 61 28 68L24 82L45 73C99 75 96 15 48 15" fill="url(#ice)"/>
+    <g fill="#355181"><circle cx="32" cy="45" r="4"/><circle cx="48" cy="45" r="4"/><circle cx="64" cy="45" r="4"/></g>
+  </symbol>
+  <symbol id="strong" viewBox="0 0 96 96">
+    <path fill="url(#lunar)" d="M14 64Q13 47 29 21L40 13L57 19V34H42L36 30L37 53Q48 40 60 53Q71 40 86 49L83 69Q59 90 19 78Z"/>
+    <path fill="none" d="M37 55Q50 36 63 55" stroke="#ec9944" stroke-linecap="round" stroke-width="4"/>
+    <use xlink:href="#spark" transform="translate(74 25) scale(1.2)" fill="#ffd077"/>
+  </symbol>
+  <symbol id="okay" viewBox="0 0 96 96">
+    <path d="M36 84L38 73Q14 49 20 37Q26 30 34 33L46 41L37 27Q23 29 23 21Q23 11 42 14L57 29L53 12Q55 5 61 9L68 28L70 14Q75 6 80 18L77 52L67 71L65 84ZM37 47Q27 37 28 48Q32 56 46 54Z" fill-rule="evenodd" fill="url(#lunar)"/>
+  </symbol>
+  <symbol id="clap" viewBox="0 0 96 96">
+    <path fill="url(#coral)" d="M74 79L49 75L18 39Q19 29 28 34L51 48L44 33Q49 24 59 36L85 62Z"/>
+    <path fill="url(#lunar)" stroke="#fff2d7" stroke-width="2" d="M51 84Q31 84 23 64L12 39Q13 31 20 34L31 47L17 24Q19 16 27 21L48 42L43 29Q48 23 54 29L67 54L70 66Z"/>
+    <path d="M38 7L42 16M64 10L60 19M72 29L84 25" stroke="#ffc65e" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="fingers" viewBox="0 0 96 96">
+    <path fill="url(#honey)" d="M33 84L22 59Q19 43 38 42L31 17Q34 9 40 13L46 26L55 10Q65 4 67 14L55 40Q80 40 76 56L67 84Z"/>
+    <path d="M57 13L42 42M33 45L53 47L46 58H36M61 45V59M72 48V57" fill="none" stroke="#ec984c" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="hands" viewBox="0 0 96 96">
+    <path d="M14 44L31 25Q40 20 48 29Q60 20 67 27L83 44L63 68L51 76Q45 79 41 73Z" fill="url(#lunar)"/>
+    <path d="M8 36L25 56L13 72L0 49Z" fill="url(#sky)"/><path d="M88 36L71 56L83 72L96 49Z" fill="url(#violet)"/>
+    <path d="M56 33L40 44Q35 40 47 31M49 43L67 61M48 55L60 67M43 63L51 71" fill="none" stroke="#d48744" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="care" viewBox="0 0 96 96">
+    <use xlink:href="#love" transform="translate(48 42) scale(1.9)" fill="url(#rose)"/>
+    <path d="M15 47L28 38L42 29M14 48L27 66L44 75M81 47L68 38L54 29M82 48L69 66L52 75" fill="none" stroke="#ffdc91" stroke-width="10" stroke-linecap="round"/>
+  </symbol>
+</svg>

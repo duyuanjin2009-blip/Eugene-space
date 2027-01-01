@@ -1,3 +1,4 @@
+import { avatarFields, avatarIcons } from './public/avatar-data.js'
 import {issueMember} from './test-member.js'
 import {loginReward} from './six.js'
 import {queueReview} from './review5.js'
@@ -79,8 +80,7 @@ const profile = (u) => ({
   nick: u.nick,
   newsletter: u.newsletter !== false,
   email: u.email || '',
-  avatar: u.avatar || '',
-  photo:u.photo||'',picture:u.picture,useGoogle:u.useGoogle,
+  ...avatarFields(u),
   bio: u.bio || '',
   role: u.role,
   created: u.created,
@@ -736,7 +736,7 @@ export function accountService(x) {
       return json({
         nick: v.nick,
         bio: v.bio,
-        avatar: v.avatar,picture:v.picture,useGoogle:v.useGoogle,photo:v.useGoogle?v.photo:'',
+        ...avatarFields(v),
         uid,
         created: v.created,
       })
@@ -806,23 +806,12 @@ export function accountService(x) {
       validateName(normalize(d.nick))
       u.nick = normalize(d.nick)
       u.bio = clean(d.bio, 200)
-      u.avatar = clean(d.avatar, 16)
-      check(
-        [
-          '',
-          '🌙',
-          '🐳',
-          '🦊',
-          '🐼',
-          '🌱',
-          '🪐',
-          '☕',
-          '🎧',
-          '🍀',
-          '⭐',
-        ].includes(u.avatar),
-        '请选择头像',
-      )
+      if ('avatar' in d && d.avatar !== 'keep') {
+        check(avatarIcons.includes(d.avatar), '请选择头像')
+        u.avatar = d.avatar
+        u.picture = ''
+        u.useGoogle = false
+      }
       await change(accountKey(uid), u, rev)
     } else if (action === 'sync') {
       check(d.value && typeof d.value === 'object', '同步内容无效')
@@ -1015,7 +1004,7 @@ export function accountService(x) {
       uid=uuid()
       const name='G_'+uid.slice(0,12)
       const u={uid,name,nick:name,email:to,created:now,role:'member',status:c.review?'pending':'active',epoch:1,googleOnly:true,proof:await proof(uuid()+uuid(),uid),recovery:await hash(env.PEPPER+uuid())}
-      if(binding.sync)syncProfile(u)
+      if(binding.sync){syncProfile(u);u.useGoogle=!!u.photo}
       try{await env.DB.batch([insert(await username(name),{uid}),insert(key,{uid}),insert(accountKey(uid),u),stmt("INSERT INTO config(id,data) SELECT CASE WHEN EXISTS(SELECT 1 FROM config WHERE id GLOB 'gBind40:*' AND id<>'gBind40:owner' AND json_extract(data,'$.sub')=?) THEN ? ELSE ? END,?",binding.sub,accountKey(uid),'gBind40:'+uid,JSON.stringify(binding))])}
       catch{check(false,'注册信息已变动，请重新登录',409)}
       if(u.status==='pending')queueReview(ctx,env,accountKey(uid),u.nick)
@@ -1025,7 +1014,11 @@ export function accountService(x) {
     }
     const {data:u,rev}=await get(accountKey(uid))
     check(u?.status==='active',u?.status==='pending'?'账号待审核':'账号不可用',403)
-    if(binding.sync){syncProfile(u);await change(accountKey(uid),u,rev)}
+    if(binding.sync){
+      syncProfile(u)
+      if(u.photo && u.useGoogle==null && !u.avatar && !u.picture)u.useGoogle=true
+      await change(accountKey(uid),u,rev)
+    }
     return createSession(c,u,false,undefined,undefined,'Google')
   }
   async function firstPassword(d){

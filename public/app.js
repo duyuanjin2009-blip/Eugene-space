@@ -630,7 +630,7 @@ window.addEventListener('focus',reconcileAdmin)
 window.addEventListener('storage', e=>{
   if(e.key==='esAdminChanged')reconcileAdmin()
   if(e.key==='esMemberChanged'&&S.c){
-    if(['home','desk','mine','account','gallery','rooms','messages'].includes(S.page))location.reload()
+    if(['home','desk','mine','account','gallery','rooms','messages','member','u','garden','six'].includes(S.page))location.reload()
     else api('site?lite').then(v=>{S.member=v.member||null}).catch(()=>{})
     return
   }

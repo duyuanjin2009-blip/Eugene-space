@@ -1,3 +1,4 @@
+import { avatarFields, avatarIcons, isPreset, isAvatarImage } from './public/avatar-data.js'
 import {detail as context61} from './details40.js'
 import { siteTranslation } from './translate6.js'
 import { smsStatus, saveSMS } from './sms6.js'
@@ -363,8 +364,7 @@ export async function six(x) {
   const profile = (a) => ({
     uid: a.uid,
     nick: a.nick,
-    picture: a.picture,
-    photo: a.useGoogle ? a.photo : '',
+    ...avatarFields(a),
     bio: a.bio,
     frame: a.frame6,
     title: a.title6,
@@ -515,11 +515,20 @@ export async function six(x) {
     return ok()
   }
   if (action === 'profile') {
-    const v = d.picture || ''
-    check(!v || image(v) || /^preset[0-7]$/.test(v), '请选择头像或重新裁剪')
+    // Partial profile edits must not reset the selected avatar.
+    const nextFace = {}
+    if ('picture' in d || 'google' in d || 'avatar' in d) {
+      const v = d.picture || ''
+      check(!v || isAvatarImage(v) || isPreset(v), '请选择头像或重新裁剪')
+      check(!d.google || !!u.photo, '请先绑定 Google 头像')
+      const avatar = d.avatar ?? u.avatar ?? ''
+      check(avatarIcons.includes(avatar), '请选择有效头像')
+      nextFace.useGoogle = !!d.google
+      nextFace.picture = d.google ? '' : v
+      nextFace.avatar = d.google || v ? '' : avatar
+    }
     await change({
-      picture: v,
-      useGoogle: !!d.google && !!u.photo,
+      ...nextFace,
       private6: !!d.private,
       activity6: !!d.activity,
       hideScore: !!d.hideScore,

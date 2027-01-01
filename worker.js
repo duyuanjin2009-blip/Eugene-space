@@ -1,3 +1,4 @@
+import { avatarFields } from './public/avatar-data.js'
 import {features61,archive61} from './features61.js'
 import {memberTask} from './test-member.js'
 import {six} from './six.js'
@@ -771,7 +772,7 @@ async function route(req, env, ctx) {
       ),
       admin,
       key: env.TS_KEY,
-      member: await accounts.current().then(({user})=>user?{uid:user.uid,nick:user.nick,avatar:user.avatar,picture:user.picture,useGoogle:user.useGoogle,photo:user.photo}:null),
+      member: await accounts.current().then(({user})=>user?{uid:user.uid,nick:user.nick,...avatarFields(user)}:null),
       ai: !!ai.providers.length && (admin ? ai.owner : ai.guest),
       models: admin?ai.providers.map(p=>p.model):[],
       vision: ai.vision && (admin || ai.guestVision),

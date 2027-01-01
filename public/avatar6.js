@@ -1,31 +1,35 @@
+import { badge } from './emotes61.js'
 import { esc } from './ui.js'
+import {
+  avatarFields,
+  avatarPresets,
+  isPreset,
+  initial,
+} from './avatar-data.js'
+
+// Let the text underneath appear if an uploaded or external image cannot load.
+document.addEventListener(
+  'error',
+  (event) => {
+    if (event.target?.matches?.('.memberFace61 > img')) event.target.remove()
+  },
+  true,
+)
 export function face(a) {
-  const p = a?.picture || ''
+  const { avatar, picture, photo } = avatarFields(a)
   const src =
-    a?.useGoogle !== false &&
-    a?.photo &&
-    (a?.useGoogle || !a?.avatar) &&
-    /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(a.photo)
-      ? a.photo
-      : /^preset[0-7]$/.test(p)
-        ? '/pet/' +
-          [
-            'daily0',
-            'daily1',
-            'spring0',
-            'spring1',
-            'autumn0',
-            'winter0',
-            'winter1',
-            'newyear1',
-          ][+p.at(-1)] +
-          '.webp'
-        : p.startsWith('data:image/webp;base64,')
-          ? p
-          : '/pet/daily0.webp'
+    photo ||
+    (isPreset(picture)
+      ? '/pet/puppy/' + avatarPresets[Number(picture.at(-1))] + '.webp'
+      : picture)
+  const glyph = badge(avatar) || esc(initial(a?.nick))
   return (
-    '<img style="width:100%;height:100%;border-radius:inherit;object-fit:cover" src="' +
-    esc(src) +
-    '" alt="" referrerpolicy="no-referrer">'
+    '<span class="memberFace61" aria-hidden="true">' +
+    (src
+      ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(src) + '">'
+      : '') +
+    '<span>' +
+    glyph +
+    '</span></span>'
   )
 }

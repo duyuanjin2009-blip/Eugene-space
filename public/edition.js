@@ -50,10 +50,10 @@ export const titles = {
   channel40: '版本档案',
   auth40: 'Google 授权与绑定', videos:'视频库', journal5:'更新记录', cabinet5:'个人展柜',
 }
-Object.assign(names, titles,{'six/translations':'翻译管理','six/connect/sms':'手机验证码登录与绑定','six/connect':'微信、QQ 与 GitHub','six/panel/sms':'短信服务设置','users/register':'注册设置','users/guard':'人机验证'})
+Object.assign(names, titles,{'six/profile':'头像与隐私','six/translations':'翻译管理','six/connect/sms':'手机验证码登录与绑定','six/connect':'微信、QQ 与 GitHub','six/panel/sms':'短信服务设置','users/register':'注册设置','users/guard':'人机验证'})
 export const stations = {
   账号与验证: ['account','six/connect/sms','six/connect'],
-  会员与装扮: ['six/me','garden','puppy','look40','preferences','inbox40'],
+  会员与装扮: ['six/me','six/profile','garden','puppy','look40','preferences','inbox40'],
   首页与个人: [
     'years',
     'home',
@@ -183,7 +183,7 @@ export async function settings(update) {
 }
 export const files = async (f, folder = '站点素材', access = 'public') =>
   fileUrl(await (await import('./importer.js')).upload(f, { folder, access }))
-export const hints40={'six/panel/sms':'手机验证码 sms 短信服务 商户 通道 twilio unimatrix vonage','six/connect/sms':'手机号码 登录 区号 验证码 sms 绑定','account':'密码 邮箱验证码 注册 找回','maker':'串口 烧录 esp32 ota 固件','garden':'头像框 签名 主页 等级 成就','plus':'图片 文档 批量 压缩 拼图 裁剪 取色 EXIF GIF 音视频 录屏 截帧 音量 开发 JSON 正则 表格 简历 时间戳 单词卡 错题 密码 文件加密 脱敏 测速 电阻 电池 进制 课程表','puppy':'宠物 喂食 洗澡 狗狗','copilot':'AI OCR 语音 文档识别 记忆 摘要','ops61':'功能开关 灰度 测试 运营 后台','users':'普通测试账号 分配 用户管理','admin/files':'上传 网盘 文件','gallery':'上传 图片 图床','admin/games':'上传 游戏包','admin/web':'上传 网页','create40':'写文章 发博客 固件 发布','lab40':'时钟 时间 桌面 左上角 菜单','draw40':'手写 字体','social40':'微信 联系方式 QQ 赞赏','export40':'恢复 备份 维护','bots40':'API 密钥 模型','events40':'访客 记录 日志','pulse':'通知 邮箱 邮件','memo40':'纪念册 相册 模板','load40':'离线 转存 下载','links40':'短链','admin/profile':'Logo 头像 简介'}
+export const hints40={'six/profile':'头像 个人资料 修改 上传 更换 裁剪 表情 昵称首字','six/panel/sms':'手机验证码 sms 短信服务 商户 通道 twilio unimatrix vonage','six/connect/sms':'手机号码 登录 区号 验证码 sms 绑定','account':'密码 邮箱验证码 注册 找回','maker':'串口 烧录 esp32 ota 固件','garden':'头像框 签名 主页 等级 成就','plus':'图片 文档 批量 压缩 拼图 裁剪 取色 EXIF GIF 音视频 录屏 截帧 音量 开发 JSON 正则 表格 简历 时间戳 单词卡 错题 密码 文件加密 脱敏 测速 电阻 电池 进制 课程表','puppy':'宠物 喂食 洗澡 狗狗','copilot':'AI OCR 语音 文档识别 记忆 摘要','ops61':'功能开关 灰度 测试 运营 后台','users':'普通测试账号 分配 用户管理','admin/files':'上传 网盘 文件','gallery':'上传 图片 图床','admin/games':'上传 游戏包','admin/web':'上传 网页','create40':'写文章 发博客 固件 发布','lab40':'时钟 时间 桌面 左上角 菜单','draw40':'手写 字体','social40':'微信 联系方式 QQ 赞赏','export40':'恢复 备份 维护','bots40':'API 密钥 模型','events40':'访客 记录 日志','pulse':'通知 邮箱 邮件','memo40':'纪念册 相册 模板','load40':'离线 转存 下载','links40':'短链','admin/profile':'Logo 头像 简介'}
 export const groups = (lists, filter = '') =>
   Object.entries(lists)
     .map(([t, a]) => {

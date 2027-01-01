@@ -1,8 +1,14 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v6.1.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v6.1.1_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v6.1.1_Beta_Ultra
+
+未设置头像的账号显示昵称首字。[账号资料](https://duyuanjin2009.site/#account)可以选择 10 款图案头像，[头像与隐私](https://duyuanjin2009.site/#six/profile)可以上传裁剪、使用小狗预设、选择已绑定的 Google 头像或恢复昵称首字。旧版预设编号对应新的小狗图，用户上传的图片不做批量改写。
+
+聊天室、AI 消息、好友私聊共用 53 款矢量表情。消息传输和复制使用标准 Unicode 文本。
 
 ### v6.1.0_Beta_Ultra
 

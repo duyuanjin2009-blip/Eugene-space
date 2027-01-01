@@ -624,7 +624,7 @@ export async function open(container, k, id) {
     root.innerHTML =
       nav('recent', 'inbox40', 'channel40', 'updates') +
       (k === 'recent'
-        ? '<div class="hero40"><b>RELEASE</b><h2>v6.1.0_Beta_Ultra</h2>小狗之家、个性化主页、创客中心与运营日报</div>'
+        ? '<div class="hero40"><b>RELEASE</b><h2>v6.1.1_Beta_Ultra</h2>统一用户头像与昵称首字显示</div>'
         : '') +
       f('查找记录','historyQuery','','search','placeholder="标题、版本、平台或分类"')+
       sel('筛选', 'filter', '', {

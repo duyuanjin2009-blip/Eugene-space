@@ -211,7 +211,7 @@ async function garden(root, slug) {
     '</section>' +
     (edit
       ? row(
-          go('six/me', '头像与隐私') +
+          go('six/profile', '头像与隐私') +
             go('six/friends', '好友') +
             go('puppy') +
             button('badge', '分享成就卡') +

@@ -181,3 +181,37 @@ assert.equal((await run('ops', boss)).backups.length, 1)
 console.log(
   'PASS detailed mail formatting, credential exclusion, HTML escaping and archive retention',
 )
+import { avatarFields, initial } from '../public/avatar-data.js'
+assert.equal(initial('  测试'), '测')
+assert.equal(initial('👨‍👩‍👧‍👧Home'), '👨‍👩‍👧‍👧')
+assert.equal(initial('e\u0301lan'), 'e\u0301')
+const googlePhoto = 'https://lh3.googleusercontent.com/avatar-example'
+const who = {
+  uid,
+  nick: 'Example',
+  status: 'active',
+  role: 'member',
+  photo: googlePhoto,
+}
+set('u33:' + uid, who)
+assert.equal(avatarFields(who).photo, '')
+await call('v6/profile', own, { google: true })
+assert.equal((await run('garden')).photo, googlePhoto)
+assert.equal((await call('account/public?uid=' + uid)).photo, googlePhoto)
+await call('account/profile', own, { nick: 'Example', avatar: '🪐' })
+assert.equal((await run('garden')).photo, '')
+assert.equal((await call('v6/me', own)).profile.avatar, '🪐')
+await call('v6/profile', own, { body: 'update', bio: 'bio' })
+assert.equal((await run('garden')).avatar, '🪐')
+await call('v6/profile', own, { picture: 'preset4' })
+await call('account/profile', own, { nick: 'Updated', avatar: 'keep' })
+assert.equal((await run('garden')).picture, 'preset4')
+await call('v6/profile', own, { picture: 'bad-image' }, 400)
+await call('account/profile', own, { nick: 'Updated', avatar: '' })
+assert.deepEqual(avatarFields(await run('garden')), {
+  picture: '',
+  avatar: '',
+  photo: '',
+  useGoogle: false,
+})
+console.log('PASS Google opt-in, Unicode initials, avatar priority and reset')

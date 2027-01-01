@@ -5,7 +5,6 @@ import {
   esc,
   link,
   field,
-  select,
   api,
   toast,
   modal,
@@ -52,6 +51,8 @@ const authTitle = {
   bind: '绑定或更换邮箱',
 }
 import {face} from './avatar6.js'
+import {badge,badgeNames} from './emotes61.js'
+import {avatarIcons} from './avatar-data.js'
 const avatar=u=>'<span class="face33">'+face(u)+'</span>'
 function refresh() {
   try{localStorage.esMemberChanged=Date.now()}catch{}
@@ -281,19 +282,15 @@ export async function accountPage(root, k, id) {
   const local = 'es4:' + u.uid + ':'
   const note = local + 'note'
   const card = (t, h) => box('<h2>' + t + '</h2>' + h)
-  const avatars = [
-    '',
-    '🌙',
-    '🐳',
-    '🦊',
-    '🐼',
-    '🌱',
-    '🪐',
-    '☕',
-    '🎧',
-    '🍀',
-    '⭐',
+  const keepPhoto = !!(u.picture || u.useGoogle)
+  const selected = keepPhoto ? 'keep' : u.avatar || ''
+  const iconChoices = [
+    ...(keepPhoto ? [['keep',u.useGoogle?'Google 头像':'当前图片',face(u)]] : []),
+    ...avatarIcons.map((v,i)=>[v,badgeNames[i],badge(v)||face({nick:u.nick})])
   ]
+  const picker = '<fieldset class="badges61"><legend>选择头像 · 保存资料后生效</legend>' +
+    iconChoices.map(([v,name,art])=>'<label><input type="radio" name="avatar" value="'+esc(v)+'" '+(selected===v?'checked':'')+'><span>'+art+'</span><small>'+name+'</small></label>').join('')+
+    '</fieldset>'
   root.innerHTML =
     box(
       '<div class="spread"><div class="flow">' +
@@ -326,12 +323,8 @@ export async function accountPage(root, k, id) {
       '个人资料',
       '<div id="profile33">' +
         form(
-          select(
-            '头像',
-            'avatar',
-            u.avatar,
-            Object.fromEntries(avatars.map((v) => [v, v || '昵称首字'])),
-          ) +
+          picker +
+            link('six/profile', '上传、裁剪或更换头像', 'soft') +
             field('昵称', 'nick', u.nick, 'text', 'required maxlength=24') +
             field(
               '个人简介 · 对外公开',
@@ -405,6 +398,15 @@ export async function accountPage(root, k, id) {
     $('button',node).onclick=async e=>{e.target.disabled=true;try{await daily(true)}catch(err){e.target.disabled=false;toast(err.message)}}
   }
   daily().catch(()=>$('#daily5',root)?.remove())
+  const editor = $('#profile33 form')
+  const previewFace = () => {
+    const selected = editor.elements.avatar.value
+    const nick = editor.elements.nick.value || u.nick
+    $('.face33',root).innerHTML = face(selected === 'keep' ? u : {nick,avatar:selected})
+    $('[name=avatar][value=""] + span', editor).innerHTML = face({nick})
+  }
+  for(const radio of editor.querySelectorAll('[name=avatar]'))radio.onchange=previewFace
+  editor.elements.nick.oninput = previewFace
   submit($('#profile33'), async (d) => {
     await call('profile', d)
     refresh()
