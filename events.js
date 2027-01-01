@@ -71,7 +71,8 @@ export const fire = (ctx, e, ...args) =>
     signal(e, ...args).catch(() => console.error('event queue', args[0])),
   )
 export function format(c, k, text, at) {
-  const action = ['login','signin','denied','security','brute','device','reset','challenge','bind'].includes(k)?'核对时间与设备。若非本人操作，请在安全中心撤销会话并检查登录方式。':
+  const action = ['seo','index','authFail'].includes(k)?'进入搜索管理中心核对网址、站点地图和最近一次检查。若平台限流，请等待自动重试。':
+    ['login','signin','denied','security','brute','device','reset','challenge','bind'].includes(k)?'核对时间与设备。若非本人操作，请在安全中心撤销会话并检查登录方式。':
     ['failure','api','db','outage','slow','rate','limit','timeout'].includes(k)?'在服务监控中核对故障时间和状态码，关联同一时段的用量、错误及部署。':
     ['review','contribute','comment','report','guest'].includes(k)?'登录审核中心查看原始记录与处理进度。':
     ['create','edit','publish','hide','deleteItem'].includes(k)?'在内容管理核对可见范围、发布计划和版本，必要时查看历史快照。':
@@ -87,7 +88,7 @@ export function format(c, k, text, at) {
           (_, v) =>
             ({ 事件: labels[k], 时间: fmt(at) + ' 北京时间', 详情: text })[v],
         ),
-      ) + '\n\n处理建议　'+action+'\n事件分类　'+safe(labels[k]||k)+' · '+safe(alertLevel(k))+'\n<a href="https://duyuanjin2009.site/#events40">查看事件详情 →</a>',
+      ) + '\n\n处理建议　'+action+'\n事件分类　'+safe(labels[k]||k)+' · '+safe(alertLevel(k))+(['seo','index','authFail'].includes(k)?'\n<a href="https://duyuanjin2009.site/#seo">查看搜索管理中心 →</a>':'')+'\n<a href="https://duyuanjin2009.site/#events40">查看事件详情 →</a>',
   }
 }
 export async function deliver(e, mail, to, msg, secret = protect) {

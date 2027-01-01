@@ -48,7 +48,7 @@ const palettes = {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 function signature(palette, id) {
   const colors = palettes[palette] || palettes.prism
-  return `<svg viewBox="0 0 1000 258" role="img" aria-label="Eugene Du." xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 1000 258" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Eugene Du." xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="1000" y1="0" y2="0">
  ${colors.map((v, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${v}"/>`).join('')}</linearGradient>
  ${ink.map(([x], i) => `<linearGradient id="${id}${i}" href="#${id}" gradientTransform="translate(-${x} 0)"/>`).join('')}</defs>
@@ -218,10 +218,37 @@ export function showWelcome(initial) {
   }
   const timer=digits.length?setInterval(update,1000):0
   document.addEventListener('visibilitychange',update)
+  const viewport=window.visualViewport
+  let fitFrame
+  function fit(){
+    if(!viewport||!root.isConnected||!viewport.width||!viewport.height)return
+    const zoomed=viewport.scale>1.05 && (navigator.maxTouchPoints>0||innerWidth<1060)
+    root.classList.toggle('zoom62',zoomed)
+    if(zoomed){
+      root.style.setProperty('--sig-x',viewport.offsetLeft+'px')
+      root.style.setProperty('--sig-y',viewport.offsetTop+'px')
+      root.style.setProperty('--sig-w',viewport.width+'px')
+      root.style.setProperty('--sig-h',viewport.height+'px')
+    }
+  }
+  function scheduleFit(){
+    cancelAnimationFrame(fitFrame)
+    fitFrame=requestAnimationFrame(fit)
+  }
+  fit()
+  viewport?.addEventListener('resize',scheduleFit)
+  viewport?.addEventListener('scroll',scheduleFit)
+  window.addEventListener('pageshow',scheduleFit)
   let stop
   const start = () => {
     if (root.isConnected && scrollY < root.offsetHeight)
-      stop = animate(root, S.c.welcome || {})
+      try{stop=animate(root,S.c.welcome||{})}
+      catch{
+        // An unsupported Web Animations keyframe must leave the original SVG visible.
+        for(const path of root.querySelectorAll('.w-logo path'))
+          for(const animation of path.getAnimations?.()||[])animation.cancel()
+        root.querySelector('.w-control').hidden=true
+      }
   }
   if (initial) {
     if ($('#launch') && !$('#launch.short')) {
@@ -253,6 +280,10 @@ export function showWelcome(initial) {
   addEventListener('resize', check)
   clear = () => {
     for(const range of ranges)range.removeEventListener('change',adapt)
+    cancelAnimationFrame(fitFrame)
+    viewport?.removeEventListener('resize',scheduleFit)
+    viewport?.removeEventListener('scroll',scheduleFit)
+    window.removeEventListener('pageshow',scheduleFit)
     detach40();clearInterval(timer)
     document.removeEventListener('visibilitychange',update)
     removeEventListener('scroll', check)

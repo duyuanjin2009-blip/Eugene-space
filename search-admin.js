@@ -1,4 +1,4 @@
-import {signal,fire} from './events.js'
+import {signal} from './events.js'
 import { connections, bearer, bingAPI } from './webmaster.js'
 import { read, put, pages, origin, communityPages } from './discover.js'
 import { mailValid, sendMail } from './mail.js'
@@ -154,37 +154,119 @@ async function bingProbe(auth,path) {
   return {discovered:bingDate(v?.DiscoveryDate),crawl:bingDate(v?.LastCrawledDate),http:Number(v?.HttpStatus)||null}
 }
 // The audit never submits URLs or alters the last submission receipt.
+const beijing = at => at ? new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京时间' : '暂无'
+const notify = (env,kind,text) => signal(env,kind,text).catch(()=>console.error('搜索提醒写入失败',kind))
+async function googleMap(g,c) {
+  const v=await g(sitemapAPI(c),null,'GET')
+  if(!v.path)throw Error('empty')
+  return {pending:!!v.isPending,downloaded:v.lastDownloaded,submitted:v.lastSubmitted,
+    errors:Number(v.errors||0),warnings:Number(v.warnings||0),urls:(v.contents||[]).reduce((n,i)=>n+Number(i.submitted||0),0)}
+}
+// Manual and scheduled checks share the same lease, timestamps and previous verdicts.
+export async function checkGoogle(env,protect,manual=false,path='') {
+  const now=Date.now(), key='seo35:googleAudit'
+  const last=await read(env,key)
+  if(!manual&&last.next>now)return
+  if(last.retryAt>now)return {error:'Google 检查冷却至 '+beijing(last.retryAt)}
+  const lock=JSON.stringify({expires:now+180000,id:crypto.randomUUID()})
+  const claim=await env.DB.prepare("INSERT INTO config(id,data) VALUES('seo35:probeLock',?) ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE json_extract(config.data,'$.expires')<=?").bind(lock,now).run()
+  if(!claim.meta.changes)return {error:'已有一批网址正在检查'}
+  try{
+    const c=await read(env,'seo35')
+    if(!manual&&c.autoInspect===false)return
+    const oauth=await connections(env,c)
+    if(!providersFor(c,oauth).google)return {error:'请先授权 Google Search Console'}
+    const site=await read(env,'site')
+    const result=await read(env,'seo35:index')
+    const list=pages(site,c,await communityPages(env)).filter(p=>p.index)
+    const eligible=list.filter(p=>path?p.path===path:manual||!result[p.path]?.at||now-result[p.path].at>=86400000)
+    const batch=eligible.sort((a,b)=>(result[a.path]?.at||0)-(result[b.path]?.at||0)||scorePath(b.path)-scorePath(a.path)).slice(0,manual?10:4)
+    if(!batch.length&&manual)return {error:'没有可检查的公开页面'}
+    const changes=[]
+    let checked=0,map=last.map
+    const outcome=await status(async()=>{
+      const g=await googleAPI(env,c,protect)
+      if(!manual&&(!map?.at||now-map.at>=12*hour)){
+        map={at:now,...await status(()=>googleMap(g,c))}
+        if(map.http===429||map.http===401) return map
+      }
+      for(const p of batch){
+        const v=await g(inspect,{inspectionUrl:origin+p.path,siteUrl:c.property||origin+'/',languageCode:'zh-CN'})
+        const info=v.inspectionResult?.indexStatusResult
+        if(!info?.verdict)throw Error('empty')
+        const prior=result[p.path]
+        const item=result[p.path]={at:Date.now(),verdict:info.verdict,reason:info.coverageState,
+          crawl:info.lastCrawlTime,fetch:info.pageFetchState,canonical:info.googleCanonical,
+          robots:info.robotsTxtState,maps:(info.sitemap||[]).includes(sitemap)}
+        checked++
+        if((prior&&(prior.verdict!==item.verdict||prior.reason!==item.reason))||(!prior&&['PASS','FAIL'].includes(item.verdict))){
+          changes.push([p.title,origin+p.path,(prior?.reason||prior?.verdict||'首次检查')+' → '+(item.reason||item.verdict),
+            '结果 '+item.verdict+' · 取页 '+(item.fetch||'未知')+' · robots '+(item.robots||'未知'),
+            '最近抓取 '+beijing(item.crawl)+' · 站点地图关联 '+(item.maps?'有':'暂未报告'),
+            'Google 规范网址 '+(item.canonical||'暂无')].join('\n'))
+        }
+      }
+      return {ok:true}
+    })
+    if(checked)await put(env,'seo35:index',result)
+    const failures=outcome.error?(last.failures||0)+1:0
+    const retryAt=failures?now+Math.max(hour,backoff(outcome,failures)):0
+    const next=retryAt||(manual?last.next||now:now+hour)
+    await put(env,key,{at:now,next,checked,map,failures,retryAt,error:outcome.error})
+    if(changes.length)await notify(env,'index','Google Search Console · '+changes.length+' 个网址状态变化\n检查时间 '+beijing(now)+'\n'+changes.join('\n\n')+'\n'+origin+'/#seo')
+    if(outcome.error&&last.error!==outcome.error)await notify(env,[401,403].includes(outcome.http)?'authFail':'seo',
+      'Google 网址检查未完成 · '+outcome.error+'\n本批完成 '+checked+' / '+batch.length+'，保留上次成功结果。\n下次检查 '+beijing(retryAt))
+    const issue=m=>m?.error||m?.errors||m?.warnings
+    if(issue(map)&&issue(map)!==issue(last.map)&&!outcome.error)await notify(env,'seo','Google 站点地图异常 · '+sitemap+'\n'+(map.error||map.errors+' 个错误，'+map.warnings+' 个警告'))
+    return {...outcome,checked}
+  }finally{
+    await env.DB.prepare("DELETE FROM config WHERE id='seo35:probeLock' AND data=?").bind(lock).run()
+  }
+}
+
 async function pollBing(env,protect){
   const last=await read(env,'seo35:bingAudit')
   const now=Date.now()
   if(last.next>now)return
   const c=await read(env,'seo35'),oauth=await connections(env,c)
   if(!(c.bingKey||oauth.bing.connected)||oauth.bing.issue)return
-  const auth=await bingCredentials(env,c,oauth,protect)
+  const auth=await status(()=>bingCredentials(env,c,oauth,protect))
   const site=await read(env,'site')
   const list=pages(site,c,await communityPages(env)).filter(v=>v.index&&v.map)
   const info={},paths=rankPaths(list.map(v=>v.path),list)
   for(const k of paths)if(last.info?.[k])info[k]=last.info[k]
-  const map=await status(()=>bingMap(auth))
+  const map=auth.error?auth:await status(()=>bingMap(auth))
   let delay=Math.max(hour,backoff(map,1))
+  const changes=[]
+  const issue=map.error||(/fail|error/i.test(map.state)?map.state:'')
+  if(issue&&issue!==last.issue)changes.push('Bing 地图异常 · '+sitemap+' · '+issue)
   if(!map.error){
-    const batch=paths.filter(k=>!info[k]||info[k].at<now-86400000)
+    const batch=paths.filter(k=>!info[k]||info[k].error||info[k].at<=now-86400000)
       .sort((a,b)=>(info[a]?.at||0)-(info[b]?.at||0)).slice(0,4)
     for(const k of batch){
       const result=await status(()=>bingProbe(auth,k))
-      info[k]={at:now,...result}
+      const prev=info[k]
+      info[k]=result.error?{...prev,at:now,...result}:{at:now,...result}
+      if(result.error&&prev?.error!==result.error)changes.push(origin+k+' · '+result.error)
+      else if(result.http>=400&&prev?.http!==result.http)changes.push(origin+k+' · HTTP '+result.http+' · 抓取 '+beijing(result.crawl))
+      else if(!prev?.crawl&&result.crawl)changes.push(origin+k+' · 首次观测到抓取 '+beijing(result.crawl))
       if(result.error){
         delay=Math.max(delay,backoff(result,1))
         break
       }
     }
   }
-  await put(env,'seo35:bingAudit',{at:now,next:now+delay,map,info})
+  await put(env,'seo35:bingAudit',{at:now,next:now+delay,map,info,issue})
+  if(changes.length)await notify(env,'seo','Bing 抓取与地图变化 · '+beijing(now)+'\n'+changes.join('\n')+'\n下次检查 '+beijing(now+delay)+'。抓取记录不代表已收录。')
 }
 export async function drainSearch(env,protect){
   const next=await read(env,'seo35:next')
-  if(!next.at || next.at<=Date.now()) await notifySearch(env,protect)
-  await pollBing(env,protect)
+  const gate=await read(env,'gate40')
+  if(gate.live&&(!gate.start||gate.start<=Date.now())&&(!gate.end||gate.end>Date.now()))return
+  if((await read(env,'site')).maintenance)return
+  // Complete any OAuth token refresh before launching the two independent audits.
+  if(!next.at || next.at<=Date.now())await notifySearch(env,protect)
+  await Promise.all([pollBing(env,protect),checkGoogle(env,protect)])
 }
 async function processSearch(env, protect, force = false, only = '', channel = '') {
   const c = await read(env, 'seo35'),
@@ -193,7 +275,7 @@ async function processSearch(env, protect, force = false, only = '', channel = '
   const gate=await read(env,'gate40')
   if(site.maintenance||(gate.live&&(!gate.start||gate.start<=Date.now())&&(!gate.end||gate.end>Date.now())))return {n:0,attempted:[],skipped:{queue:'维护中，暂停提交'}}
   const list=pages(site,c,await communityPages(env)).filter(p=>p.index)
-  const current=Object.fromEntries(list.map(p=>[p.path,JSON.stringify([p.updated,p.title,p.desc,p.settings,p.body])
+  const current=Object.fromEntries(list.map(p=>[p.path,JSON.stringify([p.updated,p.title,p.desc,p.settings,p.body,p.help])
     .split('').reduce((n,v)=>(Math.imul(31,n)+v.charCodeAt(0))|0,0)]))
   const mapped=Object.fromEntries(list.filter(p=>p.map).map(p=>[p.path,current[p.path]]))
   const oauth=await connections(env,c),enabled=providersFor(c,oauth)
@@ -222,7 +304,7 @@ async function processSearch(env, protect, force = false, only = '', channel = '
     delta[k]=rankPaths(paths,list)
     if(k==='indexNow') {
       const streak=failures[k]??(old.receipts?.[k]?.result?.includes('429')?1:0)
-      delta[k]=delta[k].slice(0,streak?5:32)
+      delta[k]=delta[k].slice(0,streak>=2?1:streak?3:32)
     }
   }
   const changed=[...new Set(Object.values(delta).flat())]
@@ -242,7 +324,7 @@ async function processSearch(env, protect, force = false, only = '', channel = '
         err.retry=6*3600
         throw err
       }
-      delta.bingUrls=delta.bingUrls.slice(0,Math.min(50,quota.available))
+      delta.bingUrls=delta.bingUrls.slice(0,Math.min(failures.bingUrls?5:10,quota.available))
       await bingCall(auth,'SubmitUrlBatch',{urlList:delta.bingUrls.map(path=>origin+path)})
       return '已提交 '+delta.bingUrls.length+' 个网址'
     })
@@ -324,7 +406,12 @@ async function processSearch(env, protect, force = false, only = '', channel = '
   const due=providers.filter(k=>enabled[k]&&pending[k]>0).map(k=>Math.max(at+15*60000,retryAt[k]||0))
   await put(env,'seo35:next',{at:Math.min(at+hour,...due)})
   const attempted=providers.filter(k=>delta[k]?.length)
-  await signal(env,'seo','站点提交 · '+attempted.map(k=>k+(report[k].error?' 失败':' 完成')).join(' · ')).catch(()=>{})
+  const updates=attempted.filter(k=>!report[k].error||report[k].error!==old[k]?.error)
+  if(updates.length)await notify(env,'seo','搜索提交回执 · '+beijing(at)+'\n'+updates.map(k=>{
+    const receipt=report.receipts[k]
+    return k+' · '+receipt.result+' · 本批 '+receipt.n+' 页 · 待处理 '+pending[k]+' 页'+
+      (retryAt[k]?' · 预计重试 '+beijing(retryAt[k]):'')+'\n'+(receipt.path||delta[k].slice(0,10).join('、'))
+  }).join('\n')+'\n'+origin+'/#seo')
   return {...report,attempted,skipped}
 }
 function audit(list) {
@@ -337,7 +424,7 @@ function audit(list) {
     if (p.title.length > 65) issues.push('标题过长')
     if (p.desc.length < 12) issues.push('摘要过短')
     if (p.desc.length > 165) issues.push('摘要过长')
-    if (p.k.startsWith('item/') && p.body.length < 40 && !p.cover)
+    if (p.k.startsWith('item/') && p.body.length+p.help.length < 40 && !p.cover)
       issues.push('正文较少')
     if (p.body.length > 80 && list.some((q) => q !== p && p.body === q.body))
       issues.push('正文重复')
@@ -493,6 +580,7 @@ export async function searchAdmin({
       settings,
       oauth: await connections(env, c),
       sync: await read(env, 'seo35:sync'),
+      googleAudit:await read(env,'seo35:googleAudit'),
       bingAudit:await read(env,'seo35:bingAudit'),
       rev: record.rev,
       list: list.map(({ body, ...p }) => ({ ...p, body: body.slice(0, 1300) })),
@@ -520,16 +608,7 @@ export async function searchAdmin({
       return bingProbe(auth,d.path)
     }))
   }
-  if(d.op==='mapStatus'){
-    const result=await status(async()=>{
-      const g=await googleAPI(env,c,protect)
-      const v=await g(sitemapAPI(c),null,'GET')
-      if(!v.path)throw Error('empty')
-      return {pending:!!v.isPending,downloaded:v.lastDownloaded,submitted:v.lastSubmitted,
-        errors:Number(v.errors||0),warnings:Number(v.warnings||0),urls:(v.contents||[]).reduce((n,i)=>n+Number(i.submitted||0),0)}
-    })
-    return json(result)
-  }
+  if(d.op==='mapStatus')return json(await status(async()=>googleMap(await googleAPI(env,c,protect),c)))
   if(d.op==='submit'){
     if(d.path)check(list.some(p=>p.index&&p.path===d.path),'请先允许此页面被收录')
     const oauth = await connections(env,c)
@@ -540,38 +619,9 @@ export async function searchAdmin({
   }
   if (d.op === 'links') return json(await links(env, site, list))
   if (d.op === 'inspect') {
-    const g = await googleAPI(env, c, protect).catch(() => null)
-    check(g, '请先授权 Google Search Console')
-    const result = await read(env, 'seo35:index')
     if(d.path)check(list.some(p=>p.index&&p.path===d.path),'请选择允许收录的页面')
-    const subset = list
-      .filter((p) => p.index && (!d.path||p.path===d.path))
-      .sort((a, b) => (result[a.path]?.at || 0) - (result[b.path]?.at || 0) || Number(!!b.kind)-Number(!!a.kind))
-      .slice(0, 10)
-    for (const p of subset) {
-      const v = await status(() =>
-        g(inspect, {
-          inspectionUrl: origin + p.path,
-          siteUrl: c.property || origin + '/',
-          languageCode: 'zh-CN',
-        }),
-      )
-      const info = v.inspectionResult?.indexStatusResult
-      if(!info&&v.error)fire(ctx,env,'authFail','请检查站长授权与资源标识')
-      if (!info) {
-        await put(env,'seo35:index',result)
-        return json({ error: v.error || '检查失败' }, 400)
-      }
-      if(result[p.path]?.verdict!==info.verdict)fire(ctx,env,'index',p.path+' · '+info.verdict)
-      result[p.path] = {
-        at: Date.now(),
-        verdict: info.verdict,
-        reason: info.coverageState, crawl:info.lastCrawlTime, fetch:info.pageFetchState,
-        canonical:info.googleCanonical,robots:info.robotsTxtState, maps:(info.sitemap||[]).includes(sitemap),
-      }
-    }
-    await put(env, 'seo35:index', result)
-    return json({ ok: true })
+    const outcome=await checkGoogle(env,protect,true,d.path)
+    return json(outcome,outcome.error?400:200)
   }
   if (d.op === 'traffic') {
     const n = [7, 30, 90].includes(d.n) ? d.n : 7
@@ -597,6 +647,7 @@ export async function searchAdmin({
       if (d['clear' + k]) delete c[k]
       else if (d[k]?.trim()) c[k] = await protect(env, d[k].trim())
     }
+    if('autoInspect' in d)c.autoInspect=!!d.autoInspect
     c.bingUrls = !!d.bingUrls
     c.key = d.indexNow ? c.key || crypto.randomUUID().replaceAll('-', '') : ''
   } else {

@@ -21,9 +21,38 @@ const front=window===parent&&location.pathname==="/"&&(!location.hash||/^#\/?hom
 const quick=!replay&&(((front||location.pathname!=="/")&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
 if(front&&quick)launch.classList.add('frontWait')
 const speed=Number(localStorage.introSpeed)||1
+// A fixed element follows the layout viewport. The visible rectangle may be
+// much smaller and offset during browser zoom or a chrome/orientation change.
+const viewport=window.visualViewport
+let resizeFrame
+function fit(){
+ const width=viewport?.width||document.documentElement.clientWidth
+ const height=viewport?.height||innerHeight
+ if(!width||!height||done)return
+ Object.assign(launch.style,{
+   inset:'auto',left:(viewport?.offsetLeft||0)+'px',top:(viewport?.offsetTop||0)+'px',
+   width:width+'px',height:height+'px'
+ })
+ const space=Math.max(16,height-116)
+ launch.style.setProperty('--logo-height',space+'px')
+ launch.style.setProperty('--logo-width',Math.floor(space*1080/456)+'px')
+}
+function resize(){
+ cancelAnimationFrame(resizeFrame)
+ resizeFrame=requestAnimationFrame(fit)
+}
+function watch(on){
+ const method=on?'addEventListener':'removeEventListener'
+ for(const name of ['resize','orientationchange','pageshow'])window[method](name,resize)
+ for(const name of ['resize','scroll'])viewport?.[method](name,resize)
+}
+fit()
+watch(true)
 function exit(){
- if(!launch.isConnected||done)return
+ if(done)return
  done=true
+ watch(false)
+ cancelAnimationFrame(resizeFrame)
  cancelAnimationFrame(raf)
  clearTimeout(backup)
  document.removeEventListener('visibilitychange',visibility)
@@ -106,10 +135,12 @@ draw=render
 c.canvas.className='launch-logo'
 c.canvas.setAttribute('aria-label','Eugene Du.')
 draw(0)
+c.canvas.addEventListener('contextlost',fallback,{once:true})
 launch.prepend(c.canvas)
 launch.querySelector('svg').style.display='none'
 }catch{fallback()}
 function fallback(){
+ if(staticOnly||done)return
  staticOnly=true
  launch.querySelector('canvas')?.remove()
  launch.querySelector('svg').style.display=''

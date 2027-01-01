@@ -1,3 +1,4 @@
+import {guide, recommendations} from './public/reading62.js'
 import {credit} from './public/origin.js'
 import {bot as recordBot} from './visits.js'
 import { sections, cleanPath, brandedTitle } from './public/paths.js'
@@ -46,19 +47,22 @@ export function pages(site, c, posts=[]) {
     const community=k.startsWith('six/article/')
     const kind=community?'社区文章':item.type==='games'?'在线游戏':item.type==='blog'?'博客文章':''
     const snippet=preview(desc) && preview(desc)!==title?preview(desc):preview(body)
-    const intro=kind==='在线游戏'&&!snippet?'在杜源锦的游戏厅打开《'+title+'》，查看游戏介绍和启动入口，或浏览更多在线游戏。':''
+    const help=guide(path, title)
     const autoTitle=kind==='在线游戏' && title.length>56?title.replace(/: .{20,}$/,''):title
     const name=brandedTitle(plain(a.title||autoTitle).slice(0,104))
     const details=snippet.length>8?snippet:preview(body)||snippet
     const fallback=item.type==='music'?[title,details,'在线收听'].filter(Boolean).join(' · '):
       item.type==='models'&&details.length<10?'查看杜源锦在模型栏目分享的《'+title+'》及相关信息。':
       item.type==='notice'?'站点公告 · '+title+' · '+details:preview(desc||body||title)
-    const summary=a.desc?plain(a.desc).slice(0,240):compact(intro||(kind?[plain(title),kind,snippet,plain(item.version)].filter(Boolean).join(' · '):fallback))
+    const summary=a.desc?plain(a.desc).slice(0,240):compact(
+      (!item.id&&!['home','about'].includes(k)&&help) ? [sections[k]||title,help].join(' · ') :
+      (help && (kind==='在线游戏'||item.type==='projects'||snippet.length<10)) ? [title,help].join(' · ') : (kind?[plain(title),kind,snippet,plain(item.version)].filter(Boolean).join(' · '):fallback))
     out.push({
       path,
       k,
       title: name,
       desc: summary.includes('杜源锦')?summary:'杜源锦 · '+summary,
+      help,
       body: plain(body).slice(0, 64000),
       community, kind, modified:modified(item.updated),
       alt: a.alt || name,
@@ -104,7 +108,7 @@ export function pages(site, c, posts=[]) {
   for(const [k,label] of [['blog','博客'],['games','游戏厅']]){
     const hub=out.find(p=>p.k===k)
     if(!hub)continue
-    const children=out.filter(p=>p.index&&p.path.startsWith('/'+k+'/')).sort((a,b)=>(Date.parse(b.modified)||0)-(Date.parse(a.modified)||0))
+    const children=out.filter(p=>p.index&&(p.path.startsWith('/'+k+'/')||(k==='blog'&&p.community))).sort((a,b)=>(Date.parse(b.modified)||0)-(Date.parse(a.modified)||0))
     if(!children.length)continue
     if(!hub.settings.desc)hub.desc=compact('杜源锦的'+label+' · '+(k==='games'?'浏览 '+children.length+' 款在线游戏，查看玩法与启动入口。':'阅读最新文章和项目笔记。')+children.slice(0,3).map(p=>p.title.replace(/ · 杜源锦$/,'')).join('、'))
     hub.modified=children[0].modified
@@ -340,18 +344,20 @@ export async function discover(req, env, ctx) {
       '@type':'ListItem',position:i+1,name:v.title,item:origin+v.path,
     })),
   })
-  const related=allowed.filter(v=>dest==='/blog'?(v.community||v.kind==='博客文章'):dest==='/games'&&v.kind==='在线游戏')
+  const related=allowed.filter(v=>dest==='/blog'?(v.community||v.kind==='博客文章'):
+    dest!=='/' && dest.split('/').length===2 && v.path.startsWith(dest+'/'))
+  const directory=allowed.map(v=>[v.path,v.title])
+  const more=recommendations(dest,p.title,directory,a.related||[])
+  const reading=more.filter(([href])=>!related.some(v=>v.path===href))
+  const help=p.help?'<p>'+esc(p.help)+'</p>':''
+  const intro=p.help&&p.desc.includes(p.help)?'':'<p>'+esc(p.desc)+'</p>'
   if(related.length)schema['@graph'].push({'@type':'ItemList',itemListElement:related.map((v,i)=>({'@type':'ListItem',position:i+1,url:origin+v.path,name:v.title}))})
   const head =
     '<link rel="alternate" type="application/rss+xml" href="/feed.xml" title="杜源锦 · 博客">' +
     '<meta name="space-related" content="' +
-    esc(
-      JSON.stringify(
-        allowed
-          .filter((v) => a.related?.includes(v.path))
-          .map((v) => [v.path, v.title]),
-      ),
-    ) +
+    esc(JSON.stringify(reading)) +
+    '"><meta name="space-directory" content="' +
+    esc(JSON.stringify(directory.slice(0,250))) +
     '"><title>' +
     esc(p.title) +
     '</title><link rel="canonical" href="' +
@@ -387,17 +393,16 @@ export async function discover(req, env, ctx) {
   const html =
     '<main class="static516"><h1>' +
     esc(p.title) +
-    '</h1><p>' +
-    esc(p.desc) +
-    '</p>' +
+    '</h1>' + intro +
     (p.cover && /^(https:\/\/|\/api\/file\/)/.test(p.cover)
       ? '<img width="420" alt="' + esc(p.alt) + '" src="' + esc(p.cover) + '">'
       : '') +
     '<article>' +
-    credit(p,esc)+(p.community?'<p>'+esc(by)+'</p>':'')+esc(p.body) +
+    credit(p,esc)+(p.community?'<p>'+esc(by)+'</p>':'')+esc(p.body) + help +
     '</article>'+(p.kind&&parent?'<p><a href="'+esc(parentPath)+'">'+(p.kind==='在线游戏'?'返回游戏厅':'更多博客文章')+'</a></p>':'')+
-    (related.length?'<section><h2>'+(dest==='/blog'?'文章目录':'游戏目录')+'</h2>'+related.map(v=>'<h3><a href="'+esc(v.path)+'">'+esc(v.title)+'</a></h3><p>'+esc(v.desc)+'</p>').join('')+'</section>':'')+'<nav>' +
-    links.filter(v=>!related.includes(v)&&(!p.kind||parent!==v))
+    (related.length?'<section><h2>'+(dest==='/blog'?'文章目录':dest==='/games'?'游戏目录':esc(sections[p.k]||'内容')+'目录')+'</h2>'+related.map(v=>'<h3><a href="'+esc(v.path)+'">'+esc(v.title)+'</a></h3><p>'+esc(v.desc)+'</p>').join('')+'</section>':'')+
+    (reading.length?'<section><h2>继续浏览</h2>'+reading.map(([href,name])=>'<p><a href="'+esc(href)+'">'+esc(name)+'</a></p>').join('')+'</section>':'')+'<nav>' +
+    links.filter(v=>!reading.some(([href])=>href===v.path)&&!related.includes(v)&&(!p.kind||parent!==v))
       .map(
         (v) => '<p><a href="' + esc(v.path) + '">' + esc(v.title) + '</a></p>',
       )

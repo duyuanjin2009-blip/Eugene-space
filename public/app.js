@@ -1,8 +1,9 @@
 import {effects} from './effects5.js?v=513'
-import {brandedTitle} from './paths.js'
+import {brandedTitle,cleanPath} from './paths.js'
+import {guide,recommendations} from './reading62.js'
 import {clearRail} from './floors.js'
 import {observe} from './observe.js'
-import {showWelcome,removeWelcome} from './welcome.js'
+import {showWelcome,removeWelcome} from './welcome.js?v=620'
 import {kitName} from './tool-list.js'
 import { localize } from './languages.js?v=517'
 import { quickActions } from './quick517.js'
@@ -188,7 +189,7 @@ async function render() {
   else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     wrap('搜索管理中心','<div id="seo35" class="stack"></div>','admin')
     $('.container').classList.add('ready')
-    await (await import('./seo.js?v=601')).panel(document.getElementById('seo35'))
+    await (await import('./seo.js?v=620')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
@@ -204,20 +205,40 @@ async function render() {
   if(S.page===k){enhance(k,id);observe(S.analytics,k,id)
     import('./refresh.js').then(m=>{if(S.page===k)m.refresh(k,id)}).catch(e=>console.warn('页面扩展加载失败',e.message))
   }
-  if(!location.hash&&k==='item'){
-    const more=document.querySelector('meta[name=space-related]')?.content
-    if(more){
-      const section=document.createElement('section')
-      section.className='box stack'
-      section.innerHTML='<h2>相关内容</h2>'
-      for(const [path,title] of JSON.parse(more)){
-        const a=document.createElement('a')
-        a.href=path
-        a.textContent=title
-        section.append(a)
+  if(S.page===k && k!=='home' && !S.gate && !S.c.maintenance){
+    const item=k==='item'?find(id):null
+    const path=cleanPath(dest,item)
+    const container=app.querySelector('main.container')
+    if(path && container){
+      const directory=JSON.parse(document.querySelector('meta[name=space-directory]')?.content||'[]')
+      const title=item?.title||directory.find(([href])=>href===path)?.[1]||''
+      const tip=guide(path,title)
+      const related=location.hash?recommendations(path,title,directory):
+        JSON.parse(document.querySelector('meta[name=space-related]')?.content||'[]')
+      if(tip||related.length){
+        const section=document.createElement('section')
+        section.className='box stack reading62'
+        if(tip){
+          const text=document.createElement('p')
+          text.textContent=tip
+          section.append(text)
+        }
+        if(related.length){
+          const h=document.createElement('h2')
+          h.textContent='继续浏览'
+          section.append(h)
+          for(const [href,name] of related){
+            const a=document.createElement('a')
+            a.href=href
+            a.textContent=name.replace(/ · 杜源锦$/,'')
+            section.append(a)
+          }
+        }
+        container.append(section)
       }
-      app.querySelector('.container')?.append(section)
     }
+  }
+  if(!location.hash&&k==='item'){
     const alt=document.querySelector('meta[property="og:image:alt"]')?.content
     const img=app.querySelector('.articlepic img,.textbody img')
     if(img&&alt)img.alt=alt

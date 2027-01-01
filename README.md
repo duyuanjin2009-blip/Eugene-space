@@ -1,8 +1,18 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v6.1.1_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v6.2.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v6.2.0_Beta_Ultra
+
+手机启动签名随可见区域、缩放与旋转调整，绘制异常时回退到静态签名。游戏、工具和项目增加导读与相关链接。公开栏目的收录设置保持不变，空栏目也提供独立的浏览说明。
+
+[搜索管理中心](https://duyuanjin2009.site/#seo)分别显示 Google 网址检查结果与 Bing 发现、抓取记录。已授权 Google 后默认每小时检查至多 4 页，成功检查后至少间隔 24 小时再自动检查同一页。管理员可关闭自动检查或手动检查。地图提交与抓取均无法保证最终收录。
+
+Bing 直推按配额分批，IndexNow 遇到限流会缩小批量并等待重试。通过[通知与访客](https://duyuanjin2009.site/#pulse)配置「Google 收录变化」「SEO 提交与检查」「站长授权失效」的邮箱、发送频率和模板。首次检测到异常或状态变化时合并同批网址，保留上次成功结果。
+
+运行 `npm run build` 后执行 `npm run test:62` 测试静态内容、隐私边界、定时检查、重试与移动端布局。浏览器测试使用本地 Chromium 和内存数据库。
 
 ### v6.1.1_Beta_Ultra
 

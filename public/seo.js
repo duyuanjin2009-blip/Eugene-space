@@ -77,6 +77,22 @@ export async function panel(root, selected = '/') {
   const recentMap=d.bingAudit?.at>last.mapBing?.at||!last.mapBing?d.bingAudit?.map:last.mapBing
   const mapText=map=>map.error||(!map.found?'Bing 暂未返回本地图记录':
     ['地图状态 '+(({Success:'成功',Pending:'等待处理',Failed:'失败'})[map.state]||map.state||'未知'), '平台报告 '+(map.count??'未知')+' 个网址','提交 '+date(map.sent),'读取 '+date(map.read)].join(' · '))
+  const active=list.filter(p=>p.index)
+  const g=d.googleAudit||{}, bing=d.bingAudit||{}
+  const probes=active.filter(p=>p.map).map(p=>bing.info?.[p.path]).filter(Boolean)
+  const waiting=active.filter(p=>/无法识别此网址|unknown to google/i.test(inspection[p.path]?.reason)).length
+  const stale=active.filter(p=>inspection[p.path]?.at<last.receipts?.google?.at).length
+  const metric=(name,n)=>'<div><b>'+n+'</b><small>'+name+'</small></div>'
+  const auto=!connected.google?'未接入':c.autoInspect===false?'自动检查已关闭':'下次轮查 '+(g.next?date(g.next):'等待定时任务')
+  const dashboard='<div class="search62">'+
+    '<section><h3>Google · 收录</h3><div>'+metric('确认收录',indexed)+metric('待发现',waiting)+metric('其他结果',scanned-indexed-waiting)+metric('未检查',active.length-scanned)+'</div>'+
+    '<small>上次检查 '+date(g.at)+' · '+auto+'</small>'+
+    (stale?'<small>'+stale+' 个结果早于最近一次地图提交</small>':'')+
+    '<small>'+esc(g.error||g.map?.error||(g.map?'地图读取 '+date(g.map.downloaded)+' · '+g.map.urls+' 个网址 · '+g.map.errors+' 个错误':'等待站点地图回执'))+'</small></section>'+
+    '<section><h3>Bing · 抓取</h3><div>'+metric('有抓取记录',probes.filter(p=>p.crawl).length)+metric('仅发现',probes.filter(p=>p.discovered&&!p.crawl).length)+metric('待确认',active.filter(p=>p.map).length-probes.filter(p=>p.discovered||p.crawl).length)+metric('查询或响应异常',probes.filter(p=>p.error||p.http>=400).length)+'</div>'+
+    '<small>检查 '+date(bing.at)+' · 下次轮查 '+date(bing.next)+'</small><small>'+esc(recentMap?mapText(recentMap):'等待站点地图回执')+'</small>'+
+    '<small>统计范围为地图内网址。异常单独计数，抓取后仍需等待平台决定是否收录。</small></section></div>'+
+    '<small>Google 每小时最多检查 4 页，成功结果保留至少 24 小时。限流时自动延后。'+link('pulse','配置收录变化与异常邮件','soft')+'</small>'
   const entry=p=>{
     const r=inspection[p.path]
     const reason=!p.index?'已禁止收录':!r?'尚未检查':r.verdict==='PASS'?'已收录':
@@ -88,7 +104,7 @@ export async function panel(root, selected = '/') {
       (r?.fetch?' · '+esc(r.fetch):'')+(r?.robots?' · '+esc(r.robots):'')+'</small>'+
       (p.index&&connected.google?button('probe'+p.path,'查 Google'):'')+
       (p.index&&connected.bing?'<div class="stack">'+button('bingProbe'+p.path,'查 Bing 抓取')+
-        '<small role="status">'+esc(reportBing(d.bingAudit?.info?.[p.path]))+'</small></div>':'')+'</section>'
+        '<small role="status">'+esc(reportBing(d.bingAudit?.info?.[p.path]))+' · 检查 '+date(bing.info?.[p.path]?.at)+'</small></div>':'')+'</section>'
   }
   const content=list.filter(p=>p.kind)
   root.style.overflowWrap = 'anywhere'
@@ -110,7 +126,7 @@ export async function panel(root, selected = '/') {
           (connected.google?button('inspect', '检查 Google 下一批 10 页'):'') +
             button('notify', '更新地图和变更网址'),
         ) +
-        '<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
+        dashboard+'<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
         (connected.bing?button('bingStatus','查看 Bing 地图和配额')+'<div role="status" id="mapBing6">'+(recentMap?esc(mapText(recentMap)):'')+'</div>':'')+
         (connected.google?button('mapStatus','查看 Google 地图读取情况')+'<div role="status" id="map516"></div>':''),
     ) +
@@ -190,6 +206,7 @@ export async function panel(root, selected = '/') {
                 ) + (c[k] ? check('clear' + k, '清除 ' + v, false) : ''),
             )
             .join('') +
+          check('autoInspect','每小时自动轮查 Google 收录，优先检查最久未更新的网址',c.autoInspect!==false) +
           check('bingUrls', '启用 Bing 网址直推（按额度提交变更）', c.bingUrls!==false) +
           check('indexNow', '启用 IndexNow 自动提交', !!c.key) +
           field(
@@ -246,7 +263,7 @@ export async function panel(root, selected = '/') {
     )
   const $ = (s) => root.querySelector(s)
   submit(root, async (v) => {
-    await call({ ...v, rev: d.rev, op: 'settings' })
+    await call({ ...v, autoInspect:!!v.autoInspect, rev: d.rev, op: 'settings' })
     await panel(root, selected)
     toast('平台设置已保存')
   })
