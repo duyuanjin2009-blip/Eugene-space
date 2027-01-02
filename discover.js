@@ -172,7 +172,19 @@ export async function discover(req, env, ctx) {
   }
   if(path==='/images.xml'||path==='/robots.txt'){
     const images=[],rules=new Set()
-    const ids=new Set((await env.DB.prepare("SELECT id FROM files WHERE access IN ('public','listed') AND mime LIKE 'image/%' AND (expiry=0 OR expiry>?)").bind(Date.now()).all()).results.map(row=>row.id))
+    // Only consider covers referenced by pages that are both indexable and in the map.
+    // Attached files can appear on public pages without a separate library entry.
+    const candidates=map.flatMap(({cover})=>{
+      if(!cover)return []
+      try{
+        const u=new URL(cover,origin)
+        return u.origin===origin&&!u.search&&!u.hash&&/^\/api\/file\/[\w-]+$/.test(u.pathname)
+          ? [u.pathname.slice(10)] : []
+      }catch{return []}
+    })
+    const ids=new Set((await env.DB.prepare(
+      "SELECT id FROM files WHERE id IN (SELECT value FROM json_each(?)) AND access IN ('public','listed','attached') AND mime LIKE 'image/%' AND (expiry=0 OR expiry>?)"
+    ).bind(JSON.stringify(candidates),Date.now()).all()).results.map(row=>row.id))
     for(const page of map){
       if(!page.cover)continue
       let u

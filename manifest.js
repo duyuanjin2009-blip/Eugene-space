@@ -7,7 +7,7 @@ export const manifest={
   "connect40.js": "bc54ef2c2b002140b9266691654a8b453219f35d",
   "cover-frame.js": "65733e867ac277e913c7b4bfb04d2b3a84fd65e4",
   "details40.js": "ad8d38cee467229d37471bf3742c719e14207c26",
-  "discover.js": "d58d81677d15bacf365baef251bc794ed97a3a32",
+  "discover.js": "b817a7805b4c36ce6e230011cfc5a922c1369459",
   "events.js": "b1025a2fea63185a12c94a8ed7b61d3c7158b666",
   "extensions.js": "a49389329d0f36f9b64567c992951f4c4d76c33f",
   "features61.js": "b7ba88aa99c88b9c5d7c00de42930be6a1b96956",

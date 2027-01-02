@@ -63,20 +63,31 @@ const photo = (id, opts = {}) => ({
 set('site', {
   items: [
     photo('public'),
+    photo('attached'),
+    photo('signed', { cover: '/api/file/signed?token=example' }),
     photo('locked'),
     photo('draft', { draft: true }),
     photo('expired'),
     photo('hidden', { private: true }),
   ],
 })
-for (const id of ['public', 'locked', 'draft', 'expired', 'hidden'])
+for (const id of [
+  'public',
+  'attached',
+  'unused',
+  'signed',
+  'locked',
+  'draft',
+  'expired',
+  'hidden',
+])
   db.prepare(
     'INSERT INTO files(id,name,mime,access,expiry) VALUES(?,?,?,?,?)',
   ).run(
     id,
     id,
     'image/jpeg',
-    id === 'locked' ? 'private' : 'public',
+    id === 'locked' ? 'private' : id === 'public' ? 'public' : 'attached',
     id === 'expired' ? 1 : 0,
   )
 for (const path of ['/images.xml', '/robots.txt']) {
@@ -87,7 +98,11 @@ for (const path of ['/images.xml', '/robots.txt']) {
   )
   const text = await r.text()
   assert.match(text, /\/api\/file\/public/)
-  assert.doesNotMatch(text, /\/api\/file\/(locked|draft|expired|hidden)/)
+  assert.match(text, /\/api\/file\/attached/)
+  assert.doesNotMatch(
+    text,
+    /\/api\/file\/(locked|draft|expired|hidden|unused|signed)/,
+  )
   if (path.endsWith('txt')) assert.match(text, /Sitemap: .*images.xml/)
 }
 await run('summary63', own, null, 403)
