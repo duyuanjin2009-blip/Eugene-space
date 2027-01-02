@@ -292,9 +292,16 @@ export const merge = (s) => {
 export const list = (k) => S.c.items.filter((v) => v.type === k)
 export const find = (id) => S.c.items.find((i) => i.id === id)
 export const on = (k) => !S.c.hidden.includes(k)
-export function toast(m) {
+export function toast(m,undo) {
   const t = $('#toast')
+  t.setAttribute('role','status')
   t.textContent = m
+  if(typeof undo==='function'){
+    const b=document.createElement('button')
+    b.type='button';b.textContent='撤销';b.className='soft'
+    b.onclick=()=>{undo();toast('已撤销')}
+    t.append(b)
+  }
   t.classList.add('show')
   clearTimeout(toast.timer)
   toast.timer = setTimeout(() => t.classList.remove('show'), 3400)

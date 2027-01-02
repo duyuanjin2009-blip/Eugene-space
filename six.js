@@ -1,3 +1,4 @@
+import {rememberFace} from './features63.js'
 import { avatarFields, avatarIcons, isPreset, isAvatarImage } from './public/avatar-data.js'
 import {detail as context61} from './details40.js'
 import { siteTranslation } from './translate6.js'
@@ -526,6 +527,7 @@ export async function six(x) {
       nextFace.useGoogle = !!d.google
       nextFace.picture = d.google ? '' : v
       nextFace.avatar = d.google || v ? '' : avatar
+      await rememberFace(env,u,nextFace)
     }
     await change({
       ...nextFace,

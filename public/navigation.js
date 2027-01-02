@@ -23,7 +23,7 @@ export function remember() {
   positions.set(here, v)
 }
 export function enhance(k, id) {
-  here = location.hash.slice(1) || 'home'
+  here = location.hash.slice(1) || document.querySelector('meta[name=space-route]')?.content || 'home'
   const a = k === 'item' ? find(id) : null
   const v = localStorage.esPrivate==='1'?null:positions.get(here)
   if (v) {
@@ -48,7 +48,7 @@ export function enhance(k, id) {
   if (
     [
       'home',
-      'admin',
+      'admin','summary63','ops61','seo','personal63',
       'layout','account','mailadmin','users',
       'share',
       'vault',
@@ -78,7 +78,7 @@ export function enhance(k, id) {
   const title = a?.title || tool || names[k]
   if (!title || !on(a?.type || k)) return
   if(k==='member'&&!id)return
-  const path = a || tool || k==='member' ? here : k
+  const path = a || tool || k==='member'||k==='six' ? here : k
   const rec = { path, title, at: Date.now(), kind: a?.type || k }
   saveList(
     'recent',
@@ -106,6 +106,7 @@ export function enhance(k, id) {
         : [rec, ...old],
     )
     show()
+    toast('收藏已更新',()=>{saveList('stars',old);show()})
   }
   if (k === 'games' && $('#catalog')) {
     const r = document.createElement('button')

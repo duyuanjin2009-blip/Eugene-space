@@ -40,7 +40,7 @@ export function desk(root, c, nav, dash) {
     localStorage.deskPins37 || '["layout","publish","seo","pulse"]',
   )
   el.innerHTML =
-    '<div class="spread"><h2>工作台</h2>' +
+    '<div class="spread"><h2>工作台</h2>' + link('summary63','站长数据总览','primary') +
     b('year', '年度报告') +
     '</div><div id="stats37" class="grid"></div><div id="extras37" class="flow"></div>' +
     field(

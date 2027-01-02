@@ -358,7 +358,7 @@ export async function accountPage(root, k, id) {
             '<div class="spread device33"><div><strong>' +
             (s.current ? '本机' : '其他设备') +
             '</strong><small>' +
-            esc(s.agent) +
+            esc(s.agent) + (s.country?' · '+esc(s.country):'') +
             '<br>' +
             stamp(s.created) +
             '</small></div>' +

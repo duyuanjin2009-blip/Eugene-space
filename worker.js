@@ -2346,6 +2346,7 @@ async function route(req, env, ctx) {
         for (const url of [
           a.url,
           a.cover,
+          a.coverSmall63,
           a.download,
           ...(a.attachments || []).map((x) => x.url),
         ]) {

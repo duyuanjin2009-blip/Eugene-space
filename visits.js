@@ -116,6 +116,11 @@ export async function record({
   const visitor = (await hash(e.PEPPER + 'v' + d.visitor)).slice(0, 20),
     sid = d.sid,
     now = Date.now()
+  if(d.op==='intro63'&&['complete','timeout','skipped','static','interrupted'].includes(d.result)){
+    await throttle('visitact',80)
+    await q(e,"UPDATE visits354 SET info=json_set(info,'$.intro63',?) WHERE id=? AND visitor=? AND sid=? AND json_extract(info,'$.intro63')='playing'",d.result,d.id,visitor,sid).run()
+    return json({ok:true})
+  }
   if (!['page', 'pulse', 'action', 'close'].includes(d.op))
     return json({ skip: true })
   if (d.op !== 'page') {
@@ -199,6 +204,8 @@ export async function record({
     permission: d.consent === 'default' ? '默认允许' : '主动同意',
     user: member ? trim(member.nick || member.name) : '',
     lang: trim(d.lang, 16),
+    ready63:Math.min(120000,Math.max(0,Math.round(+d.ready63||0))),
+    intro63:['playing','direct','timeout','static','complete','skipped'].includes(d.intro63)?d.intro63:undefined,
     screen: trim(d.screen, 26),
     viewport: trim(d.viewport, 20),
     theme: d.dark ? '深色' : '浅色',

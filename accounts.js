@@ -12,6 +12,7 @@ import { leaveRooms } from './extensions.js'
 const day = 86400000
 // Keep room in the existing JSON request budget for the other sign-in fields.
 const mailFits = length => Number.isSafeInteger(length) && length > 0 && length + 9000 <= 128000
+import {rememberFace} from './features63.js'
 export function mailCode(c) {
   const mixed=c.codeStyle==='mixed'
   const alphabet=mixed?'23456789ABCDEFGHJKLMNPQRSTUVWXYZ':'0123456789'
@@ -395,6 +396,9 @@ export function accountService(x) {
     check(u.status === 'active', '账号已停用，请联系站长', 403)
     const raw = uuid(),
       seconds = remember ? 2592000 : 86400
+    const country=/^[A-Z]{2}$/.test(req.cf?.country)&&req.cf.country!=='XX'?req.cf.country:''
+    const previous=u.country63
+    const changed=!!(country&&previous&&country!==previous)
     const agent = clean(req.headers.get('User-Agent'), 150)
     const seen = (await devices(u.uid)).some(
       (r) => JSON.parse(r.data).agent === agent,
@@ -404,20 +408,25 @@ export function accountService(x) {
       uid: u.uid,
       nick: u.nick,
       sid: uuid(),
-      agent,
+      agent,country,
       epoch: u.epoch || 0,
       created: now,
       expires: now + seconds * 1000,
     })
     await run(
-      "UPDATE config SET data=json_set(data,'$.last',?) WHERE id=?",
-      now,
+      "UPDATE config SET data=json_set(data,'$.last',?,'$.country63',?) WHERE id=?",
+      now,country||previous||'',
       accountKey(u.uid),
     )
     await track('登录', u.uid,'\n显示名 '+cleanLabel(u.nick)+' · 身份 '+u.role+' · 方式 '+method+' · '+(seen?'常用设备':'首次使用此设备')+'\n客户端 '+cleanLabel(agent)+' · 会话 '+(remember?'30 天':'24 小时'))
     ctx.waitUntil(loginReward(env,u,now).catch(()=>console.warn('login reward pending')))
     if (!seen) fire(ctx, env, 'device', '新设备登录 · '+cleanLabel(u.nick)+' · '+cleanLabel(agent))
-    if (!seen && !recovery && c.alerts && u.email)
+    if(changed){
+      const text='登录地区变化 · '+previous+' → '+country+' · '+new Date(now).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京时间。地区由网络估算，漫游或代理也可能触发。若非本人操作，请退出其他设备并修改密码。'
+      fire(ctx,env,'security',text+' · '+cleanLabel(u.nick))
+      await put('six:note:'+u.uid+':'+uuid(),{at:now,text,ref:''})
+      if(!recovery&&c.alerts&&u.email)ctx.waitUntil(sendMail(x,c,u.email,'notice','',{title:'Eugene Space · 登录地区变化',body:text+'<br><a href="https://duyuanjin2009.site/#account">查看登录设备</a>'}).catch(()=>{}))
+    }else if (!seen && !recovery && c.alerts && u.email)
       ctx.waitUntil(sendMail(x, c, u.email, 'login').catch(() => {}))
     return json({ ok: true, recovery }, 200, sessionCookie(raw, seconds))
   }
@@ -716,7 +725,7 @@ export function accountService(x) {
             return {
               sid: v.sid,
               current: id === 'chatSession:' + token,
-              agent: v.agent,
+              agent: v.agent,country:v.country,
               created: v.created,
               expires: v.expires,
             }
@@ -808,6 +817,7 @@ export function accountService(x) {
       u.bio = clean(d.bio, 200)
       if ('avatar' in d && d.avatar !== 'keep') {
         check(avatarIcons.includes(d.avatar), '请选择头像')
+        await rememberFace(env,u,{avatar:d.avatar,picture:'',useGoogle:false})
         u.avatar = d.avatar
         u.picture = ''
         u.useGoogle = false

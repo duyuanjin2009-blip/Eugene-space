@@ -19,7 +19,7 @@ import {
   app,
 } from './ui.js'
 export const titles = {
-  atlas: '全站入口',
+  atlas: '全站入口',personal63:'个性化与同步',summary63:'站长数据总览',
   puppy:'小狗之家',maker:'硬件创客中心',years:'网站时光机',plus:'工具工坊',garden:'我的个性主页',u:'个人空间',games61:'游戏挑战',club:'社区广场',copilot:'智能管家',ops61:'运营与功能管理',
   support: '赞赏支持',
   recent: '网站动态',
@@ -53,7 +53,7 @@ export const titles = {
 Object.assign(names, titles,{'six/profile':'头像与隐私','six/translations':'翻译管理','six/connect/sms':'手机验证码登录与绑定','six/connect':'微信、QQ 与 GitHub','six/panel/sms':'短信服务设置','users/register':'注册设置','users/guard':'人机验证'})
 export const stations = {
   账号与验证: ['account','six/connect/sms','six/connect'],
-  会员与装扮: ['six/me','six/profile','garden','puppy','look40','preferences','inbox40'],
+  会员与装扮: ['personal63','six/me','six/profile','garden','puppy','look40','preferences','inbox40'],
   首页与个人: [
     'years',
     'home',
@@ -101,7 +101,7 @@ export const stations = {
 }
 export const staff = {
   账号与验证管理:['six/panel/sms','auth40','users/register','users/guard','mailadmin','users','admin/security'],
-  工作台:['ops61','six/panel','six/review','admin','recent','admin/overview'],
+  工作台:['summary63','ops61','six/panel','six/review','admin','recent','admin/overview'],
   外观设计:['lab40','layout','admin/profile','social40','draw40','admin/appearance','support'],
   内容与应用:['create40','publish','posts','library','admin/content','admin/games','admin/web','admin/projects','memo40','memory','admin/photos','admin/music','admin/cinema','videos','load40','media40','storage','admin/files','gallery','shares','games40','kits'],
   'AI 中心':['work40','auto40','search40','bots40','admin/assistant','studio','workshop','clone'],
@@ -525,6 +525,13 @@ export function shell(k) {
   }
 }
 export async function page(k, id, wrap) {
+  if(['personal63','summary63'].includes(k)){
+    wrap(names[k],'<div class="stack" id="hub63"></div>',k==='personal63'?'preferences':'admin')
+    $('.container').classList.add('ready')
+    const root=$('#hub63'),m=await import('./ux63.js')
+    if(root.isConnected)await (k==='personal63'?m.personal(root):m.overview(root))
+    return
+  }
   if(['puppy','maker','years','plus','garden','u','games61','club','copilot','ops61'].includes(k)){
     wrap(names[k],'<div id="space61" class="stack"></div>','atlas')
     $('.container').classList.add('ready')

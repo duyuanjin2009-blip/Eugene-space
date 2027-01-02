@@ -1502,6 +1502,24 @@ export async function adminClick(action, id, el) {
   await refresh()
 }
 
+// Both sizes follow the parent item's draft and file visibility rules.
+export async function uploadCover63(file, send) {
+  const full = await compress(file, 1920, 0.9, 'webp').catch(() => file)
+  const uploadSize = async (f) =>
+    fileUrl(await send(f, { folder: '封面', access: 'staged' }))
+  const cover = await uploadSize(full)
+  let coverSmall63 = ''
+  if (full !== file && full.size > 80000) {
+    try {
+      const small = await compress(full, 720, 0.82, 'webp')
+      if (small.size < full.size * 0.7) coverSmall63 = await uploadSize(small)
+    } catch {
+      toast('小图生成失败，手机将使用完整封面')
+    }
+  }
+  return { cover, coverSmall63 }
+}
+
 export async function adminSubmit(form, key, d) {
   if (key === 'login') {
     if (d.code && d.password !== d.repeat) throw Error('两次输入的密码不一致')
@@ -1522,13 +1540,6 @@ export async function adminSubmit(form, key, d) {
   const send = (f, opts) =>
     upload(f, opts, (n) =>
       progress('正在上传 ' + (opts.name || f.name) + ' · ' + n + '%'),
-    )
-  const poster = async (f) =>
-    fileUrl(
-      await send(await compress(f, 1920, 90, 'webp').catch(() => f), {
-        folder: '封面',
-        access: 'staged',
-      }),
     )
   switch (key) {
     case 'appearance':
@@ -1607,7 +1618,7 @@ export async function adminSubmit(form, key, d) {
       if (!pack || !pack.entries.includes(d.entry))
         throw Error('请重新选择游戏')
       const file = d.poster?.size ? d.poster : pack.auto.cover
-      const cover = file ? await poster(file) : ''
+      const {cover, coverSmall63} = file ? await uploadCover63(file, send) : {cover:'',coverSmall63:''}
       const id = await publishPackage(
         pack,
         {
@@ -1623,7 +1634,7 @@ export async function adminSubmit(form, key, d) {
         id: crypto.randomUUID(),
         title: d.title,
         subtitle: d.subtitle,
-        cover,
+        cover, coverSmall63,
         body: d.body,
         version: d.version,
         package: id,
@@ -1673,6 +1684,7 @@ export async function adminSubmit(form, key, d) {
         break
       }
       let a = c.items.find((i) => i.id === d.id)
+      if (a && d.cover != null && a.cover !== d.cover.trim()) delete a.coverSmall63
       if (!a) {
         a = { type: d.type, id: crypto.randomUUID() }
         c.items.unshift(a)
@@ -1690,7 +1702,7 @@ export async function adminSubmit(form, key, d) {
         if (k in d) a[k] = d[k].trim()
       for (const k of ['cover', 'url', 'download'])
         if (a[k] && !safe(a[k])) throw Error('请输入有效的安全地址')
-      if (d.coverFile?.size) a.cover = await poster(d.coverFile)
+      if (d.coverFile?.size) Object.assign(a, await uploadCover63(d.coverFile, send))
       if (d.mediaFile?.size) {
         a.url = fileUrl(
           await send(d.mediaFile, { folder: types[a.type], access: 'staged' }),

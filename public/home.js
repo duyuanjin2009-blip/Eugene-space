@@ -58,10 +58,23 @@ export function tile(k) {
     'tileicon',
   )
 }
+document.addEventListener('error', ({ target }) => {
+  if (target instanceof HTMLImageElement && target.dataset.full63) {
+    const full = target.dataset.full63
+    delete target.dataset.full63
+    if (safe(full)) target.src = safe(full)
+  }
+}, true)
 export function art(a, cls = '') {
   if (typeof a === 'string') a = { art: a }
-  if (safe(a?.cover))
-    return `<img class="art ${cls}" src="${esc(safe(a.cover))}" alt="">`
+  if(document.documentElement.classList.contains('light63')&&S.page==='home')
+    return '<span class="art lightArt63">'+icon(a?.type||'grid')+'</span>'
+  if (safe(a?.cover)) {
+    const mobile = phone.matches && /^\/api\/file\/[a-f0-9-]{36}$/.test(a.coverSmall63)
+    const full = safe(a.cover)
+    const backup = mobile ? ' data-full63="' + esc(full) + '"' : ''
+    return `<img class="art ${cls}" loading="lazy" decoding="async" src="${esc(mobile ? a.coverSmall63 : full)}"${backup} alt="${esc(a.title||'')}">`
+  }
   switch (a?.art) {
     case 'album':
       return cut('studio', 887, 1774, 58, 1367, 177, 176, 'art ' + cls)
@@ -122,6 +135,7 @@ export const themeButton = () =>
     '',
     '切换明暗主题',
   )
+import {bottom63} from './pref63.js'
 export function foot() {
   if (['admin', 'vault'].includes(S.page) && S.admin && !S.preview)
     return (
@@ -143,12 +157,12 @@ export function foot() {
       '</nav>'
     )
   const links=friendFoot(S.c,S.page)
-  return links+'<footer class="cf6"><span id="stats6"></span><a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer" translate="no"><img width="26" height="26" src="/cf6.svg" alt="">Powered by Cloudflare</a></footer>'+`${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', 'works', 'tools', 'more']
+  return links+'<footer class="cf6"><span id="stats6"></span><a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer" translate="no"><img width="26" height="26" src="/cf6.svg" alt="">Powered by Cloudflare</a></footer>'+`${S.c.footerNote?'<footer class="footnote">'+esc(S.c.footerNote)+'</footer>':""}<nav class="bottom">${['home', ...bottom63(), 'more']
     .filter(on)
     .map((k, i) => {
       const html =
         icon(k) +
-        { home: '首页', works: '作品', tools: '工具', more: '更多' }[k]
+        ({ home: '首页', works: '作品', tools: '工具', more: '更多',games:'游戏',blog:'博客',account:'账号',projects:'项目',photos:'摄影',atlas:'全部'}[k]||'')
       return k === 'more'
         ? btn('more', html)
         : link(k, html, S.page === k ? 'current' : '')
@@ -321,15 +335,16 @@ export async function weather() {
     k = 'weather-' + c.lat + '-' + c.lon
   try {
     const cached = JSON.parse(localStorage[k] || '{}')
-    if (Date.now() - cached.when < 1800000) S.temp = cached.temp
+    if (Date.now() - cached.when < 1800000&&cached.code!=null){S.temp=cached.temp;S.weatherCode=cached.code}
     else {
       const r = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${Number(c.lat)}&longitude=${Number(c.lon)}&current=temperature_2m&timezone=auto`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${Number(c.lat)}&longitude=${Number(c.lon)}&current=temperature_2m,weather_code&timezone=auto`,
         { signal: AbortSignal.timeout(12000) },
       )
-      const t = (await r.json()).current.temperature_2m
+      const current=(await r.json()).current,t=current.temperature_2m
+      S.weatherCode=current.weather_code
       S.temp = Math.round(t) + '°'
-      localStorage[k] = JSON.stringify({ temp: S.temp, when: Date.now() })
+      localStorage[k] = JSON.stringify({ temp: S.temp, code:S.weatherCode, when: Date.now() })
     }
   } catch {
     S.temp = '—°'

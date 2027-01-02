@@ -1,8 +1,16 @@
 # Eugene Space · 杜源锦的个人空间
 
-**v6.2.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
+**v6.3.0_Beta_Ultra**　·　[访问主页](https://duyuanjin2009.site/)　[全站入口](https://duyuanjin2009.site/#atlas)　[桌面模式](https://duyuanjin2009.site/#desk)　[更新动态](https://duyuanjin2009.site/#recent)　[服务状态](https://status.duyuanjin2009.site/)
 
 在这里可以读博客、试玩游戏、下载固件，也可以翻阅相册、查看项目和使用在线工具。向下滑过签名和个人介绍，进入分区首页。左侧短线用于跳转分区，左上角菜单可按名称、分类或关键词查找入口。
+
+### v6.3.0_Beta_Ultra
+
+[个性化与同步](https://duyuanjin2009.site/#personal63)可排序或隐藏新版首页模块、选择底栏入口并管理收藏。点击上传本机或恢复云端可在设备间同步偏好和历史。账号页保留本次升级后更换过的最近五个头像，可恢复或清空。登录国家或地区发生变化时保留站内提醒，邮件遵循现有安全提醒设置。
+
+[小狗之家](https://duyuanjin2009.site/#puppy)支持实时 3D、打滚和撒娇。天气使用站点预设城市，浏览器不需要授予定位。登录后用「保存成长到云端」和「从云端恢复」切换设备。省流、减少动态效果或 WebGL 不可用时会显示图片版本。
+
+[站长数据总览](https://duyuanjin2009.site/#summary63)汇总访问、页面就绪时间、通知、部署和文件用量。统计沿用访问授权与隐私开关。图片地图仅包含符合公开要求的封面，Google 收录趋势从首次成功巡检开始。爬虫标识来自请求头，可能由其他客户端声明。必应的抓取状态不能用于推断收录。连续多次限流会进入延长冷却，其他渠道独立运行。
 
 ### v6.2.0_Beta_Ultra
 

@@ -192,7 +192,7 @@ async function garden(root, slug) {
   const sig = p.bio ?? me?.profile?.bio ?? ''
   root.innerHTML =
     '<section class="profile61 ' +
-    e(p.bg || 'sea') +
+    e(p.bg || 'sea') + ' layout63-'+e(p.layout||'center')+
     '"><div class="portrait61" style="border-color:' +
     e(p.frame || '#ffca79') +
     '">' +
@@ -200,7 +200,7 @@ async function garden(root, slug) {
     '</div><h2 style="color:' +
     e(p.nameColor || '#215f60') +
     '">' +
-    e(a.nick) +
+    e(a.nick) + (canShow&&p.badge&&p.badge!=='auto'?' · '+face({avatar:p.badge}):'') +
     '</h2><p>' +
     e(sig) +
     '</p>' +
@@ -269,6 +269,8 @@ async function garden(root, slug) {
           { sea: '海盐', forest: '春日', sunset: '晚霞', ink: '星夜' },
           p.bg,
         ) +
+        pick('布局模板','layout',{center:'居中名片',split:'左右排版',compact:'紧凑名片'},p.layout)+
+        pick('个人徽章 · 开启成就后展示','badge',{auto:'默认','🌱':'新芽','⭐':'星光','☕':'拿铁','🌙':'弦月','🎧':'音乐'},p.badge)+
         input('昵称颜色', 'nameColor', p.nameColor || '#215f60', 'color') +
         input('头像框', 'frame', p.frame || '#ffca79', 'color') +
         pick(
@@ -886,7 +888,7 @@ async function discussion(a, game) {
 async function ops(root) {
   const v = await task('ops'),
     f = v.flags
-  root.innerHTML =
+  root.innerHTML = go('summary63','站长数据总览')+
     card(
       '功能开放与内测',
       '<form class="stack"><div class="grid61">' +

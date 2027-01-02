@@ -2,7 +2,6 @@ import {eventForm,eventFields} from './event-fields.js'
 import {launchGame} from './game-save.js?v=516'
 import {stations as allStations, staff as staffRoutes,hints40} from './edition.js'
 import {kitTools} from './tool-list.js'
-import { drive, receive } from './drive.js'
 import {
   $,
   $$,
@@ -46,7 +45,6 @@ import {
   brand,
   weather,
 } from './home.js'
-import { compress } from './importer.js'
 export const empty = (t) => `<p class="empty">${esc(t)}</p>`
 export const stub = (t) => `<section class="box stack">${t}</section>`
 export const rows = (t) => `<div class="stack">${t}</div>`
@@ -191,8 +189,6 @@ export function card(a) {
     'previewitem',
   )
 }
-import { projects, details, setupClone } from './projects.js'
-import { assistantPage } from './assistant.js'
 import {additions} from './ui.js'
 const groupsForSite=()=>[
  ['首页',['home','about','desk','mine','account']],
@@ -230,7 +226,7 @@ export function menu() {
 export function search(query = '') {
   modal(
     '全站搜索',
-    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索工具、作品和文章"><div class="flow tabs3" id="searchKinds"><button type=button class="soft" data-kind="0">全部</button><button type=button class="soft" data-kind="1">栏目</button><button type=button class="soft" data-kind="2">内容</button><button type=button class="soft" data-kind="3">文件</button><button type=button class="soft" data-kind="4">网页</button><button type=button class="soft" data-kind="5">操作</button></div>${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
+    `<div class="stack"><input class="entry" type="search" id="query" autofocus placeholder="搜索功能、设置、文章、游戏或工具"><div class="flow tabs3" id="searchKinds"><button type=button class="soft" data-kind="0">全部</button><button type=button class="soft" data-kind="1">栏目</button><button type=button class="soft" data-kind="2">内容</button><button type=button class="soft" data-kind="3">文件</button><button type=button class="soft" data-kind="4">网页</button><button type=button class="soft" data-kind="5">操作</button></div>${on('assistant') ? btn('ask', '✦　问 AI', 'soft') : ''}<div id="hits" class="stack"></div></div>`,
   )
   let filter=0,limit=32,phonetic
   import('./vendor/pinyin.js').then(m=>{if(q.isConnected){phonetic=m.pinyin;q.oninput()}}).catch(()=>{})
@@ -283,6 +279,13 @@ export function search(query = '') {
       if(match){match.b=[match.b,section,hints40[k]].join(' ');continue}
       if(names[k]||hints40[k])entries.push({k,t:names[k]||hints40[k],d:section,b:hints40[k]})
     }
+  }
+  const aliases63={preferences:'动画 播放速度 语言 弱网 省流 启动',personal63:'底部导航 首页排序 收藏 拖动 最近使用 同步',account:'头像历史 登录设备 远程下线', 'six/notices':'通知 申诉 消息','six/me':'导出 个人数据 积分', puppy:'小狗 玩具 换装 睡觉 天气',summary63:'数据总览 邮件 访客 统计 部署',seo:'收录 Google Bing 搜索引擎'}
+  for(const [k,b] of Object.entries(aliases63)){
+    if(!S.admin&&['summary63','seo'].includes(k)||!on(k))continue
+    const hit=entries.find(x=>x.k===k)
+    if(hit)hit.b=[hit.b,b].join(' ')
+    else entries.push({k,t:names[k]||({'six/notices':'会员通知','six/me':'会员中心'})[k]||k,d:b})
   }
   const q = $('#query')
   $('#searchKinds').onclick=e=>{if(e.target.dataset.kind){filter=+e.target.dataset.kind;q.oninput()}}
@@ -347,8 +350,6 @@ export function search(query = '') {
     })
     .catch(() => {})
 }
-export { desktop } from './desktop.js'
-import { desktop } from './desktop.js'
 export async function showPage(k, id) {
   const c = S.c,
     a = find(id)&&{...find(id),...find(id).i18n?.[document.documentElement.lang]}
@@ -362,11 +363,12 @@ export async function showPage(k, id) {
   }
   if(Object.hasOwn(additions,k)||k==='share')return (await import('./portal.js')).route(k,id,wrap)
   if (k === 'desk') {
-    desktop()
+    const {desktop}=await import('./desktop.js')
+    if(S.page===k)desktop()
     return
   }
-  if (k === 'assistant') return assistantPage(wrap)
-  if (k === 'projects') return projects(wrap)
+  if (k === 'assistant') {const m=await import('./assistant.js');if(S.page===k)return m.assistantPage(wrap);return}
+  if (k === 'projects') {const m=await import('./projects.js');if(S.page===k)return m.projects(wrap);return}
   if (k === 'web') return (await import('./web.js')).webSpace(wrap)
   if (k === 'notice')
     return wrap('公告', ((S.popups||[]).map(x=>'<details class="box vbox"><summary>'+esc(x.title)+'</summary><p class="copy">'+esc(x.body)+'</p></details>').join('')+list('notice').map(card).join('')) || empty('暂无公告'))
@@ -592,6 +594,8 @@ export async function showPage(k, id) {
   } else if (k === 'item' && a && on(a.type)) {
     if(Object.hasOwn(additions,a.type))return (await import('./portal.js')).detail(a,wrap)
     if (a.type === 'projects') {
+      const {details,setupClone}=await import('./projects.js')
+      if(S.page!==k)return
       wrap(a.title, details(a), 'projects')
       setupClone(a)
       metric('project:' + a.id)
@@ -703,6 +707,8 @@ export async function showPage(k, id) {
             )
           : ''),
     )
+    const {drive}=await import('./drive.js')
+    if(S.page!==k)return
     $('#disk').replaceWith(drive({ files: f, focus: id }))
   } else if (k === 'receive' && /^[a-f0-9-]{36}$/.test(id)) {
     wrap(
@@ -978,7 +984,7 @@ export async function userSubmit(form, name, d) {
       )
       .join('')
   } else if (name === 'compress') {
-    const file = await compress(
+    const file = await (await import('./importer.js')).compress(
       d.picture,
       Number(d.max),
       Number(d.quality) / 100,
@@ -1005,7 +1011,7 @@ export async function userSubmit(form, name, d) {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw Error('文件编号不正确')
     location.hash = 'receive/' + id
   } else if (name === 'receive') {
-    await receive(d.id, d.pin, form)
+    await (await import('./drive.js')).receive(d.id, d.pin, form)
   } else if (['memo', 'clip'].includes(name)) {
     localStorage['guest-' + name] = d.text
     if (name === 'memo') localStorage['guest-due'] = d.due

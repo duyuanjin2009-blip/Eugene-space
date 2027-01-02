@@ -4,6 +4,14 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(self), geolocation=(self)
   Content-Security-Policy: default-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self' wss://duyuanjin2009.site wss://eugene-space.duyuanjin2009.workers.dev https://challenges.cloudflare.com https://api.open-meteo.com; frame-src 'self' blob: https://games.duyuanjin2009.site https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+/pet/*
+  Cache-Control: public, max-age=86400
+/*.woff2
+  Cache-Control: public, max-age=604800
 /media/*
   Cache-Control: public, max-age=86400
 /slick/*

@@ -3,11 +3,10 @@ import {brandedTitle,cleanPath} from './paths.js'
 import {guide,recommendations} from './reading62.js'
 import {clearRail} from './floors.js'
 import {observe} from './observe.js'
-import {showWelcome,removeWelcome} from './welcome.js?v=620'
+import {showWelcome,removeWelcome} from './welcome.js?v=630'
 import {kitName} from './tool-list.js'
 import { localize } from './languages.js?v=517'
 import { quickActions } from './quick517.js'
-import { fileInfo } from './drive.js'
 import {
   $,
   $$,
@@ -164,9 +163,15 @@ async function render() {
     (k === 'home' ? '' : ((k==='kits'&&kitName(id)) || names[k] || find(id)?.title || '页面') + ' · ') +
     S.c.brand)
   if (!S.gate&&(k === 'projects' || (k === 'item' && (!find(id)||find(id)?.type === 'projects')))) {
-    const full = await api('site')
-    if (S.page !== k) return
-    S.c = merge(full.data)
+    try{
+      const full=await api('site',undefined,{signal:AbortSignal.timeout(5000)})
+      if(S.page!==k)return
+      S.c=merge(full.data)
+    }catch{
+      if(!location.hash&&app.querySelector('.static516'))return
+      if(S.page!==k)return
+      toast('暂时无法读取完整项目资料')
+    }
   }
   $('#entry40')?.remove()
   if(S.gate&&!S.admin&&k!=='admin'){
@@ -189,7 +194,7 @@ async function render() {
   else if (k==='pulse'){wrap('通知与访客','<div id="pulse354"></div>','admin');$('.container').classList.add('ready');await (await import('./pulse.js')).panel(document.getElementById('pulse354'))}else if (k==='seo'){
     wrap('搜索管理中心','<div id="seo35" class="stack"></div>','admin')
     $('.container').classList.add('ready')
-    await (await import('./seo.js?v=620')).panel(document.getElementById('seo35'))
+    await (await import('./seo.js?v=630')).panel(document.getElementById('seo35'))
   }else if (k === 'home') home(chosen())
   else if (['vault', 'admin'].includes(k)) {
     app.innerHTML = '<p class="loading">正在读取管理数据…</p>'
@@ -203,6 +208,7 @@ async function render() {
   if(S.page===k)shell(k)
   if(S.page===k&&['admin','account','games','projects','files','gallery','studio','rooms','preferences','item','assistant','seo','backup','post','users','control','web','event','library','workshop','publish','posts','storage'].includes(k))await (await import('./bridges40.js')).enhance40(k,id)
   if(S.page===k){enhance(k,id);observe(S.analytics,k,id)
+    if(!embedded && !S.gate)import('./ux63.js').then(m=>m.enhance63(k)).catch(()=>{})
     import('./refresh.js').then(m=>{if(S.page===k)m.refresh(k,id)}).catch(e=>console.warn('页面扩展加载失败',e.message))
   }
   if(S.page===k && k!=='home' && !S.gate && !S.c.maintenance){
@@ -270,6 +276,7 @@ async function boot() {
   } catch {
     if (!location.hash && app.querySelector('.static516')) {
       document.getElementById('launch')?.remove()
+      if(!navigator.onLine)window.addEventListener('online',()=>location.reload(),{once:true})
       app.querySelector('main').insertAdjacentHTML('afterbegin','<p>当前为简版阅读。<a href="">重试完整页面</a></p>')
       return
     }
@@ -355,7 +362,7 @@ async function click(el) {
       location.reload()
       return
     case 'memberMenu':
-      return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('six/me','会员中心','primary')+link('account','账号与安全','soft')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
+      return modal('我的账号',rows('<strong>'+esc(S.member?.nick)+'</strong>'+link('six/me','会员中心','primary')+link('account','账号与安全','soft')+link('personal63','个性化与同步','soft')+link('mine','收藏和历史','soft')+(on('gallery')?link('gallery/mine','我的图床','soft'):'')+link('preferences','偏好设置','soft')+btn('memberLogout','退出用户登录','soft')))
     case 'memberLogout':
       await api('account/logout',{})
       try{localStorage.esMemberChanged=Date.now()}catch{}
@@ -462,7 +469,7 @@ async function click(el) {
       await copy($('[name=text]').value)
       break
     case 'info':
-      return fileInfo(S.files.find((f) => f.id === id))
+      return (await import('./drive.js')).fileInfo(S.files.find((f) => f.id === id))
     case 'view':
       previewFile(S.files.find((f) => f.id === id))
       break
@@ -685,6 +692,7 @@ if (embedded) document.body.classList.add('embedded')
 boot()
   .then(reminder)
   .catch((e) => {
+    if(!location.hash&&app.querySelector('.static516'))return
     app.innerHTML = '<p class="loading">加载未完成 <button class="soft">重新加载</button></p>'
     $('button',app).onclick=()=>location.reload()
     error(e)

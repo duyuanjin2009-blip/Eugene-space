@@ -1,3 +1,4 @@
+import {overview,dogState} from './features63.js'
 import { avatarFields } from './public/avatar-data.js'
 import { fire } from './events.js'
 import { detail } from './details40.js'
@@ -78,6 +79,32 @@ export async function features61(x) {
     check(r.meta.changes, '内容已变动，请刷新后重试', 409)
   }
   if (op === 'access' && !post) return json({ access, admin })
+  if(op==='summary63'&&!post){
+    check(admin,'仅管理员可用',403)
+    return json(await overview(x))
+  }
+  if(op==='faces'){
+    auth()
+    const key='61:faces:'+uid
+    if(post){
+      check(d.clear===true,'请确认清除')
+      await run('DELETE FROM config WHERE id=?',key)
+      return json({ok:true})
+    }
+    return json(((await get(key)).data?.items||[]).filter(a=>!a.useGoogle||user.photo)
+      .map(a=>({...avatarFields({...a,photo:user.photo}),at:a.at})))
+  }
+  if(op==='puppy63'||op==='prefs63'){
+    auth()
+    if(op==='puppy63')allow('puppy')
+    const key='61:'+op+':'+uid
+    if(!post)return json(await get(key))
+    await throttle('member63',60)
+    check(d.value&&typeof d.value==='object'&&JSON.stringify(d.value).length<40000,'同步数据无效或过大')
+    const value=op==='puppy63'?dogState(d.value,clean):d.value
+    await set(key,{value,at:now},Number(d.rev)||0)
+    return json({rev:(Number(d.rev)||0)+1})
+  }
   if (op === 'ops') {
     check(admin, '仅管理员可用', 403)
     if (post) {
@@ -258,6 +285,8 @@ export async function features61(x) {
         slug: alias,
         bio: clean(d.bio, 200),
         nameColor: color(d.nameColor, '#215f60'),
+        layout: ['center','split','compact'].includes(d.layout)?d.layout:'center',
+        badge: ['auto','🌱','⭐','☕','🌙','🎧'].includes(d.badge)?d.badge:'auto',
         frame: color(d.frame, '#ffca79'),
         bg: ['forest', 'sea', 'sunset', 'ink'].includes(d.bg) ? d.bg : 'sea',
         friends: !!d.friends,

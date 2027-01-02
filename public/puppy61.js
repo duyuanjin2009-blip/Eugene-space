@@ -1,5 +1,5 @@
 import { S, esc, modal, sheet, toast } from './ui.js'
-import { local, bind, go, row, button, input, today } from './space61.js'
+import { task, pick, local, bind, go, row, button, input, today } from './space61.js'
 const skins = {
   daily: '原色',
   spring: '春樱',
@@ -31,6 +31,7 @@ function action(key, t) {
 }
 export function puppy(root) {
   const [p, save] = local('puppy', {
+    accessory:'none',den:'gold',scene:'auto',
     name: '嘻嘻',
     xp: 0,
     points: 0,
@@ -47,7 +48,17 @@ export function puppy(root) {
       moon: 'autumn',
       fireworks: 'newyear',
     }[document.body.dataset.season5] || document.body.dataset.season5
-  const night = new Date().getHours() < 7 || new Date().getHours() >= 22
+  const quiet=()=>new Date().getHours()<7||new Date().getHours()>=22
+  let night=quiet(),model,sleep=night,wakeUntil=0
+  const light=()=>localStorage.dogRenderer63==='low'||document.documentElement.classList.contains('light63')||
+    (localStorage.dogRenderer63!=='high'&&((navigator.deviceMemory||8)<4||(navigator.hardwareConcurrency||8)<4))
+  const sync=!!S.member&&localStorage.esPrivate!=='1'
+  const sky=()=>p.scene!=='auto'?p.scene:season==='winter'||season==='christmas'||(S.weatherCode>=71&&S.weatherCode<=77)?'snow':S.weatherCode>=51?'rain':'sun'
+  const clock=setInterval(()=>{
+    if(!root.isConnected){clearInterval(clock);clearInterval(blink);clearTimeout(idle);model?.dispose();return}
+    if(night!==quiet()){night=quiet();wakeUntil=0;draw()}
+    else if(night&&!sleep&&Date.now()>wakeUntil){sleep=true;draw()}
+  },15000)
   const base = () =>
     '/pet/puppy/' +
     (p.skin === 'daily' && Object.hasOwn(skins, season) ? season : p.skin)
@@ -58,7 +69,11 @@ export function puppy(root) {
   function rest() {
     clearTimeout(idle)
     clearInterval(blink)
-    if (!moving) return
+    if(sleep){
+      root.querySelector('.dog61 img').src=base()+'2.webp'
+      return
+    }
+    if (!moving||light()) return
     const dog = root.querySelector('.dog61 img')
     blink = setInterval(() => {
       if (!dog.isConnected) return clearInterval(blink)
@@ -72,12 +87,15 @@ export function puppy(root) {
       clearInterval(blink)
       if (!dog.isConnected) return
       dog.src = base() + '2.webp'
-      root.querySelector('output').textContent = '呼噜呼噜…'
+      sleep=true;root.querySelector('output').textContent = '呼噜呼噜…'
     }, 42000)
   }
   const draw = () => {
+    model?.dispose()
+    model=null
+    sleep=night&&Date.now()>=wakeUntil
     root.innerHTML =
-      '<div class="room61' +
+      '<div class="room61 '+esc(p.den)+'63 '+esc(sky())+'63' +
       (night ? ' evening61' : '') +
       '"><div class="roomtop61"><button type="button" data-pick="settings" class="name61"><img src="' +
       base() +
@@ -100,7 +118,7 @@ export function puppy(root) {
       '<button type="button" class="dog61" data-pick="touch" aria-label="摸摸小狗"><img src="' +
       base() +
       '0.webp" alt="白色绒毛小狗"></button><output class="say61" aria-live="polite">' +
-      (night
+      (sleep
         ? '晚安，明天也要来哦。'
         : p.feed && meter(p.feed) < 20
           ? '肚子咕咕叫啦！'
@@ -118,16 +136,26 @@ export function puppy(root) {
       '</div><div class="out61">' +
       action('walk', '出门') +
       '</div></div>' +
+      row(button('roll','打滚')+button('cuddle','撒娇')+button('wear','饰品与小窝')+
+        (sync?button('push','保存成长到云端')+button('pull','从云端恢复'):''))+
       row(
         go('six/me', '签到与积分') +
           go('copilot', 'AI 管家') +
           go('garden') +
           go('atlas', '全部功能'),
       ) +
-      '<small>成长和装扮保存在本机。爪印仅用于宠物装饰。' +
+      '<small data-mode63>轻量版</small><small>爪印仅用于装饰。'+(sync?'切换设备前请保存成长到云端。':'登录后可同步成长。') +
       (localStorage.esPrivate === '1' ? '隐私模式不保存。' : '') +
       '</small>'
     rest()
+    const host=root.querySelector('.dog61')
+    if(moving&&!light()&&window.WebGL2RenderingContext){
+      import('./dog63.js').then(m=>{
+        if(!host.isConnected)return
+        model=m.mountDog(host,base().split('/').pop(),p.accessory,()=>sleep)
+        if(model)root.querySelector('[data-mode63]').textContent='实时 3D'
+      }).catch(()=>{})
+    }
   }
   function meter(at) {
     return Math.max(0, 100 - Math.floor((Date.now() - at) / 864000))
@@ -140,7 +168,34 @@ export function puppy(root) {
     return sheet.querySelector('.sheetbody')
   }
   draw()
+  if(!light()&&S.c.lat!=null&&S.c.lon!=null&&p.scene==='auto')import('./home.js').then(m=>m.weather()).then(()=>{
+    const room=root.querySelector('.room61')
+    if(!room?.isConnected)return
+    room.classList.remove('sun63','rain63','snow63')
+    room.classList.add(sky()+'63')
+  }).catch(()=>{})
   bind(root, async (k) => {
+    if(k==='wear')return choose('饰品与小窝',
+      pick('饰品 · 3D 模式','accessory',{none:'不佩戴',bow:'蝴蝶结',scarf:'围巾',bell:'铃铛'},p.accessory)+
+      pick('小窝','den',{gold:'蜂蜜焦糖',mint:'薄荷绿',berry:'莓果粉'},p.den)+
+      pick('天气','scene',{auto:'跟随站点天气和节日',sun:'晴朗',rain:'雨天',snow:'下雪'},p.scene)+
+      button('apply','应用',true),()=>{
+        for(const key of ['accessory','den','scene'])p[key]=elBody().querySelector('[name='+key+']').value
+        save();sheet.close();draw()
+      })
+    if(sync&&(k==='push'||k==='pull')){
+      const cloud=await task('puppy63')
+      if(k==='push'){
+        if(cloud.rev&&!confirm('覆盖上次云端成长记录？'))return
+        await task('puppy63',{value:p,rev:cloud.rev})
+        return toast('成长和装扮已保存')
+      }
+      if(!cloud.data)throw Error('尚未保存云端记录')
+      if(!confirm('恢复 '+new Date(cloud.data.at).toLocaleString()+' 的成长记录？'))return
+      const prev=structuredClone(p)
+      Object.assign(p,cloud.data.value);save();draw()
+      return toast('已恢复',()=>{Object.assign(p,prev);save();draw()})
+    }
     if (k === 'walk') {
       location.hash = 'atlas'
       return
@@ -152,9 +207,11 @@ export function puppy(root) {
     if (k === 'settings')
       return choose(
         '小狗设置',
+        pick('画质','quality',{auto:'自动',low:'轻量',high:'实时 3D'},localStorage.dogRenderer63||'auto')+
+        pick('浮窗大小','size',{normal:'标准',small:'迷你'},localStorage.petSize63||'normal')+
         input('名字', 'nickname', p.name, 'text', 'maxlength="12"') +
           row(
-            button('save', '保存名字', true) +
+            button('save', '保存设置', true) +
               button(
                 'hide',
                 localStorage.dogHide61 === 'yes' ? '恢复浮窗' : '隐藏浮窗',
@@ -162,6 +219,8 @@ export function puppy(root) {
               go('copilot', '问 AI 管家'),
           ),
         (op) => {
+          localStorage.dogRenderer63=elBody().querySelector('[name=quality]').value
+          localStorage.petSize63=elBody().querySelector('[name=size]').value
           if (op === 'save')
             p.name = elBody().querySelector('input').value.trim() || '嘻嘻'
           else
@@ -202,7 +261,9 @@ export function puppy(root) {
           draw()
         },
       )
-    if (p.last[k] !== today()) {
+    if(!['touch','food','bath','roll','cuddle'].includes(k))return
+    sleep=false;wakeUntil=Date.now()+30000
+    if (['touch','food','bath'].includes(k)&&p.last[k] !== today()) {
       p.last[k] = today()
       p.xp += 2
       p.points++
@@ -210,16 +271,19 @@ export function puppy(root) {
     if (k === 'food') p.feed = Date.now()
     if (k === 'bath') p.bath = Date.now()
     save()
-    draw()
+    rest()
+    model?.play(k)
+    root.querySelector('.name61 small').textContent='Lv.'+(1+Math.floor(p.xp/12))+' · 陪伴 '+p.xp+' · 爪印 '+p.points
+    root.querySelector('.needs61').innerHTML='<span>饱腹 '+meter(p.feed)+'%</span><span>清洁 '+meter(p.bath)+'%</span>'
     const img = root.querySelector('.dog61 img')
     img.src = base() + '1.webp'
     root.querySelector('output').textContent = {
       food: '好香呀，吃饱啦！',
       bath: '泡泡飞起来了！',
-      touch: '汪！再摸摸我吧。',
+      touch: '汪！再摸摸我吧。',roll:'翻个身，蹭蹭小地毯！',cuddle:'爪爪给你，抱一下吧！',
     }[k]
     if (
-      !matchMedia('(prefers-reduced-motion:reduce)').matches &&
+      !light()&&!matchMedia('(prefers-reduced-motion:reduce)').matches &&
       localStorage.still40 !== 'yes'
     ) {
       img.animate(

@@ -193,6 +193,7 @@ function recent(kind) {
         .join('') || '<p>暂无内容</p>'),
   )
 }
+import {prefs63} from './pref63.js'
 export function arrange(mode) {
   const version = S.previewDesign
     ? 'new'
@@ -218,7 +219,11 @@ export function arrange(mode) {
   const items = {}
   for (const [key, sel] of Object.entries(original)) items[key] = $(sel, host)
   const edges = []
-  for (const key of d.blocks) {
+  const custom=S.preview?{}:prefs63()
+  const priority=custom.blocks||[]
+  const order=[...new Set([...priority.filter(k=>d.blocks.includes(k)),...d.blocks])]
+  const shown=order.filter(k=>!custom.hidden?.includes(k))
+  for (const key of (shown.length?shown:order)) {
     const node =
       items[key] || (Object.hasOwn(groups,key) ? floor(key,d) : null) ||
       (key === 'quick'

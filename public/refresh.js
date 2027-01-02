@@ -168,17 +168,18 @@ async function poster(x){
 }
 function pet(){
  const el=document.createElement('button'),img=new Image()
- el.type='button';el.className='pet5'
+ el.type='button';el.className='pet5';el.classList.toggle('tiny63',localStorage.petSize63==='small')
  el.setAttribute('aria-label','小狗，轻触互动，长按进入小狗之家，双击收起，拖动换边')
  const path='/pet/puppy/'+({winter:'winter',christmas:'winter',spring:'spring',autumn:'autumn',moon:'autumn',newyear:'newyear',lantern:'newyear',fireworks:'newyear'}[document.body.dataset.season5]||'daily')
  img.alt='';img.src=path+'0.webp';img.draggable=false
  el.append(img);document.body.append(el)
  const dock=(left,y)=>{
    el.classList.toggle('left5',!!left)
-   if(Number.isFinite(y))el.style.insetBlockStart='clamp(56px,'+Math.round(y)+'px,calc(100dvh - 112px - var(--hippo)))'
+   if(Number.isFinite(y))el.style.insetBlockStart='clamp(56px,'+Math.round(y)+'px,calc(100dvh - '+(left?112:190)+'px - var(--hippo)))'
    if(Number.isFinite(y))el.style.bottom='auto'
  }
  const pos=local('hippoDock5',{})
+ if(Number.isFinite(pos.x)){el.style.left='clamp(4px,'+pos.x+'%,calc(100vw - var(--hippo) - 4px))';el.style.right='auto'}
  dock(pos.left,pos.y)
  let timer,drag,moved,reset,hold
  const wake=()=>{
@@ -195,11 +196,15 @@ function pet(){
  el.onpointermove=e=>{
    if(!drag||!e.isPrimary)return
    if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>6)moved=true
-   if(moved)dock(e.clientX<innerWidth/2,e.clientY-el.offsetHeight/2)
+   if(moved){
+     el.style.left=Math.max(4,Math.min(innerWidth-el.offsetWidth-4,e.clientX-el.offsetWidth/2))+'px'
+     el.style.right='auto'
+     dock(e.clientX<innerWidth/2,e.clientY-el.offsetHeight/2)
+   }
  }
  el.onpointerup=e=>{
    clearTimeout(hold)
-   if(moved&&drag)save('hippoDock5',{left:e.clientX<innerWidth/2,y:e.clientY-el.offsetHeight/2})
+   if(moved&&drag)save('hippoDock5',{x:parseFloat(el.style.left)/innerWidth*100,left:e.clientX<innerWidth/2,y:e.clientY-el.offsetHeight/2})
    drag=null;wake()
  }
  el.onpointercancel=()=>{drag=null;wake()}
@@ -250,6 +255,6 @@ export function refresh(k,id){
    footer.className='release5'
    footer.innerHTML=go('atlas','全部功能')+go('six/connect/sms',S.member?'绑定手机':'手机验证码登录')+go('puppy')+go('garden')+go('journal5','更新记录')+go('videos')+go('cabinet5')
    ;($('#app main')||$('#app')).append(footer)
-   if(!['puppy','account','atlas','six','ops61','users','garden','plus','maker','copilot'].includes(k)&&cfg().hippo5!==false&&!sessionStorage.hidePet5&&localStorage.dogHide61!=='yes')pet()
+   if(!['summary63','personal63','seo','puppy','account','atlas','six','ops61','users','garden','plus','maker','copilot'].includes(k)&&cfg().hippo5!==false&&!sessionStorage.hidePet5&&localStorage.dogHide61!=='yes')pet()
  }
 }

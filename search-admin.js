@@ -183,7 +183,7 @@ export async function checkGoogle(env,protect,manual=false,path='') {
     const batch=eligible.sort((a,b)=>(result[a.path]?.at||0)-(result[b.path]?.at||0)||scorePath(b.path)-scorePath(a.path)).slice(0,manual?10:4)
     if(!batch.length&&manual)return {error:'没有可检查的公开页面'}
     const changes=[]
-    let checked=0,map=last.map
+    let checked=0,gained=0,lost=0,map=last.map
     const outcome=await status(async()=>{
       const g=await googleAPI(env,c,protect)
       if(!manual&&(!map?.at||now-map.at>=12*hour)){
@@ -199,6 +199,8 @@ export async function checkGoogle(env,protect,manual=false,path='') {
           crawl:info.lastCrawlTime,fetch:info.pageFetchState,canonical:info.googleCanonical,
           robots:info.robotsTxtState,maps:(info.sitemap||[]).includes(sitemap)}
         checked++
+        if(item.verdict==='PASS'&&prior?.verdict!=='PASS')gained++
+        if(item.verdict!=='PASS'&&prior?.verdict==='PASS')lost++
         if((prior&&(prior.verdict!==item.verdict||prior.reason!==item.reason))||(!prior&&['PASS','FAIL'].includes(item.verdict))){
           changes.push([p.title,origin+p.path,(prior?.reason||prior?.verdict||'首次检查')+' → '+(item.reason||item.verdict),
             '结果 '+item.verdict+' · 取页 '+(item.fetch||'未知')+' · robots '+(item.robots||'未知'),
@@ -208,7 +210,16 @@ export async function checkGoogle(env,protect,manual=false,path='') {
       }
       return {ok:true}
     })
-    if(checked)await put(env,'seo35:index',result)
+    if(checked){
+      await put(env,'seo35:index',result)
+      const history=await read(env,'63:trend')
+      const date=new Date(now+28800000).toISOString().slice(0,10)
+      history[date]={total:list.length,checked:list.filter(p=>result[p.path]).length,
+        indexed:list.filter(p=>result[p.path]?.verdict==='PASS').length,
+        gained:(history[date]?.gained||0)+gained,lost:(history[date]?.lost||0)+lost}
+      await put(env,'63:trend',Object.fromEntries(Object.entries(history).slice(-90)))
+    }
+    if(last.error&&!outcome.error&&checked)await notify(env,'seo','Google 巡检已恢复 · '+beijing(now)+' · 成功检查 '+checked+' 页')
     const failures=outcome.error?(last.failures||0)+1:0
     const retryAt=failures?now+Math.max(hour,backoff(outcome,failures)):0
     const next=retryAt||(manual?last.next||now:now+hour)
@@ -257,6 +268,7 @@ async function pollBing(env,protect){
     }
   }
   await put(env,'seo35:bingAudit',{at:now,next:now+delay,map,info,issue})
+  if(!issue&&last.issue)changes.push('Bing 站点地图已恢复')
   if(changes.length)await notify(env,'seo','Bing 抓取与地图变化 · '+beijing(now)+'\n'+changes.join('\n')+'\n下次检查 '+beijing(now+delay)+'。抓取记录不代表已收录。')
 }
 export async function drainSearch(env,protect){
@@ -387,7 +399,8 @@ async function processSearch(env, protect, force = false, only = '', channel = '
     }
     if(report[k].error){
       failures[k]=(failures[k]??(old.receipts?.[k]?.result?.includes('429')?1:0))+1
-      const delay=backoff(report[k],failures[k])
+      const delay=k==='indexNow'&&report[k].http===429&&failures[k]>=5
+        ?Math.max(48*hour,backoff(report[k],failures[k])):backoff(report[k],failures[k])
       if(delay)retryAt[k]=at+delay
       else if(k!=='baidu')retryAt[k]=at+Math.min(hour,15*60000*failures[k])
     }
@@ -406,10 +419,10 @@ async function processSearch(env, protect, force = false, only = '', channel = '
   const due=providers.filter(k=>enabled[k]&&pending[k]>0).map(k=>Math.max(at+15*60000,retryAt[k]||0))
   await put(env,'seo35:next',{at:Math.min(at+hour,...due)})
   const attempted=providers.filter(k=>delta[k]?.length)
-  const updates=attempted.filter(k=>!report[k].error||report[k].error!==old[k]?.error)
+  const updates=attempted.filter(k=>!report[k].error||report[k].error!==old[k]?.error||failures[k]===5)
   if(updates.length)await notify(env,'seo','搜索提交回执 · '+beijing(at)+'\n'+updates.map(k=>{
     const receipt=report.receipts[k]
-    return k+' · '+receipt.result+' · 本批 '+receipt.n+' 页 · 待处理 '+pending[k]+' 页'+
+    return k+(old[k]?.error&&!receipt.failed?' 已恢复':'')+' · '+receipt.result+' · 本批 '+receipt.n+' 页 · 待处理 '+pending[k]+' 页'+
       (retryAt[k]?' · 预计重试 '+beijing(retryAt[k]):'')+'\n'+(receipt.path||delta[k].slice(0,10).join('、'))
   }).join('\n')+'\n'+origin+'/#seo')
   return {...report,attempted,skipped}
@@ -428,6 +441,8 @@ function audit(list) {
       issues.push('正文较少')
     if (p.body.length > 80 && list.some((q) => q !== p && p.body === q.body))
       issues.push('正文重复')
+    if(p.k.startsWith('item/')&&!p.cover)issues.push('可补充作品封面')
+    if(p.k.startsWith('item/')&&p.body.length<80)issues.push('建议补充实测步骤或作品说明')
     if (issues.length) errors.push([p.path, issues.join('、')])
   }
   const count = list.filter((p) => p.index).length
@@ -580,6 +595,8 @@ export async function searchAdmin({
       settings,
       oauth: await connections(env, c),
       sync: await read(env, 'seo35:sync'),
+      trend:await read(env,'63:trend'),
+      bots:await all("SELECT substr(id,8) name,json_extract(data,'$.at') at FROM config WHERE id GLOB '63:bot:*' ORDER BY at DESC LIMIT 1200"),
       googleAudit:await read(env,'seo35:googleAudit'),
       bingAudit:await read(env,'seo35:bingAudit'),
       rev: record.rev,

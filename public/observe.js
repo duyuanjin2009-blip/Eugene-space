@@ -70,7 +70,12 @@ const caption = () =>
         ? '待选择'
         : '默认允许') +
   ' · 更改'
-let route = ''
+window.addEventListener('introResult63',({detail})=>{
+ const v=current
+ if(!v?.ready||!can())return
+ v.ready.then(ok=>{if(ok&&can())post({id:v.id,sid:v.sid,visitor:v.visitor,op:'intro63',result:detail.result})})
+})
+let route = '', firstReady63
 function start() {
   if (!policy?.track || !can() || !route || current) return
   const visitor = policy.trail
@@ -96,13 +101,15 @@ function start() {
     ...v,
     op: 'page',
     load:route==='home'&&!location.hash?Math.round(performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0):0,
+    ready63:!window.logged63?firstReady63:0,intro63:window.logged63?undefined:window.esIntro?.result||document.querySelector('#launch:not(.short)')&&'playing'||'direct',
     lang: navigator.language,
     screen: screen.width + ' × ' + screen.height,
-    viewport: innerWidth + ' × ' + innerHeight,
+    viewport: innerWidth + ' × ' + innerHeight + ' @' + (window.visualViewport?.scale||1).toFixed(1),
     dark: matchMedia('(prefers-color-scheme:dark)').matches,
     source,
     title: document.title,
   }).then((r) => !r.skip && r.ok)
+  window.logged63=true
   if (v.play) action('play', document.title)
   if (route.startsWith('kits/')) action('tool', route.slice(5))
 }
@@ -142,6 +149,7 @@ function action(type, label) {
   )
 }
 export function observe(options, k, id) {
+  firstReady63 ??= Math.round(performance.now())
   try {
     if (
       window !== parent ||

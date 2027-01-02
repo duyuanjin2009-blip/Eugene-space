@@ -66,7 +66,7 @@ export function pages(site, c, posts=[]) {
       body: plain(body).slice(0, 64000),
       community, kind, modified:modified(item.updated),
       alt: a.alt || name,
-      cover: item.cover || '',
+      cover: item.cover || (item.type==='photos'&&!item.video?item.url:'') || '',
       updated: item.updated || 0,
       sourceUrl:item.sourceUrl,author:item.author,
       settings: a,
@@ -170,6 +170,26 @@ export async function discover(req, env, ctx) {
         (v.updated && Number.isFinite(date.getTime())?'<pubDate>'+date.toUTCString()+'</pubDate>':'')+'</item>'
       }).join('')+'</channel></rss>','application/rss+xml')
   }
+  if(path==='/images.xml'||path==='/robots.txt'){
+    const images=[],rules=new Set()
+    const ids=new Set((await env.DB.prepare("SELECT id FROM files WHERE access IN ('public','listed') AND mime LIKE 'image/%' AND (expiry=0 OR expiry>?)").bind(Date.now()).all()).results.map(row=>row.id))
+    for(const page of map){
+      if(!page.cover)continue
+      let u
+      try{u=new URL(page.cover,origin)}catch{continue}
+      if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)continue
+      if(u.origin===origin){
+        if(!(/^\/media\/.*\.(png|jpe?g|webp|avif|gif)$/i.test(u.pathname)||(/^\/api\/file\/[\w-]+$/.test(u.pathname)&&ids.has(u.pathname.slice(10)))))continue
+      }else if(!/\.(png|jpe?g|webp|avif|gif)$/i.test(u.pathname))continue
+      if(u.origin===origin&&u.pathname.startsWith('/api/file/'))rules.add('Allow: '+u.pathname+'$')
+      images.push('<url><loc>'+esc(origin+page.path)+'</loc><image:image><image:loc>'+esc(u.href)+'</image:loc></image:image></url>')
+    }
+    if(path==='/robots.txt'){
+      const base=['Disallow: /api/','Allow: /api/site$','Allow: /api/site?lite$','Allow: /api/site?visit=1&lite$',...rules,'Disallow: /admin','Disallow: /vault'].join('\n')
+      return txt(['User-agent: *',base,'',...agents.map(a=>'User-agent: '+a),base,...list.filter(p=>!p.ai).map(p=>'Disallow: '+p.path+'$'),'','Sitemap: '+origin+'/sitemap.xml',...(images.length?['Sitemap: '+origin+'/images.xml']:[]),''].join('\n'))
+    }
+    return txt('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'+images.join('')+'</urlset>','application/xml')
+  }
   if (path === '/sitemap.xml')
     return txt(
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
@@ -179,24 +199,6 @@ export async function discover(req, env, ctx) {
         '</urlset>',
       'application/xml',
     )
-  if (path === '/robots.txt') {
-    const base = 'Disallow: /api/\nAllow: /api/site?lite$\nAllow: /api/site?visit=1&lite$\nDisallow: /admin\nDisallow: /vault\n'
-    return txt(
-      'User-agent: *\n' +
-        base +
-        '\n' +
-        agents.map((a) => 'User-agent: ' + a).join('\n') +
-        '\n' +
-        base +
-        list
-          .filter((p) => !p.ai)
-          .map((p) => 'Disallow: ' + p.path + '$')
-          .join('\n') +
-        '\n\nSitemap: ' +
-        origin +
-        '/sitemap.xml\n',
-    )
-  }
   if (c.key && path === '/' + c.key + '.txt') return txt(c.key)
   if (path === '/llms.txt')
     return txt(
@@ -245,6 +247,10 @@ export async function discover(req, env, ctx) {
   if(bot)ctx.waitUntil(recordBot(env,req,url.pathname,ctx))
   if (bot && !p.ai && agents.includes(bot))
     return txt('Forbidden', 'text/plain', 403)
+  if(!image && p.index && ['Googlebot','bingbot'].includes(bot)){
+    ctx.waitUntil(env.DB.prepare("INSERT INTO config(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data")
+      .bind('63:bot:'+bot+':'+dest,JSON.stringify({at:Date.now()})).run())
+  }
   if (image) return card(p)
   if (path !== dest) return Response.redirect(origin + dest + url.search, 301)
   const date = new Date().toISOString().slice(0, 10),

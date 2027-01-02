@@ -93,15 +93,28 @@ export async function panel(root, selected = '/') {
     '<small>检查 '+date(bing.at)+' · 下次轮查 '+date(bing.next)+'</small><small>'+esc(recentMap?mapText(recentMap):'等待站点地图回执')+'</small>'+
     '<small>统计范围为地图内网址。异常单独计数，抓取后仍需等待平台决定是否收录。</small></section></div>'+
     '<small>Google 每小时最多检查 4 页，成功结果保留至少 24 小时。限流时自动延后。'+link('pulse','配置收录变化与异常邮件','soft')+'</small>'
+  const timeline=Object.entries(d.trend||{}).slice(-30)
+  const trend=timeline.length?'<div class="trend63" role="list" aria-label="Google 每日确认收录量，含首次发现">'+timeline.map(([day,x])=>
+    '<div role="listitem" title="'+day+'"><b>'+x.indexed+'</b><i style="height:'+Math.max(2,84*x.indexed/Math.max(1,x.total))+'px"></i><small>'+day.slice(5)+'</small><small>+'+x.gained+' / −'+x.lost+'</small></div>').join('')+'</div>':'暂无快照，首次成功巡检后开始记录。'
   const entry=p=>{
     const r=inspection[p.path]
     const reason=!p.index?'已禁止收录':!r?'尚未检查':r.verdict==='PASS'?'已收录':
       /无法识别此网址|unknown to google/i.test(r.reason)?'待发现':r.reason||r.verdict
+    const issues=a.errors.find(([path])=>path===p.path)?.[1]
+    const advice=!p.index?'依照站长设置保留禁止收录':r?.verdict==='PASS'?'保持链接稳定':
+      r?.robots==='DISALLOWED'?'检查抓取规则':r?.canonical&&r.canonical!==location.origin+p.path?'核对 Google 选择的规范页，合并重复内容':
+      reason==='待发现'?'从相关栏目和文章增加入口，再检查地图读取记录':r?.crawl?'已抓取，检查正文独特性和重复页面':'等待网址检查'
+    const log=['Googlebot','bingbot'].map(k=>{
+      const n=d.stats.filter(s=>s.item==='seo:bot:'+k+':'+p.path).reduce((s,x)=>s+x.n,0)
+      const at=d.bots?.find(b=>b.name===k+':'+p.path)?.at
+      return k+' '+n+' 次 · '+date(at)
+    }).join(' / ')
     return '<section class="index36"><a target="_blank" rel="noopener" href="'+esc(p.path)+'">'+esc(p.title)+' ↗</a><strong>'+'Google · '+esc(reason)+'</strong>'+
       '<small>'+esc(p.path)+' · '+(p.index&&p.map?'已列入地图':'不在地图')+' · 检查 '+date(r?.at)+
       (r?.crawl?' · 上次抓取 '+date(r.crawl):'')+(r?.maps?' · Google 已关联地图':'')+
       (r?.canonical?' · Google 规范页 '+esc(r.canonical):'')+
       (r?.fetch?' · '+esc(r.fetch):'')+(r?.robots?' · '+esc(r.robots):'')+'</small>'+
+      '<small>内容自查 '+(p.index?Math.max(0,100-20*(issues?issues.split('、').length:0))+' 分':'未评分')+' · '+esc(issues||'未发现基础问题')+'<br>'+esc(advice)+'<br>'+esc(log)+'</small>'+
       (p.index&&connected.google?button('probe'+p.path,'查 Google'):'')+
       (p.index&&connected.bing?'<div class="stack">'+button('bingProbe'+p.path,'查 Bing 抓取')+
         '<small role="status">'+esc(reportBing(d.bingAudit?.info?.[p.path]))+' · 检查 '+date(bing.info?.[p.path]?.at)+'</small></div>':'')+'</section>'
@@ -126,7 +139,10 @@ export async function panel(root, selected = '/') {
           (connected.google?button('inspect', '检查 Google 下一批 10 页'):'') +
             button('notify', '更新地图和变更网址'),
         ) +
-        dashboard+'<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
+        dashboard+'<h3>Google 收录趋势 · 近 30 个记录日</h3>'+trend+
+        '<small>北京时间每日最后一次快照，增减含首次确认。各页显示近 90 天爬虫标识请求，来源未经身份验证。内容自查每项扣 20 分。</small>'+
+        '<a href="/images.xml" target="_blank">查看图片站点地图 ↗</a>'+
+        ((last.failures?.indexNow||0)>=5?'<p>IndexNow 已连续失败，冷却后单页试投。其他渠道继续运行。</p>':'')+'<h3>提交渠道</h3>'+channels+'<small>Bing 直推优先提交文章和游戏，自动按剩余额度排队。地图受理、抓取和最终收录是三个不同阶段。</small>'+
         (connected.bing?button('bingStatus','查看 Bing 地图和配额')+'<div role="status" id="mapBing6">'+(recentMap?esc(mapText(recentMap)):'')+'</div>':'')+
         (connected.google?button('mapStatus','查看 Google 地图读取情况')+'<div role="status" id="map516"></div>':''),
     ) +

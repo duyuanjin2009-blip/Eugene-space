@@ -1,5 +1,6 @@
 ;(()=>{
 const launch=document.querySelector('#launch')
+for(const node of document.querySelectorAll('[data-late63]'))node.media='all'
 let loaded=false,done=false,visible=0,prev,finished,staticOnly=false
 // Storage can be unavailable in private windows or full on older devices.
 function storage(key){
@@ -13,14 +14,17 @@ function record(result){
  const info={result,mode:staticOnly?'SVG':'Canvas',ms:Math.round(visible),hold:finished==null?0:Math.round(visible-finished),date:Date.now()}
  try{localStorage.introStats=JSON.stringify(info)}catch{}
  window.esIntro=info
- if(navigator.doNotTrack!=='1')fetch('/api/metrics',{method:'POST',keepalive:true,headers:{'X-Space':'1','Content-Type':'application/json'},body:JSON.stringify({item:'intro:'+result})}).catch(()=>{})
+ window.dispatchEvent(new CustomEvent('introResult63',{detail:info}))
+ if(navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl&&localStorage.esPrivate!=='1'&&localStorage.es354Consent!=='no')fetch('/api/metrics',{method:'POST',keepalive:true,headers:{'X-Space':'1','Content-Type':'application/json'},body:JSON.stringify({item:'intro:'+result})}).catch(()=>{})
 }
 const setting=localStorage.introMode||'session',today=new Date().toDateString()
 const replay=sessionStorage.replay;delete sessionStorage.replay
 const front=window===parent&&location.pathname==="/"&&(!location.hash||/^#\/?home\/?$/.test(location.hash))
-const quick=!replay&&(((front||location.pathname!=="/")&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
+const light=localStorage.light63==='on'||(localStorage.light63!=='off'&&navigator.connection?.saveData)
+document.documentElement.classList.toggle('light63',!!light)
+const quick=!replay&&(light||((front||location.pathname!=="/")&&!localStorage.introMode)||window.parent!==window||localStorage.fastIntro==='1'||setting==='off'||(setting==='session'&&sessionStorage.esLaunched==='3')||(setting==='day'&&localStorage.lastIntro===today))
 if(front&&quick)launch.classList.add('frontWait')
-const speed=Number(localStorage.introSpeed)||1
+const speed=setting==='compact'?2:Number(localStorage.introSpeed)||1
 // A fixed element follows the layout viewport. The visible rectangle may be
 // much smaller and offset during browser zoom or a chrome/orientation change.
 const viewport=window.visualViewport
@@ -60,7 +64,13 @@ function exit(){
  setTimeout(()=>{launch.remove();window.dispatchEvent(new Event('esIntroEnd'))},quick?100:520)
 }
 window.readyIntro=()=>{loaded=true;if(quick)exit()}
-if(quick){launch.classList.add('short');setTimeout(exit,9600);return}
+if(quick){
+ launch.classList.add('short')
+ // The public Worker has already rendered the article, so do not hide it behind an API request.
+ if(!location.hash&&document.querySelector('.static516'))setTimeout(exit,light?100:850)
+ else setTimeout(exit,9600)
+ return
+}
 launch.insertAdjacentHTML('beforeend','<button type=button class="skipIntro">跳过</button>')
 launch.querySelector('button').onclick=()=>{record('skipped');exit()}
 addEventListener('pagehide',e=>{if(!e.persisted&&!done)record('interrupted')},{once:true})
@@ -170,7 +180,7 @@ function tick(){
    prev=performance.now()
   }
  }
- if(finished!=null&&visible-finished>=(staticOnly?450:800)){
+ if(finished!=null&&visible-finished>=(staticOnly?450:setting==='compact'?250:800)){
   if(loaded||visible>=9600){
    try{sessionStorage.esLaunched='3';localStorage.lastIntro=today}catch{}
    record(!loaded?'timeout':staticOnly?'static':'complete')
